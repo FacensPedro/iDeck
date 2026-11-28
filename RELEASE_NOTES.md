@@ -28,6 +28,9 @@
 - Firefox and Tor Browser: JavaScript now runs in the browser's interpreters, and its sandbox is off. Its JavaScript compilers and sandbox stopped it while it loaded under Wine; iDeck sets this up for the browser and its installer, and leaves defaults beside firefox.exe that its own settings can still change.
 - iDeck no longer crashes a moment after a session ends: the runtime's JIT pool warmer kept reading the freed pool, because iDeck could not find the function that stops it.
 
+### Direct3D
+- d3d9on12.dll now hands out the ordinary Direct3D 9 object from d3d9.dll (rendered on Metal) instead of answering "not available": a game that creates Direct3D 9 only through the 9-on-12 path now gets it.
+
 ### Initial setup
 - The Madeira Dock is now installed in the Launchers step, with the EA app and Ubisoft Connect: one Install button sets up the Dock (Steam) first, then the two launchers. Its own step is gone, so setup has one step fewer.
 

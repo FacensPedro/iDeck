@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Direct3D companion DLLs Wine has no implementation of, as stand-ins that answer
-# "not available" (build/d3d-stubs): d3d11on12, d3d9on12, d3dcsx_42 and d3dcsx_43. A
+# "not available" (build/d3d-stubs): d3d11on12, d3dcsx_42 and d3dcsx_43; d3d9on12
+# hands out d3d9.dll's ordinary Direct3D 9 object. A
 # program that imports one of them could not start; with the stand-in it starts and
 # takes its ordinary Direct3D path. Built for one architecture per call.
 #
@@ -19,7 +20,7 @@ CC="${3:-$TRIPLE-clang}"
 mkdir -p "$OUT"
 FLAGS=(-shared -nostdlib -O2 "-Wl,--entry=$ENTRY" -Wl,--subsystem,windows ${EXTRA[@]+"${EXTRA[@]}"})
 if [[ "$CC" != "$TRIPLE"-* ]]; then FLAGS+=("--target=${TRIPLE%-mingw32}-windows-gnu" -fuse-ld=lld); fi
-build() { "$CC" "${FLAGS[@]}" -o "$OUT/$1.dll" "$ROOT/build/compat-dlls/entry.c" "$SRC/$2.c"; }
+build() { "$CC" "${FLAGS[@]}" -o "$OUT/$1.dll" "$ROOT/build/compat-dlls/entry.c" "$SRC/$2.c" "${@:3}"; }
 build d3d11on12 d3d11on12
 build d3d9on12 d3d9on12
 build d3dcsx_42 d3dcsx
