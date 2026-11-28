@@ -117,6 +117,7 @@ class WindowsEnvironment {
             Self.keepSteamFromReopeningLauncher(game: game, appID: steamAppID)
         }
         let binary = bethesdaGame ?? vulkanOrRequested
+        FirefoxCompatibility.prepare(for: binary)
         guard Self.sessionsThisRun == 0 || !Self.oneSessionPerRun else {
             SteamLog.event("[session-once] launch held: \(Self.sessionsThisRun) session(s) already ran in this app run")
             completion(Int(EALREADY))

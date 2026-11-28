@@ -25,6 +25,7 @@
 - iDeck no longer crashes when it closes itself to reopen with the memory free after a game crashed: the benchmark recorder's thread made the exit abort.
 - Sonic Adventure 2, Tiny Tina's Assault on Dragon Keep, Borderlands 2 and The Pre-Sequel skip their Launcher.exe, which crashed under Wine before the game started, and start the game itself.
 - A program an installer opens as it finishes keeps running: Tor Browser's setup starts the browser at the end, and the session used to end with the installer and close the browser while it loaded.
+- Firefox and Tor Browser: JavaScript now runs in the browser's interpreters, and its sandbox is off. Its JavaScript compilers and sandbox stopped it while it loaded under Wine; iDeck sets this up for the browser and its installer, and leaves defaults beside firefox.exe that its own settings can still change.
 - iDeck no longer crashes a moment after a session ends: the runtime's JIT pool warmer kept reading the freed pool, because iDeck could not find the function that stops it.
 
 ### Initial setup
