@@ -457,6 +457,7 @@ enum Translations {
         "Game settings": ["pt": "Configurações do jogo", "es": "Ajustes del juego"],
         "This store does not share its achievements with iDeck yet.": ["pt": "Esta loja ainda não compartilha as conquistas com o iDeck.", "es": "Esta tienda aún no comparte sus logros con iDeck."],
         "This game has no achievements on Steam.": ["pt": "Este jogo não tem conquistas na Steam.", "es": "Este juego no tiene logros en Steam."],
+        "Loading achievements...": ["pt": "Carregando conquistas...", "es": "Cargando logros..."],
         "The controller type is chosen automatically.": ["pt": "O tipo de controle é escolhido automaticamente.", "es": "El tipo de mando se elige automáticamente."],
         "Copy Wine log of the last failed launch": ["pt": "Copiar log do Wine da última falha", "es": "Copiar registro de Wine del último fallo"],
         "Wine log of the failed launch copied as a .txt file.": ["pt": "Log do Wine da falha copiado como arquivo .txt.", "es": "Registro de Wine del fallo copiado como archivo .txt."],

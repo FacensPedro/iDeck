@@ -2,7 +2,7 @@
 ### Game details
 - A game's details now keep only: Game settings, Achievements, its cloud saves and its DLC, below the game's title and actions.
 - Game settings opens its own page inside the details, with a Back button at the top left: compatibility, performance, launch arguments, controls, graphics and display, then the game's language and what its store adds (version, update, repair, optional content).
-- Achievements opens its own page: Steam games show their achievements; the other stores do not share theirs with iDeck yet, and the page says so.
+- Achievements opens its own page: Steam games show their achievements; the other stores do not share theirs with iDeck yet, and the page says so While Steam answers, the page says it is loading; it used to stay blank with a black stripe down its middle.
 - Tapping a game beside the stores opens its details at the first tap. Before, the first tap only selected it: the page under the shelf changed in the same moment and the details were dropped.
 
 ### Controllers

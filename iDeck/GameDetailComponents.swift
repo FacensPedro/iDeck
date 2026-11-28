@@ -274,6 +274,11 @@ struct SteamAchievementsCard: View {
                 DetailCard(title: tr("Achievements")) {
                     DetailRow(title: tr("This game has no achievements on Steam."), showsDivider: false) { EmptyView() }
                 }
+            } else if showsEmpty {
+                // The page used to stay blank while Steam answered.
+                DetailCard(title: tr("Achievements")) {
+                    DetailRow(title: tr("Loading achievements..."), showsDivider: false) { ProgressView() }
+                }
             }
         }
         .task(id: appID) {
