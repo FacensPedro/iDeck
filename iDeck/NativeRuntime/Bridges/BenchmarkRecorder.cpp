@@ -29,8 +29,10 @@ double footprintMB() {
 } // namespace
 
 Recorder &Recorder::shared() {
-    static Recorder recorder;
-    return recorder;
+    // Never destroyed: exit() would otherwise run ~Recorder while the
+    // sampling thread is still joinable, and std::terminate aborts iDeck.
+    static Recorder *recorder = new Recorder();
+    return *recorder;
 }
 
 bool Recorder::start(const std::string &kind, const std::string &label, const Probes &probes) {

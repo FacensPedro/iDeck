@@ -21,6 +21,10 @@
 - Bethesda's launcher no longer shows: Fallout: New Vegas, Fallout 3, Fallout 4 (and VR), Skyrim (original, Special Edition and VR), Oblivion, Morrowind and Starfield start the game itself in every store. Epic's launch points at the game's executable, and a Steam copy gets steam_appid.txt beside the game, so Steam does not reopen the launcher.
 - Hollow Knight: the language stays Automatic and is not offered on its page; the game asks for it on its first start.
 
+### Fixes
+- iDeck no longer crashes when it closes itself to reopen with the memory free after a game crashed: the benchmark recorder's thread made the exit abort.
+- Sonic Adventure 2, Tiny Tina's Assault on Dragon Keep, Borderlands 2 and The Pre-Sequel skip their Launcher.exe, which crashed under Wine before the game started, and start the game itself.
+
 ### Library
 - The stores and the installed games beside them look cleaner: one card style for every tile (rounded corners, a soft shadow, a clear selected state, a press effect), store icons on a soft gradient, and a quiet divider between the stores and the games.
 
