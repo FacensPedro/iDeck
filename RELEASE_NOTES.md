@@ -25,6 +25,9 @@
 - iDeck no longer crashes when it closes itself to reopen with the memory free after a game crashed: the benchmark recorder's thread made the exit abort.
 - Sonic Adventure 2, Tiny Tina's Assault on Dragon Keep, Borderlands 2 and The Pre-Sequel skip their Launcher.exe, which crashed under Wine before the game started, and start the game itself.
 
+### Initial setup
+- The Madeira Dock is now installed in the Launchers step, with the EA app and Ubisoft Connect: one Install button sets up the Dock (Steam) first, then the two launchers. Its own step is gone, so setup has one step fewer.
+
 ### Library
 - The stores and the installed games beside them look cleaner: one card style for every tile (rounded corners, a soft shadow, a clear selected state, a press effect), store icons on a soft gradient, and a quiet divider between the stores and the games.
 
