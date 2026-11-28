@@ -288,7 +288,11 @@ class SystemCoordinator: ObservableObject {
             ControllerAudioGuard.shared.recheck()
         case "Running", "Steam Running": BenchmarkSession.mark("running")
         case "Windows Ready":
-            DispatchQueue.main.async { MainActor.assumeIsolated { ResourceGovernor.closingSession = false } }
+            DispatchQueue.main.async { MainActor.assumeIsolated {
+                ResourceGovernor.closingSession = false
+                // The X let the screen sleep while the game closed (powerDownForClose).
+                UIApplication.shared.isIdleTimerDisabled = UIApplication.shared.applicationState == .active
+            } }
             BenchmarkSession.finish(kind: "game", outcome: "closed")
             DispatchQueue.main.async { MainActor.assumeIsolated { SteamOwnedGamesModel.shared.releaseDock() } }
             if WindowsEnvironment.sessionsThisRun > 0 {
@@ -361,7 +365,7 @@ class SystemCoordinator: ObservableObject {
     
     /// Holds 120 Hz only while a game runs on screen (ResourceGovernor):
     /// menus, the background and Low Power Mode keep the system's rate.
-    private func applyMaxRefreshRate() {
+    func applyMaxRefreshRate() {
         let wanted = isMaxRefreshRateEnabled && MainActor.assumeIsolated { ResourceGovernor.maxRateAllowed }
         guard wanted != (displayLink != nil) else { return }
         if wanted {

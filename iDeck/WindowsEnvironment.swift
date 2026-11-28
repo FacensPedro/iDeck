@@ -55,7 +55,24 @@ class WindowsEnvironment {
         "skyrimvrlauncher.exe": "SkyrimVR.exe",
         "oblivionlauncher.exe": "Oblivion.exe",
         "morrowind launcher.exe": "Morrowind.exe",
+        "starfieldlauncher.exe": "Starfield.exe",
+        "fallout4vrlauncher.exe": "Fallout4VR.exe",
     ]
+
+    /// Steam copies of Bethesda games restart through Steam when started by their
+    /// executable (SteamAPI_RestartAppIfNecessary), and Steam opens the launcher again.
+    /// steam_appid.txt beside the game tells Steamworks the game was started on purpose.
+    static func keepSteamFromReopeningLauncher(game: URL, appID: UInt32?) {
+        guard let appID else { return }
+        let file = game.deletingLastPathComponent().appendingPathComponent("steam_appid.txt")
+        guard !FileManager.default.fileExists(atPath: file.path) else { return }
+        if (try? "\(appID)\n".write(to: file, atomically: true, encoding: .utf8)) != nil {
+            SteamLog.event("[launch] steam_appid.txt written beside \(game.lastPathComponent): Steam does not reopen Bethesda's launcher")
+        }
+    }
+
+    /// Bethesda games' own executables (lower-cased), started directly or after a launcher.
+    static var bethesdaGames: Set<String> { Set(bethesdaLaunchers.values.map { $0.lowercased() }) }
 
     /// The game's own executable next to a Bethesda launcher, or nil.
     static func bethesdaGameExecutable(for launcher: URL) -> URL? {
@@ -81,6 +98,9 @@ class WindowsEnvironment {
         let bethesdaGame = Self.bethesdaGameExecutable(for: vulkanOrRequested)
         if let bethesdaGame {
             SteamLog.event("[launch] Bethesda launcher \(vulkanOrRequested.lastPathComponent) skipped: starting \(bethesdaGame.lastPathComponent) directly")
+        }
+        if let game = bethesdaGame ?? (Self.bethesdaGames.contains(vulkanOrRequested.lastPathComponent.lowercased()) ? vulkanOrRequested : nil) {
+            Self.keepSteamFromReopeningLauncher(game: game, appID: steamAppID)
         }
         let binary = bethesdaGame ?? vulkanOrRequested
         guard Self.sessionsThisRun == 0 || !Self.oneSessionPerRun else {

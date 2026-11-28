@@ -3,11 +3,74 @@
 
 import SwiftUI
 
+/// A game's settings, in the order of its settings page: compatibility, performance,
+/// launch arguments, controls, graphics and display.
 struct WindowsGameProfileForm: View {
     @Binding var profile: WindowsGameProfile
+    @ObservedObject private var input = InputManager.shared
+    @AppStorage("controllerLeftSensitivity") private var leftSensitivity = 1.0
+    @AppStorage("controllerRightSensitivity") private var rightSensitivity = 1.0
+    @AppStorage("controllerDeadzone") private var deadzone = 0.10
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
+            DetailCard(title: tr("Compatibility")) {
+                DetailToggleRow(title: tr("Use recommended settings"), isOn: $profile.useRecommended,
+                                icon: "checkmark.seal.fill", iconColor: .green)
+                DetailPickerRow(title: tr("Code checks"), selection: $profile.codeChecks,
+                                choices: WindowsGameProfile.codeCheckModes,
+                                icon: "checkmark.shield.fill", iconColor: .orange)
+                DetailToggleRow(title: tr("Keep helper processes running"),
+                                isOn: $profile.keepChildProcessesRunning,
+                                icon: "square.stack.3d.up.fill", iconColor: .gray)
+                DetailButtonRow(title: tr("Reset to Recommended"), systemImage: "arrow.counterclockwise",
+                                showsDivider: false) {
+                    GameRecommendations.applySwitches(for: profile.id, to: &profile)
+                }
+            }
+            DetailCard(title: tr("Performance")) {
+                // 0: iDeck decides (every core the device gives the game), shown as Automatic.
+                DetailPickerRow(title: tr("CPU cores"), selection: Binding(
+                                    get: { profile.cpuCount == 0 ? tr("Automatic") : String(profile.cpuCount) },
+                                    set: { profile.cpuCount = Int($0) ?? 0 }),
+                                choices: WindowsGameProfile.cpuCounts.map { $0 == 0 ? tr("Automatic") : String($0) },
+                                icon: "cpu", iconColor: .blue)
+                DetailPickerRow(title: tr("JIT pool"), selection: Binding(
+                                    get: { profile.jitPoolMiB == 0 ? tr("Automatic") : "\(profile.jitPoolMiB) MB" },
+                                    set: { value in profile.jitPoolMiB = Int(value.split(separator: " ").first ?? "") ?? 0 }),
+                                choices: WindowsGameProfile.jitPoolChoices.map { $0 == 0 ? tr("Automatic") : "\($0) MB" },
+                                icon: "memorychip", iconColor: .orange)
+                DetailToggleRow(title: tr("Fast synchronization"), isOn: $profile.fastSync, showsDivider: false,
+                                icon: "bolt.fill", iconColor: .yellow)
+            }
+            DetailCard(title: tr("Launch arguments")) {
+                TextField(tr("Example: -windowed"), text: $profile.arguments)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 48)
+            }
+            // 3.1: no controller choice; iDeck picks the API from the controller itself.
+            // Only the controller's own settings are here (shared with Settings › Controls).
+            DetailCard(title: tr("Controls"), footer: tr("The controller type is chosen automatically.")) {
+                DetailValueRow(title: tr("Connected controller"),
+                               value: input.isControllerConnected ? input.controllerName : tr("Not connected"),
+                               icon: "gamecontroller.fill", iconColor: .green)
+                ControllerSliderRow(title: tr("Left stick sensitivity"), value: $leftSensitivity, range: 0.25...2.0, format: "%.2fx")
+                ControllerSliderRow(title: tr("Right stick sensitivity"), value: $rightSensitivity, range: 0.25...2.0, format: "%.2fx")
+                ControllerSliderRow(title: tr("Stick dead zone"), value: $deadzone, range: 0...0.35, format: "%.2f")
+            }
+            DetailCard(title: tr("Graphics")) {
+                DetailPickerRow(title: tr("Direct3D 12"), selection: $profile.d3d12Renderer,
+                                choices: WindowsGameProfile.d3d12Renderers,
+                                icon: "cube.transparent.fill", iconColor: .indigo)
+                DetailPickerRow(title: tr("Vulkan"), selection: $profile.vulkanMode, choices: WindowsGameProfile.vulkanModes,
+                                icon: "flame.fill", iconColor: .red)
+                DetailPickerRow(title: tr("OpenGL"), selection: $profile.openGLBackend,
+                                choices: WindowsGameProfile.openGLBackends, showsDivider: false,
+                                icon: "circle.hexagongrid.fill", iconColor: .teal)
+            }
             DetailCard(title: tr("Display")) {
                 DetailPickerRow(title: tr("Resolution"), selection: $profile.resolution,
                                 choices: ["Device native", "960x540", "1280x720", "1600x900", "1920x1080"],
@@ -31,59 +94,27 @@ struct WindowsGameProfileForm: View {
                         .padding(.bottom, 10)
                 }
             }
-            DetailCard(title: tr("Graphics")) {
-                DetailPickerRow(title: tr("Direct3D 12"), selection: $profile.d3d12Renderer,
-                                choices: WindowsGameProfile.d3d12Renderers,
-                                icon: "cube.transparent.fill", iconColor: .indigo)
-                DetailPickerRow(title: tr("Vulkan"), selection: $profile.vulkanMode, choices: WindowsGameProfile.vulkanModes,
-                                icon: "flame.fill", iconColor: .red)
-                DetailPickerRow(title: tr("OpenGL"), selection: $profile.openGLBackend,
-                                choices: WindowsGameProfile.openGLBackends, showsDivider: false,
-                                icon: "circle.hexagongrid.fill", iconColor: .teal)
-            }
-            DetailCard(title: tr("Controls")) {
-                DetailPickerRow(title: tr("Controller API"), selection: $profile.controllerAPI,
-                                choices: ["Automatic"] + ControllerAPI.choices,
-                                showsDivider: false, icon: "gamecontroller.fill", iconColor: .green,
-                                label: ControllerAPI.label)
-            }
-            DetailCard(title: tr("Performance")) {
-                // 0: iDeck decides (every core the device gives the game), shown as Automatic.
-                DetailPickerRow(title: tr("CPU cores"), selection: Binding(
-                                    get: { profile.cpuCount == 0 ? tr("Automatic") : String(profile.cpuCount) },
-                                    set: { profile.cpuCount = Int($0) ?? 0 }),
-                                choices: WindowsGameProfile.cpuCounts.map { $0 == 0 ? tr("Automatic") : String($0) },
-                                icon: "cpu", iconColor: .blue)
-                DetailPickerRow(title: tr("JIT pool"), selection: Binding(
-                                    get: { profile.jitPoolMiB == 0 ? tr("Automatic") : "\(profile.jitPoolMiB) MB" },
-                                    set: { value in profile.jitPoolMiB = Int(value.split(separator: " ").first ?? "") ?? 0 }),
-                                choices: WindowsGameProfile.jitPoolChoices.map { $0 == 0 ? tr("Automatic") : "\($0) MB" },
-                                icon: "memorychip", iconColor: .orange)
-                DetailToggleRow(title: tr("Fast synchronization"), isOn: $profile.fastSync, showsDivider: false,
-                                icon: "bolt.fill", iconColor: .yellow)
-            }
-            DetailCard(title: tr("Compatibility")) {
-                DetailToggleRow(title: tr("Use recommended settings"), isOn: $profile.useRecommended,
-                                icon: "checkmark.seal.fill", iconColor: .green)
-                DetailPickerRow(title: tr("Code checks"), selection: $profile.codeChecks,
-                                choices: WindowsGameProfile.codeCheckModes,
-                                icon: "checkmark.shield.fill", iconColor: .orange)
-                DetailToggleRow(title: tr("Keep helper processes running"),
-                                isOn: $profile.keepChildProcessesRunning,
-                                icon: "square.stack.3d.up.fill", iconColor: .gray)
-                DetailButtonRow(title: tr("Reset to Recommended"), systemImage: "arrow.counterclockwise",
-                                showsDivider: false) {
-                    GameRecommendations.applySwitches(for: profile.id, to: &profile)
-                }
-            }
-            DetailCard(title: tr("Launch arguments")) {
-                TextField(tr("Example: -windowed"), text: $profile.arguments)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 48)
-            }
         }
+    }
+}
+
+/// A slider row in a game's settings card.
+struct ControllerSliderRow: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let format: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title).foregroundColor(.white)
+                Spacer()
+                Text(String(format: format, value)).foregroundColor(.gray)
+            }
+            Slider(value: $value, in: range, step: 0.01)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
     }
 }

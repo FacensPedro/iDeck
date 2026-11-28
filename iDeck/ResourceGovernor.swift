@@ -81,6 +81,6 @@ final class ResourceGovernor {
 
     /// Whether the display may be held at its maximum rate now.
     static var maxRateAllowed: Bool {
-        gameRunning && appActive && !ProcessInfo.processInfo.isLowPowerModeEnabled
+        gameRunning && appActive && !closingSession && !ProcessInfo.processInfo.isLowPowerModeEnabled
     }
 }

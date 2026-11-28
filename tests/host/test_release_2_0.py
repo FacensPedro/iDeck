@@ -12,7 +12,7 @@ def read(name):
 class Release20Tests(unittest.TestCase):
     def test_achievements_card(self):
         self.assertIn("\"achievements\"", read("GameDetailComponents.swift"))
-        self.assertIn("SteamAchievementsCard(appID: game.appID)", read("MainView.swift"))
+        self.assertIn("SteamAchievementsCard(appID: steamAppID, showsEmpty: true)", read("Presentation/GameDetails/GameSettingsPage.swift"))
 
     def test_easy_anti_cheat_blocked_in_every_store(self):
         models = read("WindowsLibraryModels.swift")

@@ -83,6 +83,17 @@ extension SystemCoordinator {
     // safe normal shutdown is cooperative guest exit, followed by upstream
     // WineProcessBridge calling wineserver_stop(). Killing this PID would
     // terminate iDeck and all of its Steam library state.
+    /// 3.1: the X stops what drains the battery at once, while the game is still
+    /// exiting: the display is no longer held at its maximum rate, the game presents at
+    /// most 30 frames a second, and the screen may dim and lock again. Nothing waits for
+    /// Wine to finish first.
+    func powerDownForClose() {
+        applyMaxRefreshRate()
+        WindowsEnvironment.applyFrameRateLimit("30")
+        MainActor.assumeIsolated { UIApplication.shared.isIdleTimerDisabled = false }
+        AppLog.record("[power] close pressed: display rate released, game capped at 30 fps, screen may sleep")
+    }
+
     func requestCloseWindowsSession() {
         guard !isClosingWindowsSession else { return }
         isClosingWindowsSession = true
@@ -90,6 +101,7 @@ extension SystemCoordinator {
         onDemandInstallTask?.cancel()
         onDemandInstallTask = nil
         MainActor.assumeIsolated { ResourceGovernor.closingSession = true }
+        powerDownForClose()
         windowsCloseWarning = nil
         windowsCloseWarningWasShown = false
         windowsCloseRequestedAt = ProcessInfo.processInfo.systemUptime

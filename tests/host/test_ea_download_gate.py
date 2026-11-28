@@ -11,10 +11,14 @@ class EADownloadGateTests(unittest.TestCase):
     def test_fewer_requests_in_flight_than_connections(self):
         def value(name):
             line = next(l for l in SPEED.splitlines() if f"static let {name} = " in l)
-            return int(line.split("=")[1])
-        self.assertLess(value("eaRangeRequests"), value("eaConnections"))
+            # 3.1: tier(high, low) by the device's memory; both tiers are checked.
+            import re
+            return [int(n) for n in re.findall(r"\d+", line.split("=")[1])]
+        for requests, connections in zip(value("eaRangeRequests"), value("eaConnections")):
+            self.assertLess(requests, connections)
         # Without the gate, files x segments is what URLSession would be handed.
-        self.assertGreater(value("eaFiles") * value("eaSegments"), value("eaConnections"))
+        for files, segments, connections in zip(value("eaFiles"), value("eaSegments"), value("eaConnections")):
+            self.assertGreater(files * segments, connections)
 
     def test_bytes_waits_at_the_gate_and_always_releases(self):
         body = EA[EA.index("    func bytes(_ url: URL, range: Range<Int64>) async throws -> Data {"):]

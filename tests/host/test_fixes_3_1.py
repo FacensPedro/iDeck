@@ -337,3 +337,46 @@ class EpicBethesdaLauncher(unittest.TestCase):
     def test_epic_launch_url_skips_bethesda_launcher(self):
         self.assertIn("return WindowsEnvironment.bethesdaGameExecutable(for: manifestURL) ?? manifestURL",
                       read("iDeck/EpicLibrary.swift"))
+
+
+class Release32(unittest.TestCase):
+    def test_downloads_by_memory(self):
+        speed = read("iDeck/DownloadSpeed.swift")
+        self.assertIn("static let highMemory = ProcessInfo.processInfo.physicalMemory >= 7_500_000_000", speed)
+        self.assertIn("static let epicConnections = tier(96, 32)", speed)
+        self.assertIn("config.httpMaximumConnectionsPerHost = DownloadSpeed.epicConnections", read("iDeck/EpicDownloader.swift"))
+
+    def test_close_powers_down(self):
+        end = read("iDeck/Application/SystemCoordinator+SessionEnd.swift")
+        self.assertIn("func powerDownForClose()", end)
+        self.assertIn('WindowsEnvironment.applyFrameRateLimit("30")', end)
+        self.assertIn("!closingSession", read("iDeck/ResourceGovernor.swift"))
+
+    def test_game_settings_page_and_achievements(self):
+        page = read("iDeck/Presentation/GameDetails/GameSettingsPage.swift")
+        for text in ("struct GameSettingsPage", "struct GameTrophiesPage", ".navigationBarBackButtonHidden(true)",
+                     "ToolbarItem(placement: .topBarLeading)", 'tr("Game settings")', 'tr("Achievements")'):
+            self.assertIn(text, page)
+        self.assertEqual(read("iDeck.xcodeproj/project.pbxproj").count("GameSettingsPage.swift"), 6)
+        form = read("iDeck/Presentation/GameDetails/WindowsGameProfileForm.swift")
+        order = [form.index(f'DetailCard(title: tr("{t}")') for t in
+                 ("Compatibility", "Performance", "Launch arguments", "Controls", "Graphics", "Display")]
+        self.assertEqual(order, sorted(order))
+        self.assertNotIn("controllerAPI", form)
+
+    def test_controller_choice_removed(self):
+        self.assertIn('var controllerMode = "By controller"', read("iDeck/Runtime/WindowsEnvironment+Profile.swift"))
+        self.assertNotIn("Windows controller API", read("iDeck/Presentation/Settings/SettingsView+System.swift"))
+
+    def test_landscape_hollow_knight_120hz(self):
+        app = read("iDeck/iDeckApp.swift")
+        self.assertIn("GameOrientationLock.landscapeOnly ? .landscape : .all", app)
+        self.assertIn('static let automaticOnly: Set<String> = ["steam:367520", "gog:1308320804"]',
+                      read("iDeck/SessionCompatibility.swift"))
+        self.assertIn("isOn: promotion ? $coordinator.isMaxRefreshRateEnabled : .constant(false))",
+                      read("iDeck/Presentation/Settings/SettingsView+System.swift"))
+
+    def test_bethesda_steam_appid(self):
+        env = read("iDeck/WindowsEnvironment.swift")
+        self.assertIn("static func keepSteamFromReopeningLauncher(game: URL, appID: UInt32?)", env)
+        self.assertIn('"starfieldlauncher.exe": "Starfield.exe"', env)

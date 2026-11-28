@@ -85,12 +85,7 @@ extension SettingsView {
     var controlsPage: some View {
         Form {
             settingsSection(title: tr("Controller")) {
-                Picker(tr("Windows controller API"), selection: $wineControllerAPI) {
-                    ForEach(["By controller"] + ControllerAPI.choices, id: \.self) { api in
-                        // "By controller" (the stored value) picks the API from the pad itself.
-                        Text(ControllerAPI.label(api)).tag(api)
-                    }
-                }
+                // 3.1: no controller API choice; iDeck picks it from the controller itself.
                 LabeledContent(tr("Connected controller")) {
                     Text(inputManager.isControllerConnected ? inputManager.controllerName : tr("Not connected"))
                         .foregroundStyle(inputManager.isControllerConnected ? .green : .secondary)
@@ -112,9 +107,16 @@ extension SettingsView {
         Form {
             // The everyday choices only; renderers, memory and sync are under Advanced.
             settingsSection(title: tr("Graphics & Performance")) {
-                // Only a display faster than 60 Hz (ProMotion) has a higher rate to hold.
-                if UIScreen.main.maximumFramesPerSecond > 60 {
-                    toggleRow(title: tr("Hold Display at Maximum Rate"), isOn: $coordinator.isMaxRefreshRateEnabled)
+                // 3.1: always listed. Only a display faster than 60 Hz (ProMotion, 120 Hz)
+                // can choose it; on the others it stays off and locked.
+                let promotion = UIScreen.main.maximumFramesPerSecond > 60
+                toggleRow(title: tr("Hold Display at Maximum Rate"),
+                          isOn: promotion ? $coordinator.isMaxRefreshRateEnabled : .constant(false))
+                    .disabled(!promotion)
+                if !promotion {
+                    Text(tr("This display runs at 60 Hz: 120 Hz needs a ProMotion screen."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 toggleRow(title: tr("Pause games in the background"), isOn: $pauseGamesInBackground)
                 toggleRow(title: "iDeck Virtual Swap", isOn: $virtualSwap)

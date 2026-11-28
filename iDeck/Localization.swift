@@ -440,7 +440,6 @@ enum Translations {
         "Bugs & logs": ["pt": "Bugs e logs", "es": "Errores y registros"],
         "Bugs found": ["pt": "Bugs encontrados", "es": "Errores encontrados"],
         "Connect GOG": ["pt": "Conectar GOG", "es": "Conectar GOG"],
-        "Controller API": ["pt": "API de controle", "es": "API de mando"],
         "Clear diagnostic logs?": ["pt": "Limpar logs de diagnóstico?", "es": "¿Borrar los registros de diagnóstico?"],
         "This action cannot be undone. Games and settings will not be changed.": ["pt": "Esta ação não pode ser desfeita. Jogos e configurações não serão alterados.", "es": "Esta acción no se puede deshacer. Los juegos y ajustes no cambiarán."],
         "Copy all bugs": ["pt": "Copiar todos os bugs", "es": "Copiar todos los errores"],
@@ -454,6 +453,11 @@ enum Translations {
         "Last Wine log": ["pt": "Último log do Wine", "es": "Último registro de Wine"],
         "Wine log of the last failed launch": ["pt": "Log do Wine da última falha", "es": "Registro de Wine del último fallo"],
         "iDeck log": ["pt": "Log do iDeck", "es": "Registro de iDeck"],
+        "This display runs at 60 Hz: 120 Hz needs a ProMotion screen.": ["pt": "Esta tela funciona a 60 Hz: 120 Hz exige uma tela ProMotion.", "es": "Esta pantalla funciona a 60 Hz: 120 Hz requiere una pantalla ProMotion."],
+        "Game settings": ["pt": "Configurações do jogo", "es": "Ajustes del juego"],
+        "This store does not share its achievements with iDeck yet.": ["pt": "Esta loja ainda não compartilha as conquistas com o iDeck.", "es": "Esta tienda aún no comparte sus logros con iDeck."],
+        "This game has no achievements on Steam.": ["pt": "Este jogo não tem conquistas na Steam.", "es": "Este juego no tiene logros en Steam."],
+        "The controller type is chosen automatically.": ["pt": "O tipo de controle é escolhido automaticamente.", "es": "El tipo de mando se elige automáticamente."],
         "Copy Wine log of the last failed launch": ["pt": "Copiar log do Wine da última falha", "es": "Copiar registro de Wine del último fallo"],
         "Wine log of the failed launch copied as a .txt file.": ["pt": "Log do Wine da falha copiado como arquivo .txt.", "es": "Registro de Wine del fallo copiado como archivo .txt."],
         "Diagnosis": ["pt": "Diagnóstico", "es": "Diagnóstico"],
@@ -505,6 +509,5 @@ enum Translations {
         "Signing in to GOG...": ["pt": "Entrando na GOG...", "es": "Iniciando sesión en GOG..."],
         "Support": ["pt": "Suporte", "es": "Soporte"],
         "That log is empty.": ["pt": "Esse log está vazio.", "es": "Ese registro está vacío."],
-        "Windows controller API": ["pt": "API de controle do Windows", "es": "API de mando de Windows"],
     ]
 }

@@ -26,8 +26,9 @@ class GameLanguageTests(unittest.TestCase):
         self.assertIn('case (true, true): return name + " — " + tr("Audio + subtitles")', VIEW)
 
     def test_card_on_every_store_page(self):
-        self.assertIn('GameLanguageCard(profileID: "steam:\\(game.appID)",', MAIN)
-        self.assertIn("GameLanguageCard(profileID: profileID, available: GameLanguage.known(profileID))", MAIN)
+        self.assertIn('GameDetailsPageLinks(profile: $profile, profileID: "steam:\\(game.appID)", store: .steam,', MAIN)
+        self.assertIn('GameLanguageCard(profileID: profileID,', (ROOT / 'iDeck/Presentation/GameDetails/GameSettingsPage.swift').read_text())
+        self.assertIn("available: languages ?? GameLanguage.known(profileID)", (ROOT / "iDeck/Presentation/GameDetails/GameSettingsPage.swift").read_text())
 
 
 class GameLanguageWindowsLocale(unittest.TestCase):

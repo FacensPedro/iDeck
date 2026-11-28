@@ -76,7 +76,9 @@ struct WindowsExecutableDetailsView: View {
                             .padding(.vertical, 12)
                     }
                     .buttonStyle(.bordered)
-                    WindowsGameProfileForm(profile: $profile)
+                    // 3.1: the settings are on their own page; a Windows program has no store achievements.
+                    GameDetailsPageLinks(profile: $profile, profileID: profile.id, store: .steam,
+                                         showsAchievements: false) { EmptyView() }
                 }
                 .padding(22)
             }

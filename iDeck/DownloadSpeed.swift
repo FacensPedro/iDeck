@@ -1,35 +1,42 @@
 import Foundation
 
 /// iDeck uses bounded, predictable download queues, sized per store.
+/// 3.1: by the device's memory. Devices with 8 GB or more (they report about 7.5 GB and
+/// up) fetch more in parallel, so downloads go faster; devices with less fetch less at
+/// once, so the download stays within their memory and takes longer.
 enum DownloadSpeed {
+    /// 8 GB or more of RAM (an 8 GB device reports a little under 8 GB).
+    static let highMemory = ProcessInfo.processInfo.physicalMemory >= 7_500_000_000
+    static func tier(_ high: Int, _ low: Int) -> Int { highMemory ? high : low }
+
     /// Parallel Steam chunk requests on the device (a chunk is about 1 MB, so 72 keep
     /// about 72 MB in flight), and the connections one content server may hold. Valve fixes
     /// the chunk size; only their number is iDeck's.
-    static let steamChunks = 72
-    static let steamConnections = 96
+    static let steamChunks = tier(112, 40)
+    static let steamConnections = tier(144, 64)
 
     /// Epic chunks (about 1 MB each) fetched ahead of the writer: at most ~48 MB of
-    /// chunks in flight. Epic fixes the chunk size.
-    static let epicWindow = 48
+    /// chunks in flight on the base tier. Epic fixes the chunk size.
+    static let epicWindow = tier(96, 24)
+    static let epicConnections = tier(96, 32)
 
     /// EA: files fetched at once, ranges of one large file fetched at once, and the
     /// connections to EA's CDN they share.
-    static let eaFiles = 16
-    static let eaSegments = 24
-    static let eaConnections = 128
+    static let eaFiles = tier(24, 8)
+    static let eaSegments = tier(32, 12)
+    static let eaConnections = tier(176, 64)
     /// Whole-range requests in flight across all files (EARangeGate). Fewer than the
     /// connections, so none waits inside URLSession, where its timeout would run; the
     /// rest of the connections serve the small files' streams. Each holds one 4 MB range
-    /// until written: with 8 MB ranges, 32 keep at most 256 MB, only while downloading.
-    static let eaRangeRequests = 32
+    /// until written: with 8 MB ranges, 48 keep at most 384 MB, only while downloading.
+    static let eaRangeRequests = tier(48, 16)
 
     /// GOG: files fetched at once, and chunks of one file fetched ahead of its writer
     /// (they are written in order). A game that is one large archive used to download
     /// one chunk at a time. Connections cover both.
-    /// 8 files × 6 chunks: 48 chunks in flight. GOG fixes the chunk size.
-    static let gogFiles = 8
-    static let gogChunksPerFile = 6
-    static let gogConnections = 64
+    static let gogFiles = tier(12, 4)
+    static let gogChunksPerFile = tier(8, 4)
+    static let gogConnections = tier(112, 32)
 }
 
     

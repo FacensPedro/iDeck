@@ -41,6 +41,14 @@ extension WindowsWorkspaceView {
                     ForEach([GameStore.steam, .gog, .epic, .ea], id: \.self) { store in
                         shelfTile(.store(store))
                     }
+                    // 3.1: the stores and the games are two groups, with a quiet divider.
+                    if !shelfGames.isEmpty {
+                        Capsule()
+                            .fill(lineColor)
+                            .frame(width: 1.5, height: shelfTileHeight * 0.62)
+                            .frame(height: shelfTileHeight)
+                            .padding(.horizontal, isCompact ? 2 : 4)
+                    }
                     ForEach(shelfGames, id: \.self) { item in
                         shelfTile(item)
                     }
@@ -65,19 +73,31 @@ extension WindowsWorkspaceView {
     private func shelfTile(_ item: ShelfItem) -> some View {
         let selected = currentShelf == item
         return Button {
+            let wasSelected = selected
             withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { shelf = item }
-            // A game's tile opens its details, where Launch starts it.
-            if case .store = item {} else { openSettings(item) }
+            // A game's tile opens its details, where Launch starts it. 3.1: on the first
+            // tap too. The page under the shelf is replaced as the tile is selected, and a
+            // sheet asked for in the same update was dropped; it now opens once the
+            // selection has settled.
+            if case .store = item {} else if wasSelected {
+                openSettings(item)
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openSettings(item) }
+            }
         } label: {
             // Artwork only: no caption under a store or a game, no download bar on it.
+            // 3.1: one card style for every tile (rounded, a soft shadow, a clear
+            // selected state).
             shelfArtwork(item)
                 .frame(width: shelfTileWidth, height: shelfTileHeight)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(selected ? textColor : lineColor, lineWidth: selected ? 2 : 1))
-                .scaleEffect(selected ? 1.08 : 1)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(selected ? textColor : lineColor.opacity(0.7), lineWidth: selected ? 2 : 1))
+                .shadow(color: .black.opacity(selected ? 0.45 : 0.25), radius: selected ? 10 : 4, y: selected ? 5 : 2)
+                .scaleEffect(selected ? 1.06 : 1)
+                .opacity(selected || isStore(item) ? 1 : 0.92)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ShelfPressStyle())
         .id(item)
         .accessibilityLabel(shelfTitle(item))
     }
@@ -87,7 +107,7 @@ extension WindowsWorkspaceView {
         switch item {
         case .store(let store):
             ZStack {
-                panelColor
+                LinearGradient(colors: [panelColor.opacity(0.85), panelColor], startPoint: .top, endPoint: .bottom)
                 Image(storeAsset(store))
                     .renderingMode(store == .steam || store == .ea || store == .ubisoft ? .original : .template)
                     .resizable()
@@ -108,6 +128,11 @@ extension WindowsWorkspaceView {
         case .exe(let path):
             WindowsExecutableArtworkView(executableURL: URL(fileURLWithPath: path), library: windowsLibrary, fallbackColor: panelColor)
         }
+    }
+
+    private func isStore(_ item: ShelfItem) -> Bool {
+        if case .store = item { return true }
+        return false
     }
 
     private func storeAsset(_ store: GameStore) -> String {
@@ -337,5 +362,14 @@ extension WindowsWorkspaceView {
         default:
             break
         }
+    }
+}
+
+/// A shelf tile pressed: a slight press-in, as a console's tile does.
+struct ShelfPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }

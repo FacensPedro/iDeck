@@ -1,13 +1,28 @@
 ## What's Changed
-### Build
-- Fixed the IPA build of iDeck 3.1: the Madeira patch that resumes a guarded system call after a fault (madeira-unix-try-mach-fault) passed a pointer where the iOS SDK's thread-state macro takes the state itself, and Madeira's ntdll did not compile.
-- The EA app and Epic Games sign-ins wait for Safari to open when Safari's sign-in sheet cannot be shown (a Swift build error in 3.1).
+### Game details
+- A game's details now keep only: Game settings, Achievements, its cloud saves and its DLC, below the game's title and actions.
+- Game settings opens its own page inside the details, with a Back button at the top left: compatibility, performance, launch arguments, controls, graphics and display, then the game's language and what its store adds (version, update, repair, optional content).
+- Achievements opens its own page: Steam games show their achievements; the other stores do not share theirs with iDeck yet, and the page says so.
+- Tapping a game beside the stores opens its details at the first tap. Before, the first tap only selected it: the page under the shelf changed in the same moment and the details were dropped.
+
+### Controllers
+- The controller type is always chosen automatically, from the controller itself: the choice is gone from Settings and from each game. Settings and each game's settings keep only the controller's own settings (stick sensitivity and dead zone).
+
+### Downloads
+- Faster downloads on devices with 8 GB of RAM or more, from Epic Games, GOG, Steam and the EA app: more files and chunks in parallel. Devices with less RAM download fewer at once, so installs take longer but stay within their memory.
+
+### Playing
+- While a game runs the screen stays in landscape; the library turns freely again when it ends.
+- The X (close) saves battery at once while the game is still exiting: the display is no longer held at its maximum rate, the game draws at most 30 frames a second and the screen may dim again.
+- No more bars at the sides of the game, in every game: the picture spans the screen's whole width. A picture shorter than the screen leaves its spare space only at the top, and one taller than the screen fits its height. Touch follows the same picture. Fill and Stretch keep working as before.
+- Hold Display at Maximum Rate is always listed: on iPads and iPhones with a 120 Hz (ProMotion) screen it can be chosen; on the others it stays off and locked.
 
 ### Games
-- Bethesda games from Epic Games (Fallout: New Vegas and the others) start the game itself: Epic's launch now points at the game's executable instead of Bethesda's launcher. The 3.1 build that skipped the launcher for every store never compiled, so the launcher still showed.
+- Bethesda's launcher no longer shows: Fallout: New Vegas, Fallout 3, Fallout 4 (and VR), Skyrim (original, Special Edition and VR), Oblivion, Morrowind and Starfield start the game itself in every store. Epic's launch points at the game's executable, and a Steam copy gets steam_appid.txt beside the game, so Steam does not reopen the launcher.
+- Hollow Knight: the language stays Automatic and is not offered on its page; the game asks for it on its first start.
 
-### Display
-- No more bars at the sides of the game, in every game: the picture spans the screen's whole width. A picture shorter than the screen leaves its spare space only at the top, and one taller than the screen fits its height. Touch follows the same picture. Fill and Stretch keep working as before.
+### Library
+- The stores and the installed games beside them look cleaner: one card style for every tile (rounded corners, a soft shadow, a clear selected state, a press effect), store icons on a soft gradient, and a quiet divider between the stores and the games.
 
 ### Version
-- Updated the application version to 3.1 (build 131).
+- Updated the application version to 3.2 (build 132).

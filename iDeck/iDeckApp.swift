@@ -3,6 +3,7 @@ import SQLite3
 
 @main
 struct iDeckApp: App {
+    @UIApplicationDelegateAdaptor(IDeckAppDelegate.self) private var appDelegate
     @StateObject private var coordinator = SystemCoordinator()
 
     init() {
@@ -44,6 +45,7 @@ struct iDeckApp: App {
         JITPoolList.ensureFile()
         // iOS crash reports (MetricKit) for wineserver and loader crashes in-process.
         IOSCrashDiagnostics.shared.start()
+        GameOrientationLock.install()
         NSLog("[iDeck startup] SwiftUI App initialized without native runtime setup")
     }
 
@@ -58,3 +60,44 @@ struct iDeckApp: App {
         }
     }
 }
+
+/// The orientations iDeck allows: every one in the library, landscape only while a game
+/// runs (3.1).
+final class IDeckAppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        GameOrientationLock.landscapeOnly ? .landscape : .all
+    }
+}
+
+/// While a game is launching or running the screen stays in landscape: the game,
+/// Wine's windows and iDeck's overlays are laid out for one shape, with no rotation
+/// to follow mid-game. The library turns freely again once the session ends.
+@MainActor
+enum GameOrientationLock {
+    static var landscapeOnly = false
+
+    nonisolated static func install() {
+        SessionLifecycle.shared.observe { _, next in
+            let lock = next == .launching || next == .running || next == .closing
+            DispatchQueue.main.async { MainActor.assumeIsolated { set(lock) } }
+        }
+    }
+
+    static func set(_ lock: Bool) {
+        guard lock != landscapeOnly else { return }
+        landscapeOnly = lock
+        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+            for window in scene.windows {
+                window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            }
+            if lock {
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { error in
+                    AppLog.record("[orientation] landscape not applied: \(error.localizedDescription)")
+                }
+            }
+        }
+        AppLog.record(lock ? "[orientation] game session: landscape only" : "[orientation] library: every orientation")
+    }
+}
+

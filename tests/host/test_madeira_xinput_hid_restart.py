@@ -63,8 +63,8 @@ class MadeiraXInputHIDRestartTests(unittest.TestCase):
     def test_per_game_profile_modes_and_global_default(self):
         self.assertIn('controllerAPI: String = "Automatic"', PROFILE)
         self.assertIn('decodeIfPresent(String.self, forKey: .controllerAPI) ?? "Automatic"', PROFILE)
-        self.assertIn('selection: $profile.controllerAPI', (ROOT / "iDeck/MainView.swift").read_text())
-        self.assertIn('@AppStorage("wineControllerAPI")', SETTINGS)
+        self.assertNotIn('selection: $profile.controllerAPI', (ROOT / "iDeck/MainView.swift").read_text())
+        self.assertNotIn('@AppStorage("wineControllerAPI")', SETTINGS)  # 3.1: automatic only
         for choice in ('"XInput"', '"XInput + DirectInput"', '"HID"',
                        '"DualSense HID"', '"Generic HID"'):
             self.assertIn(choice, SETTINGS + (ROOT / "iDeck/MainView.swift").read_text()
