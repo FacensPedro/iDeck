@@ -14,9 +14,9 @@ class Release17Tests(unittest.TestCase):
 
     def test_download_speed_and_resumable_ea_pause(self):
         speed = repo_text("iDeck/DownloadSpeed.swift")
-        for line in ("static let steamChunks = tier(112, 40)", "static let epicWindow = tier(96, 24)", "static let eaFiles = tier(24, 8)",
-                     "static let eaSegments = tier(32, 12)", "static let eaConnections = tier(176, 64)", "static let gogFiles = tier(12, 4)",
-                     "static let gogChunksPerFile = tier(8, 4)", "static let gogConnections = tier(112, 32)"):
+        for line in ("static let steamChunks = tier(160, 40)", "static let epicWindow = tier(144, 24)", "static let eaFiles = tier(32, 8)",
+                     "static let eaSegments = tier(48, 12)", "static let eaConnections = tier(256, 64)", "static let gogFiles = tier(16, 4)",
+                     "static let gogChunksPerFile = tier(12, 4)", "static let gogConnections = tier(160, 32)"):
             self.assertIn(line, speed)
         ea = repo_text("iDeck/Vendor/Madeira/SwiftEA/EADownloader.swift")
         self.assertIn('".madeira-seg"', ea)

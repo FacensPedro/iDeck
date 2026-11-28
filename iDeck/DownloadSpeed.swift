@@ -12,31 +12,31 @@ enum DownloadSpeed {
     /// Parallel Steam chunk requests on the device (a chunk is about 1 MB, so 72 keep
     /// about 72 MB in flight), and the connections one content server may hold. Valve fixes
     /// the chunk size; only their number is iDeck's.
-    static let steamChunks = tier(112, 40)
-    static let steamConnections = tier(144, 64)
+    static let steamChunks = tier(160, 40)
+    static let steamConnections = tier(192, 64)
 
     /// Epic chunks (about 1 MB each) fetched ahead of the writer: at most ~48 MB of
     /// chunks in flight on the base tier. Epic fixes the chunk size.
-    static let epicWindow = tier(96, 24)
-    static let epicConnections = tier(96, 32)
+    static let epicWindow = tier(144, 24)
+    static let epicConnections = tier(128, 32)
 
     /// EA: files fetched at once, ranges of one large file fetched at once, and the
     /// connections to EA's CDN they share.
-    static let eaFiles = tier(24, 8)
-    static let eaSegments = tier(32, 12)
-    static let eaConnections = tier(176, 64)
+    static let eaFiles = tier(32, 8)
+    static let eaSegments = tier(48, 12)
+    static let eaConnections = tier(256, 64)
     /// Whole-range requests in flight across all files (EARangeGate). Fewer than the
     /// connections, so none waits inside URLSession, where its timeout would run; the
     /// rest of the connections serve the small files' streams. Each holds one 4 MB range
     /// until written: 64 keep at most 256 MB of 4 MB ranges, only while downloading.
-    static let eaRangeRequests = tier(48, 16)
+    static let eaRangeRequests = tier(64, 16)
 
     /// GOG: files fetched at once, and chunks of one file fetched ahead of its writer
     /// (they are written in order). A game that is one large archive used to download
     /// one chunk at a time. Connections cover both.
-    static let gogFiles = tier(12, 4)
-    static let gogChunksPerFile = tier(8, 4)
-    static let gogConnections = tier(112, 32)
+    static let gogFiles = tier(16, 4)
+    static let gogChunksPerFile = tier(12, 4)
+    static let gogConnections = tier(160, 32)
 }
 
     
