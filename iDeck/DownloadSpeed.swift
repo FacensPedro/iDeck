@@ -28,7 +28,7 @@ enum DownloadSpeed {
     /// Whole-range requests in flight across all files (EARangeGate). Fewer than the
     /// connections, so none waits inside URLSession, where its timeout would run; the
     /// rest of the connections serve the small files' streams. Each holds one 4 MB range
-    /// until written: with 8 MB ranges, 48 keep at most 384 MB, only while downloading.
+    /// until written: 64 keep at most 256 MB of 4 MB ranges, only while downloading.
     static let eaRangeRequests = tier(48, 16)
 
     /// GOG: files fetched at once, and chunks of one file fetched ahead of its writer

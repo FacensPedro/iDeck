@@ -9,7 +9,7 @@
 - The controller type is always chosen automatically, from the controller itself: the choice is gone from Settings and from each game. Settings and each game's settings keep only the controller's own settings (stick sensitivity and dead zone).
 
 ### Downloads
-- Faster downloads on devices with 8 GB of RAM or more, from Epic Games, GOG, Steam and the EA app: more files and chunks in parallel. Devices with less RAM download fewer at once, so installs take longer but stay within their memory.
+- Faster downloads on devices with 8 GB of RAM or more, from Epic Games, GOG, Steam and the EA app: more files and chunks in parallel (about half as many again as the first 3.2 builds: Steam 160 chunks at once, Epic 144, EA 32 files and 48 parts of a large file, GOG 16 files with 12 chunks each). Devices with less RAM download fewer at once, so installs take longer but stay within their memory.
 
 ### Playing
 - While a game runs the screen stays in landscape; the library turns freely again when it ends.
