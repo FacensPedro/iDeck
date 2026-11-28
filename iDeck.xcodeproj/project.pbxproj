@@ -257,7 +257,7 @@
 		999999999999999999999906 /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
 		F40000000000000000000021 /* WineLogClipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WineLogClipboard.swift; sourceTree = "<group>"; };
 		F4A000000000000000000013 /* BenchmarkSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkSession.swift; sourceTree = "<group>"; };
-		F4B0000000000000F089010C /* FirefoxCompatibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iDeck/Runtime/FirefoxCompatibility.swift; sourceTree = "<group>"; };
+		F4B0000000000000F089010C /* FirefoxCompatibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/FirefoxCompatibility.swift; sourceTree = "<group>"; };
 		F4B0000000000000D8935454 /* GameSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation/GameDetails/GameSettingsPage.swift; sourceTree = "<group>"; };
 		F4B0000000000000D2F6FB7D /* WebSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stores/WebSignIn.swift; sourceTree = "<group>"; };
 		F4B000000000000004425BB7 /* ResourceDomains.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Resources/ResourceDomains.swift; sourceTree = "<group>"; };
