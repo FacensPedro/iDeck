@@ -626,8 +626,16 @@ enum GameLanguage {
     static let supported = ["pt-BR", "es-ES", "en-US"]
 
     static func choice(_ profileID: String) -> String? {
-        (UserDefaults.standard.dictionary(forKey: key) as? [String: String])?[profileID]
+        guard showsChoice(profileID) else { return nil }
+        return (UserDefaults.standard.dictionary(forKey: key) as? [String: String])?[profileID]
     }
+
+    /// Games whose language stays Automatic: they ask for it themselves on their first
+    /// start (Hollow Knight: Steam 367520, GOG 1308320804), so iDeck offers no choice and
+    /// a choice saved before is ignored.
+    static let automaticOnly: Set<String> = ["steam:367520", "gog:1308320804"]
+
+    static func showsChoice(_ profileID: String) -> Bool { !automaticOnly.contains(profileID) }
 
     static func choose(_ profileID: String, _ tag: String?) {
         var all = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]

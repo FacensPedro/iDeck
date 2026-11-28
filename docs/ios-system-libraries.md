@@ -21,7 +21,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Core System | Darwin | 2.0 | public (libSystem) | yes | 37 | iDeck | 44 | direct |
 | Core System | Dispatch | 4.0 | public | yes | 3 | iDeck | 21 | direct |
 | Core System | ExtensionFoundation | 26.0 | public (app extensions) | yes | 1 | iDeck | - | direct (dlopen) |
-| Core System | Foundation | 2.0 | public | yes | 137 | iDeck | 69 | direct |
+| Core System | Foundation | 2.0 | public | yes | 138 | iDeck | 69 | direct |
 | Core System | JavaScriptCore | 7.0 | public (no JIT in third-party apps) | no | 0 | none | - | not applicable |
 | Core System | MachO | 2.0 | public (libSystem) | yes | 1 | iDeck | 4 | direct |
 | Core System | SystemConfiguration | 2.0 | public | no | 0 | none | - | not applicable |
@@ -46,7 +46,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Graphics | MetalPerformanceShaders | 9.0 | public | no | 0 | none | - | not applicable |
 | Graphics | OpenGLES | 2.0 | public, deprecated | no | 0 | Madeira | - | indirect |
 | Graphics | QuartzCore | 2.0 | public (Core Animation) | yes | 2 | iDeck + Madeira | 3 | direct |
-| Interface | SwiftUI | 13.0 | public | yes | 50 | iDeck | 20 | direct |
+| Interface | SwiftUI | 13.0 | public | yes | 51 | iDeck | 20 | direct |
 | Interface | UIKit | 2.0 | public | yes | 35 | iDeck | 17 | direct |
 | Network | CFNetwork | 2.0 | public | no | 0 | none | - | not applicable |
 | Network | GameKit | 3.0 | public | no | 0 | none | - | not applicable |
@@ -124,7 +124,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | QuickLook | 1 | quickLookPreview |
 | SQLite | 1 | sqlite3_soft_heap_limit64 |
 | UniformTypeIdentifiers | 1 | UTType |
-| CoreGraphics | 3 | CGSize, CGPoint, CGRect |
+| CoreGraphics | 3 | CGSize, CGRect, CGPoint |
 | CoreImage | 4 | CIContext, CIFilter, CIImage, CIQRCodeGenerator |
 | ImageIO | 2 | CGImageSourceCreateImageAtIndex, CGImageSourceCreateWithData |
 | Metal | 3 | MTLCreateSystemDefaultDevice, MTLDevice, MTLGPUFamilyApple7 |

@@ -3,10 +3,12 @@
 
 import SwiftUI
 
-/// The game page shared by GOG and Epic: the same banner, cover, title,
-/// actions and per-game settings as a Steam game's page. Store-specific
-/// rows (Epic's version, update, repair, cloud saves) go in `extra`.
-struct StoreGameDetailsView<Extra: View>: View {
+/// The game page shared by GOG and Epic: the same banner, cover, title and
+/// actions as a Steam game's page. 3.1: the page itself keeps only "Game settings",
+/// "Achievements" and what `extra` brings (cloud saves, DLC); the settings and what the
+/// store adds to them (`settingsExtra`: version, update, repair, optional content) are
+/// on the settings page.
+struct StoreGameDetailsView<Extra: View, SettingsExtra: View>: View {
     let title: String
     let store: GameStore
     let profileID: String
@@ -32,6 +34,7 @@ struct StoreGameDetailsView<Extra: View>: View {
     @ObservedObject var library: WindowsLibraryStore
     @ObservedObject var coordinator: SystemCoordinator
     @ViewBuilder var extra: Extra
+    @ViewBuilder var settingsExtra: SettingsExtra
     @Environment(\.dismiss) var dismiss
     @State var profile: WindowsGameProfile
     @State var confirmUninstall = false
@@ -43,7 +46,7 @@ struct StoreGameDetailsView<Extra: View>: View {
          canInstall: Bool, onLaunch: @escaping () -> Void, onInstall: @escaping () -> Void,
          onPause: (() -> Void)? = nil, onStop: @escaping () -> Void, onUninstall: (() -> Bool)?,
          library: WindowsLibraryStore, coordinator: SystemCoordinator,
-         @ViewBuilder extra: () -> Extra) {
+         @ViewBuilder extra: () -> Extra, @ViewBuilder settingsExtra: () -> SettingsExtra) {
         self.title = title
         self.store = store
         self.profileID = profileID
@@ -66,6 +69,7 @@ struct StoreGameDetailsView<Extra: View>: View {
         self.library = library
         self.coordinator = coordinator
         self.extra = extra()
+        self.settingsExtra = settingsExtra()
         let initial = library.profile(for: profileID, title: title)
         _profile = State(initialValue: initial)
     }
@@ -94,8 +98,7 @@ struct StoreGameDetailsView<Extra: View>: View {
                             .foregroundColor(.red)
                             .font(.caption)
                     }
-                    GameLanguageCard(profileID: profileID, available: GameLanguage.known(profileID))
-                    WindowsGameProfileForm(profile: $profile)
+                    GameDetailsPageLinks(profile: $profile, profileID: profileID, store: store) { settingsExtra }
                     extra
                 }
                 .padding(22)
@@ -218,6 +221,23 @@ struct StoreGameDetailsView<Extra: View>: View {
                 .font(.caption)
                 .foregroundColor(.gray)
         }
+    }
+}
+
+extension StoreGameDetailsView where SettingsExtra == EmptyView {
+    init(title: String, store: GameStore, profileID: String, covers: [URL], banners: [URL],
+         installed: Bool, progress: Double?, etaSeconds: Int? = nil, installedText: String? = nil,
+         paused: Bool = false, waiting: Bool = false, sizeText: String?, errorText: String?,
+         canInstall: Bool, onLaunch: @escaping () -> Void, onInstall: @escaping () -> Void,
+         onPause: (() -> Void)? = nil, onStop: @escaping () -> Void, onUninstall: (() -> Bool)?,
+         library: WindowsLibraryStore, coordinator: SystemCoordinator,
+         @ViewBuilder extra: () -> Extra) {
+        self.init(title: title, store: store, profileID: profileID, covers: covers, banners: banners,
+                  installed: installed, progress: progress, etaSeconds: etaSeconds, installedText: installedText,
+                  paused: paused, waiting: waiting, sizeText: sizeText, errorText: errorText,
+                  canInstall: canInstall, onLaunch: onLaunch, onInstall: onInstall, onPause: onPause,
+                  onStop: onStop, onUninstall: onUninstall, library: library, coordinator: coordinator,
+                  extra: extra, settingsExtra: { EmptyView() })
     }
 }
 

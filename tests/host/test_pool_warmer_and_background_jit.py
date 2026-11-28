@@ -11,7 +11,8 @@ STIK = repo_text("iDeck/MadeiraJIT/StikJITHelper.swift")
 class PoolWarmerForgetTests(unittest.TestCase):
     def test_patch_is_listed_and_stops_the_warmer(self):
         self.assertEqual(patch_group("madeira-pool-warmer-forget.patch"), "native")
-        self.assertIn("+void ideck_wine_jit_pool_forget( void )", PATCH)
+        self.assertIn("void ideck_wine_jit_pool_forget( void )", PATCH)
+        self.assertIn("visibility(\"default\")", PATCH)
         self.assertIn("+        if (__atomic_load_n( &ios_pool_gone, __ATOMIC_SEQ_CST ))", PATCH)
         self.assertIn("ios_pool_gone, 0, __ATOMIC_SEQ_CST );   /* iDeck: a new pool", PATCH)
 

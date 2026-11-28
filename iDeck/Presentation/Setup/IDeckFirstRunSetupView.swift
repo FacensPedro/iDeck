@@ -11,7 +11,7 @@ struct IDeckFirstRunSetupView: View {
 
     @AppStorage(SystemCoordinator.jitMethodKey) var jitMethod = "stikdebug"
     @ObservedObject var wineMono = WineMonoModel.shared
-    @AppStorage("firstRunSetup.step.v2") var step = 0
+    @AppStorage("firstRunSetup.step.v3") var step = 0
     /// The JIT step counts as done only after a method was picked here: the stored
     /// default ("stikdebug") used to show the step finished before any choice.
     @AppStorage("firstRunSetup.jitMethodChosen") var jitMethodChosen = false
@@ -21,15 +21,16 @@ struct IDeckFirstRunSetupView: View {
     @State var pairingImporterPresented = false
     @State var eaAppInstalled = false
     @State var ubisoftConnectInstalled = false
-    /// The launchers step starts their installation once per appearance.
+    /// Install was tapped in the launchers step: the EA app and Ubisoft Connect follow
+    /// once the Madeira Dock has finished installing.
+    @State var storeClientsAfterDock = false
 
     private enum Step: Int, CaseIterable {
-        case visualCpp, wineMono, dock, launchers, jit, summary
+        case visualCpp, wineMono, launchers, jit, summary
         var title: String {
             switch self {
             case .visualCpp: return "Visual C++"
             case .wineMono: return "Wine Mono"
-            case .dock: return "Madeira Dock"
             case .launchers: return "Launchers"
             case .jit: return "JIT"
             case .summary: return "Summary"
@@ -39,7 +40,6 @@ struct IDeckFirstRunSetupView: View {
             switch self {
             case .visualCpp: return "shippingbox.fill"
             case .wineMono: return "gearshape.2.fill"
-            case .dock: return "dock.rectangle"
             case .launchers: return "square.grid.2x2.fill"
             case .jit: return "bolt.fill"
             case .summary: return "checkmark.seal.fill"
@@ -49,7 +49,6 @@ struct IDeckFirstRunSetupView: View {
             switch self {
             case .visualCpp: return .blue
             case .wineMono: return .purple
-            case .dock: return .teal
             case .launchers: return .red
             case .jit: return .orange
             case .summary: return .green
@@ -86,8 +85,7 @@ struct IDeckFirstRunSetupView: View {
         switch item {
         case .visualCpp: return prefixReady && vcReady
         case .wineMono: return wineMono.installed
-        case .dock: return MadeiraDock.clientInstalled && steamDLLsReady && !coordinator.steamComponentsInstalling
-        case .launchers: return eaAppInstalled && ubisoftConnectInstalled
+        case .launchers: return dockReady && eaAppInstalled && ubisoftConnectInstalled
         case .jit: return jitMethodChosen && (jitMethod != "builtIn" || coordinator.hasPairingFile)
         case .summary: return false
         }
@@ -113,7 +111,6 @@ struct IDeckFirstRunSetupView: View {
                             switch current {
                             case .visualCpp: visualCppStep
                             case .wineMono: wineMonoStep
-                            case .dock: dockStep
                             case .launchers: launchersStep
                             case .jit: jitStep
                             case .summary: completeStep
@@ -242,8 +239,7 @@ struct IDeckFirstRunSetupView: View {
                 .disabled(installing || wineMono.busy
                           || (current == .visualCpp && !(prefixReady && vcReady))
                           || (current == .wineMono && !wineMono.installed)
-                          || (current == .dock && (!MadeiraDock.clientInstalled || !steamDLLsReady
-                                                   || coordinator.steamComponentsInstalling)))
+                          || (current == .launchers && !dockReady))
             } else {
                 Button { step = 0; onFinish() } label: { Text("Start using iDeck").frame(minWidth: 160) }
                     .buttonStyle(.borderedProminent)
@@ -423,30 +419,6 @@ struct IDeckFirstRunSetupView: View {
         }
     }
 
-    // MARK: - Madeira Dock
-
-    var dockStep: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            stepHeader(.dock, "Launches games through Steam.")
-            componentList {
-                statusRow("Steam client", MadeiraDock.clientInstalled)
-                Divider().overlay(hairline).padding(.leading, 43)
-                statusRow("Steam DLLs", steamDLLsReady)
-            }
-            primaryButton(MadeiraDock.clientInstalled ? "Repair Madeira Dock" : "Install Madeira Dock",
-                          systemImage: MadeiraDock.clientInstalled ? "wrench.and.screwdriver" : "arrow.down.circle",
-                          disabled: !MadeiraDock.bundled || !prefixReady) {
-                coordinator.installMadeiraDock()
-            }
-            if let progress = coordinator.steamComponentsProgress {
-                note(progress, warning: progress.contains("failed") || progress.contains("missing"))
-            }
-            if !prefixReady {
-                note("Install Visual C++ first: it prepares the Windows environment.", warning: true)
-            }
-        }
-    }
-
     // MARK: - Launchers
 
     var launchersBusy: Bool {
@@ -456,18 +428,30 @@ struct IDeckFirstRunSetupView: View {
             || coordinator.windowsStatus.hasPrefix("Preparing executable")
     }
 
+    /// The Madeira Dock (Steam client and its DLLs) is installed with the launchers.
+    var dockReady: Bool {
+        MadeiraDock.clientInstalled && steamDLLsReady && !coordinator.steamComponentsInstalling
+    }
+
     var launchersStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            stepHeader(.launchers, "Installs the EA app and Ubisoft Connect, so their games can start.")
+            stepHeader(.launchers, "Installs the Madeira Dock (Steam), the EA app and Ubisoft Connect, so their games can start.")
             componentList {
+                statusRow("Madeira Dock", dockReady,
+                          detail: MadeiraDock.clientInstalled && !steamDLLsReady ? "Steam DLLs missing" : nil)
+                Divider().overlay(hairline).padding(.leading, 43)
                 statusRow("EA app", eaAppInstalled)
                 Divider().overlay(hairline).padding(.leading, 43)
                 statusRow("Ubisoft Connect", ubisoftConnectInstalled)
             }
             primaryButton(done(.launchers) ? "Installed" : (launchersBusy ? "Installing…" : "Install"),
                           systemImage: done(.launchers) ? "checkmark" : "arrow.down.circle",
-                          disabled: done(.launchers) || launchersBusy || !prefixReady) {
-                coordinator.installDefaultStoreClients()
+                          disabled: done(.launchers) || launchersBusy || coordinator.steamComponentsInstalling
+                              || !prefixReady || (!dockReady && !MadeiraDock.bundled)) {
+                installLaunchers()
+            }
+            if let progress = coordinator.steamComponentsProgress, coordinator.steamComponentsInstalling || !dockReady {
+                note(progress, warning: progress.contains("failed") || progress.contains("missing"))
             }
             if let progress = coordinator.storeClientDownload {
                 note(progress)
@@ -489,6 +473,21 @@ struct IDeckFirstRunSetupView: View {
         }
         // The launchers install only when Install is tapped.
         .task { await refreshLaunchers() }
+        .onChange(of: coordinator.steamComponentsInstalling) { _, busy in
+            guard !busy, storeClientsAfterDock else { return }
+            storeClientsAfterDock = false
+            if dockReady { installLaunchers() }
+        }
+    }
+
+    /// The Madeira Dock first, then the EA app and Ubisoft Connect: both run Wine installers.
+    private func installLaunchers() {
+        if dockReady {
+            coordinator.installDefaultStoreClients()
+        } else {
+            storeClientsAfterDock = true
+            coordinator.installMadeiraDock()
+        }
     }
 
     /// The launchers the Install button installs, for the progress line.
@@ -496,6 +495,7 @@ struct IDeckFirstRunSetupView: View {
         var names: [String] = []
         if !eaAppInstalled { names.append("EA app") }
         if !ubisoftConnectInstalled { names.append("Ubisoft Connect") }
+        if !dockReady { names.insert("Madeira Dock", at: 0) }
         return names.isEmpty ? "EA app / Ubisoft Connect" : names.joined(separator: " / ")
     }
 

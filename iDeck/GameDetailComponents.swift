@@ -235,8 +235,11 @@ actor SteamAchievementStore {
 /// The achievements card of a Steam game's page; hidden when the game has none.
 struct SteamAchievementsCard: View {
     let appID: UInt32
+    /// On the achievements page: say so when the game has none, instead of hiding.
+    var showsEmpty = false
     @State private var summary: SteamAchievementSummary?
     @State private var loaded = false
+    @State private var finished = false
 
     var body: some View {
         Group {
@@ -267,12 +270,17 @@ struct SteamAchievementsCard: View {
                         DetailRow(title: tr("%d achievements", summary.total), showsDivider: false) { EmptyView() }
                     }
                 }
+            } else if showsEmpty && finished {
+                DetailCard(title: tr("Achievements")) {
+                    DetailRow(title: tr("This game has no achievements on Steam."), showsDivider: false) { EmptyView() }
+                }
             }
         }
         .task(id: appID) {
             guard !loaded else { return }
             loaded = true
             summary = await SteamAchievementStore.shared.summary(appID: appID)
+            finished = true
         }
     }
 }

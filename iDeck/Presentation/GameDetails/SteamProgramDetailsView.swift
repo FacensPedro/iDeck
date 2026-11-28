@@ -160,22 +160,22 @@ struct SteamProgramDetailsView: View {
                             .foregroundColor(.red)
                             .font(.caption)
                     }
-                    GameLanguageCard(profileID: "steam:\(game.appID)",
-                                     available: game.languages.isEmpty ? nil : GameLanguage.all.map(\.steam).filter(game.languages.contains).compactMap(GameLanguage.tag(steam:)),
-                                     audio: Set(game.audioLanguages.compactMap(GameLanguage.tag(steam:))),
-                                     subtitles: Set(game.subtitleLanguages.compactMap(GameLanguage.tag(steam:))),
-                                     onChosen: { _ in
+                    // 3.1: the details keep Game settings, Achievements, the saves and the DLC.
+                    GameDetailsPageLinks(profile: $profile, profileID: "steam:\(game.appID)", store: .steam,
+                                     steamAppID: game.appID,
+                                     languages: game.languages.isEmpty ? nil : GameLanguage.all.map(\.steam).filter(game.languages.contains).compactMap(GameLanguage.tag(steam:)),
+                                     audioLanguages: Set(game.audioLanguages.compactMap(GameLanguage.tag(steam:))),
+                                     subtitleLanguages: Set(game.subtitleLanguages.compactMap(GameLanguage.tag(steam:))),
+                                     onLanguageChosen: { _ in
                                          // An installed game fetches the chosen language's depots
                                          // (dubbing and subtitles) through the update path.
                                          guard let prefixPath, StoreProviders.of(.steam).installedIDs.contains(String(game.appID)) else { return }
                                          AppLog.record("[game-language] steam:\(game.appID): fetching the language files")
                                          StoreProviders.of(.steam).install(String(game.appID), prefix: prefixPath)
-                                     })
-                    WindowsGameProfileForm(profile: $profile)
+                                     }) { EmptyView() }
                     DetailCard(title: tr("Steam Cloud saves"), footer: steamLibrary.cloudMessages[game.appID]) {
                         steamCloudControls
                     }
-                    SteamAchievementsCard(appID: game.appID)
                     if installed {
                         DetailCard(title: tr("DLCs")) {
                             dlcList

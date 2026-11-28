@@ -53,9 +53,9 @@ extension WindowsEnvironment {
         sessionD3D12Renderer = profile.d3d12Renderer
         sessionOpenGLBackend = profile.openGLBackend
         setenv("IDECK_DISPLAY_SCALING", RuntimeConfiguration.SurfaceMode(saved: profile.surfaceScaling).rawValue, 1)
-        var controllerMode = profile.controllerAPI == "Automatic"
-            ? (UserDefaults.standard.string(forKey: "wineControllerAPI") ?? "By controller")
-            : profile.controllerAPI
+        // 3.1: always automatic. The choices (in Settings and on each game's page) are
+        // gone; values saved by earlier versions are ignored.
+        var controllerMode = "By controller"
         // By controller: a PlayStation pad (DualSense, DualShock 4) is given to the game
         // as a DualSense over HID (touchpad, motion, light, adaptive triggers); an Xbox
         // 360/One/Series pad as an Xbox controller (XInput); Joy-Con and Pro Controllers

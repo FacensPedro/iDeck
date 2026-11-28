@@ -51,6 +51,21 @@ struct EpicGameDetailsSheet: View {
             },
             library: library, coordinator: coordinator
         ) {
+            // 3.1: on the details, only the saves and the DLC; the rest is in Game settings.
+            if installed != nil {
+                let dlcs = StoreProviders.of(.epic).dlcs(of: appName)
+                if !dlcs.isEmpty {
+                    DetailCard(title: tr("DLCs")) { epicDLCList(dlcs) }
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    EpicCloudSection(appName: appName)
+                }
+                .font(.subheadline)
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+        } settingsExtra: {
             if installed != nil {
                 DetailCard(title: "Epic Games") {
                     DetailValueRow(title: tr("Version"), value: installed?.buildVersion ?? "",
@@ -62,21 +77,10 @@ struct EpicGameDetailsSheet: View {
                         epic.repair(appName)
                     }
                 }
-                let dlcs = StoreProviders.of(.epic).dlcs(of: appName)
-                if !dlcs.isEmpty {
-                    DetailCard(title: tr("DLCs")) { epicDLCList(dlcs) }
-                }
                 let packs = StoreProviders.of(.epic).optionalPacks(of: appName)
                 if !packs.isEmpty {
                     DetailCard(title: tr("Optional content")) { epicPackList(packs) }
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    EpicCloudSection(appName: appName)
-                }
-                .font(.subheadline)
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
         }
         .task(id: appName) {

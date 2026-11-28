@@ -48,6 +48,8 @@ struct EAGameDetailsSheet: View {
             onUninstall: (download == nil || paused) ? { StoreProviders.of(.ea).uninstall(game.id, prefix: nil) } : nil,
             library: library, coordinator: coordinator
         ) {
+            EmptyView()
+        } settingsExtra: {
             if let installed {
                 DetailCard(title: "EA app") {
                     DetailValueRow(title: tr("Version"), value: installed.version,

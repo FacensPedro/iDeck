@@ -83,6 +83,17 @@ extension SystemCoordinator {
     // safe normal shutdown is cooperative guest exit, followed by upstream
     // WineProcessBridge calling wineserver_stop(). Killing this PID would
     // terminate iDeck and all of its Steam library state.
+    /// 3.1: the X stops what drains the battery at once, while the game is still
+    /// exiting: the display is no longer held at its maximum rate, the game presents at
+    /// most 30 frames a second, and the screen may dim and lock again. Nothing waits for
+    /// Wine to finish first.
+    func powerDownForClose() {
+        applyMaxRefreshRate()
+        WindowsEnvironment.applyFrameRateLimit("30")
+        MainActor.assumeIsolated { UIApplication.shared.isIdleTimerDisabled = false }
+        AppLog.record("[power] close pressed: display rate released, game capped at 30 fps, screen may sleep")
+    }
+
     func requestCloseWindowsSession() {
         guard !isClosingWindowsSession else { return }
         isClosingWindowsSession = true
@@ -90,6 +101,7 @@ extension SystemCoordinator {
         onDemandInstallTask?.cancel()
         onDemandInstallTask = nil
         MainActor.assumeIsolated { ResourceGovernor.closingSession = true }
+        powerDownForClose()
         windowsCloseWarning = nil
         windowsCloseWarningWasShown = false
         windowsCloseRequestedAt = ProcessInfo.processInfo.systemUptime
@@ -132,7 +144,7 @@ extension SystemCoordinator {
         AppLog.record("[wine-close] force close: iDeck exits so the stuck Windows session ends")
         SessionOutcome.ended("the game did not exit; iDeck was closed from the close warning")
         finishMemorySampling(reason: "the game did not exit; iDeck was force-closed")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { exit(0) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { _exit(0) }
     }
 
     /// Ends this iDeck process and has StikDebug open a new one, so the next game or
@@ -147,7 +159,7 @@ extension SystemCoordinator {
         guard canRelaunch else {
             AppLog.record("[relaunch] \(reason): StikDebug cannot reopen iDeck here"
                           + (exitAnyway ? "; iDeck exits, open it again" : "; kept running"))
-            if exitAnyway { exit(0) }
+            if exitAnyway { _exit(0) }
             return false
         }
         AppLog.record("[relaunch] \(reason): StikDebug opens a new iDeck with the memory free "
@@ -157,12 +169,12 @@ extension SystemCoordinator {
             DispatchQueue.main.async {
                 if opened {
                     // Gone before StikDebug launches the new process.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { exit(0) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { _exit(0) }
                     return
                 }
                 UserDefaults.standard.removeObject(forKey: StikJITHelper.relaunchRequestedAtKey)
                 AppLog.record("[relaunch] StikDebug could not be opened" + (exitAnyway ? "; iDeck exits" : ""))
-                if exitAnyway { exit(0) }
+                if exitAnyway { _exit(0) }
                 self.setWindowsStatus(Self.restartMessage)
             }
         }

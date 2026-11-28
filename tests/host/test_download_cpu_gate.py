@@ -10,7 +10,7 @@ class DownloadCPUGateTests(unittest.TestCase):
         self.assertIn("static let limited = ProcessInfo.processInfo.physicalMemory <= 7 << 30", src)
         self.assertIn("guard limited else { return try work() }", src)
         # Network concurrency is unchanged.
-        self.assertIn("static let steamChunks = 72", src)
+        self.assertIn("static let steamChunks = tier(112, 40)", src)
 
     def test_chunk_cpu_work_goes_through_the_gate(self):
         for path in ("iDeck/SwiftSteam/Content/DepotDownloader.swift", "iDeck/EpicDownloader.swift",

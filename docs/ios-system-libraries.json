@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 137,
+      "files": 138,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -552,8 +552,8 @@
       "status": "public",
       "top_api": [
         "CGSize",
-        "CGPoint",
-        "CGRect"
+        "CGRect",
+        "CGPoint"
       ],
       "used": true,
       "used_via": "iDeck"
@@ -759,7 +759,7 @@
         "iDeck/BugReportView.swift",
         "iDeck/EASignIn.swift"
       ],
-      "files": 50,
+      "files": 51,
       "framework": "SwiftUI",
       "group": "Interface",
       "linked_by_madeira": false,

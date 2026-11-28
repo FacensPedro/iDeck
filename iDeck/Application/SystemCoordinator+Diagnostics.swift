@@ -31,7 +31,24 @@ extension SystemCoordinator {
     }
 
     /// Copies what the failed session wrote to madeira-log.txt (its last 12 MB at most).
+    /// "2026-11-28T19:56:44Z" with strftime, not ISO8601DateFormatter: creating that
+    /// formatter right after a failed session crashed iDeck inside ICU on the main
+    /// thread (SIGSEGV in SimpleDateFormat::initialize, MinecraftInstaller, 3.1).
+    static func utcTimestamp(_ date: Date = Date()) -> String {
+        var seconds = time_t(date.timeIntervalSince1970)
+        var parts = tm()
+        gmtime_r(&seconds, &parts)
+        var buffer = [CChar](repeating: 0, count: 32)
+        let count = strftime(&buffer, buffer.count, "%Y-%m-%dT%H:%M:%SZ", &parts)
+        return count > 0 ? String(cString: buffer) : "\(Int(date.timeIntervalSince1970))"
+    }
+
+    /// Copies the failed launch's Wine log off the main thread: up to 12 MB are read.
     static func keepFailedSessionLog(game: String, since offset: Int64?) {
+        DispatchQueue.global(qos: .utility).async { writeFailedSessionLog(game: game, since: offset) }
+    }
+
+    private static func writeFailedSessionLog(game: String, since offset: Int64?) {
         guard let offset, offset >= 0, let url = wineLogURL, let out = failedWineLogURL,
               let handle = try? FileHandle(forReadingFrom: url) else { return }
         defer { try? handle.close() }
@@ -39,7 +56,7 @@ extension SystemCoordinator {
         let cap: UInt64 = 12 << 20
         let start = max(UInt64(offset), size > cap ? size - cap : 0)
         guard (try? handle.seek(toOffset: start)) != nil, let data = try? handle.readToEnd() else { return }
-        var text = Data("[iDeck] Wine log of the failed launch of \(game), \(ISO8601DateFormatter().string(from: Date()))\n".utf8)
+        var text = Data("[iDeck] Wine log of the failed launch of \(game), \(utcTimestamp())\n".utf8)
         text.append(data)
         if (try? text.write(to: out, options: .atomic)) != nil {
             AppLog.record("[wine-log] the failed launch's Wine log is kept as madeira-log.failed.txt (\(data.count >> 10) KB)")

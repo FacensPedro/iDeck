@@ -55,12 +55,43 @@ class WindowsEnvironment {
         "skyrimvrlauncher.exe": "SkyrimVR.exe",
         "oblivionlauncher.exe": "Oblivion.exe",
         "morrowind launcher.exe": "Morrowind.exe",
+        "starfieldlauncher.exe": "Starfield.exe",
+        "fallout4vrlauncher.exe": "Fallout4VR.exe",
     ]
+
+    /// Steam copies of Bethesda games restart through Steam when started by their
+    /// executable (SteamAPI_RestartAppIfNecessary), and Steam opens the launcher again.
+    /// steam_appid.txt beside the game tells Steamworks the game was started on purpose.
+    static func keepSteamFromReopeningLauncher(game: URL, appID: UInt32?) {
+        guard let appID else { return }
+        let file = game.deletingLastPathComponent().appendingPathComponent("steam_appid.txt")
+        guard !FileManager.default.fileExists(atPath: file.path) else { return }
+        if (try? "\(appID)\n".write(to: file, atomically: true, encoding: .utf8)) != nil {
+            SteamLog.event("[launch] steam_appid.txt written beside \(game.lastPathComponent): Steam does not reopen Bethesda's launcher")
+        }
+    }
+
+    /// Bethesda games' own executables (lower-cased), started directly or after a launcher.
+    static var bethesdaGames: Set<String> { Set(bethesdaLaunchers.values.map { $0.lowercased() }) }
+
+    /// Games whose Steam entry starts a generic "Launcher.exe" beside the game: Sonic
+    /// Adventure 2's settings tool and the 2K/Gearbox launcher (Tiny Tina's Assault on
+    /// Dragon Keep, Borderlands 2 and The Pre-Sequel) crashed under Wine (0xC0000005)
+    /// before the game ever started.
+    static let genericLauncherGames = ["sonic2app.exe", "TinyTina.exe", "Borderlands2.exe",
+                                       "BorderlandsPreSequel.exe"]
 
     /// The game's own executable next to a Bethesda launcher, or nil.
     static func bethesdaGameExecutable(for launcher: URL) -> URL? {
-        guard let name = bethesdaLaunchers[launcher.lastPathComponent.lowercased()] else { return nil }
         let folder = launcher.deletingLastPathComponent()
+        if launcher.lastPathComponent.lowercased() == "launcher.exe" {
+            return genericLauncherGames.lazy.compactMap { existing($0, in: folder) }.first
+        }
+        guard let name = bethesdaLaunchers[launcher.lastPathComponent.lowercased()] else { return nil }
+        return existing(name, in: folder)
+    }
+
+    private static func existing(_ name: String, in folder: URL) -> URL? {
         let exact = folder.appendingPathComponent(name)
         if FileManager.default.fileExists(atPath: exact.path) { return exact }
         // Windows names are case-insensitive; the files on APFS may differ in case.
@@ -80,9 +111,13 @@ class WindowsEnvironment {
         let vulkanOrRequested = vulkanBuild ?? requestedBinary
         let bethesdaGame = Self.bethesdaGameExecutable(for: vulkanOrRequested)
         if let bethesdaGame {
-            SteamLog.event("[launch] Bethesda launcher \(vulkanOrRequested.lastPathComponent) skipped: starting \(bethesdaGame.lastPathComponent) directly")
+            SteamLog.event("[launch] launcher \(vulkanOrRequested.lastPathComponent) skipped: starting \(bethesdaGame.lastPathComponent) directly")
+        }
+        if let game = bethesdaGame ?? (Self.bethesdaGames.contains(vulkanOrRequested.lastPathComponent.lowercased()) ? vulkanOrRequested : nil) {
+            Self.keepSteamFromReopeningLauncher(game: game, appID: steamAppID)
         }
         let binary = bethesdaGame ?? vulkanOrRequested
+        FirefoxCompatibility.prepare(for: binary)
         guard Self.sessionsThisRun == 0 || !Self.oneSessionPerRun else {
             SteamLog.event("[session-once] launch held: \(Self.sessionsThisRun) session(s) already ran in this app run")
             completion(Int(EALREADY))
