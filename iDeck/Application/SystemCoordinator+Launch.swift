@@ -558,15 +558,24 @@ extension SystemCoordinator {
             .resolvingSymlinksInPath().standardizedFileURL
         guard let launcher = SteamInstallFiles.resolveLaunchPath(first.executable, root: root, executable: true) else { return }
         let file = launcher.lastPathComponent
-        guard let range = file.range(of: "launcher", options: .caseInsensitive) else { return }
-        var gameName = file
-        gameName.removeSubrange(range)
+        guard file.range(of: "launcher", options: .caseInsensitive) != nil else { return }
         let folder = launcher.deletingLastPathComponent()
         let fm = FileManager.default
-        guard gameName.lowercased().hasSuffix(".exe"), gameName.count > 4,
-              let gameFile = ((try? fm.contentsOfDirectory(atPath: folder.path)) ?? [])
-                .first(where: { $0.caseInsensitiveCompare(gameName) == .orderedSame }) else { return }
-        let gameExe = folder.appendingPathComponent(gameFile)
+        // The known launchers first (Bethesda's, and a plain Launcher.exe beside Sonic
+        // Adventure 2 or a 2K/Gearbox game), then "<game>Launcher.exe" -> "<game>.exe".
+        var gameExe = WindowsEnvironment.bethesdaGameExecutable(for: launcher)
+        if gameExe == nil {
+            var gameName = file
+            if let range = gameName.range(of: "launcher", options: .caseInsensitive) { gameName.removeSubrange(range) }
+            if gameName.lowercased().hasSuffix(".exe"), gameName.count > 4,
+               let found = ((try? fm.contentsOfDirectory(atPath: folder.path)) ?? [])
+                .first(where: { $0.caseInsensitiveCompare(gameName) == .orderedSame }) {
+                gameExe = folder.appendingPathComponent(found)
+            }
+        }
+        guard let gameExe else { return }
+        let gameFile = gameExe.lastPathComponent
+        BethesdaINI.ensure(game: gameExe, prefix: prefixPath)
         let backup = folder.appendingPathComponent(file + ".ideck-launcher")
         do {
             if fm.contentsEqual(atPath: gameExe.path, andPath: launcher.path) { return }
