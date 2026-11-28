@@ -24,6 +24,8 @@
 ### Fixes
 - iDeck no longer crashes when it closes itself to reopen with the memory free after a game crashed: the benchmark recorder's thread made the exit abort.
 - Sonic Adventure 2, Tiny Tina's Assault on Dragon Keep, Borderlands 2 and The Pre-Sequel skip their Launcher.exe, which crashed under Wine before the game started, and start the game itself.
+- A program an installer opens as it finishes keeps running: Tor Browser's setup starts the browser at the end, and the session used to end with the installer and close the browser while it loaded.
+- iDeck no longer crashes a moment after a session ends: the runtime's JIT pool warmer kept reading the freed pool, because iDeck could not find the function that stops it.
 
 ### Initial setup
 - The Madeira Dock is now installed in the Launchers step, with the EA app and Ubisoft Connect: one Install button sets up the Dock (Steam) first, then the two launchers. Its own step is gone, so setup has one step fewer.

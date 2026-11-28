@@ -2,7 +2,7 @@ diff --git a/build/ntdll-unix/virtual_ios.c b/build/ntdll-unix/virtual_ios.c
 index def1962..818bb21 100644
 --- a/build/ntdll-unix/virtual_ios.c
 +++ b/build/ntdll-unix/virtual_ios.c
-@@ -1054,6 +1054,28 @@ static unsigned ios_warmer_sweep_cycles( void )
+@@ -1054,6 +1054,31 @@ static unsigned ios_warmer_sweep_cycles( void )
      return v;
  }
  
@@ -17,7 +17,10 @@ index def1962..818bb21 100644
 +extern void *ios_jit_rx_base_global, *ios_jit_rw_base_global;
 +extern size_t ios_jit_pool_size_global;
 +
-+void ideck_wine_jit_pool_forget( void )
++/* Exported on purpose: the app finds it with dlsym(RTLD_DEFAULT). Hidden (the
++ * Wine default), the lookup failed, the warmer was never stopped and iDeck still
++ * crashed at the RW base after a session (Tor Browser, 3.1 build 131). */
++__attribute__((visibility("default"), used)) void ideck_wine_jit_pool_forget( void )
 +{
 +    int i;
 +    __atomic_store_n( &ios_pool_gone, 1, __ATOMIC_SEQ_CST );
@@ -31,7 +34,7 @@ index def1962..818bb21 100644
  static void *ios_pool_warmer_thread( void *arg )
  {
      unsigned cycle = 0;
-@@ -1098,6 +1120,13 @@ static void *ios_pool_warmer_thread( void *arg )
+@@ -1098,6 +1123,31 @@ static void *ios_pool_warmer_thread( void *arg )
              }
              last_full = now_ts;
          }
@@ -42,10 +45,28 @@ index def1962..818bb21 100644
 +            usleep( 250000 );
 +            continue;
 +        }
++        /* iDeck: never read a pool that is gone, even if the app could not stop us. */
++        if (ios_jit_rw_base_global)
++        {
++            mach_vm_address_t probe = (mach_vm_address_t)ios_jit_rw_base_global;
++            mach_vm_size_t probe_size = 0;
++            vm_region_basic_info_data_64_t probe_info;
++            mach_msg_type_number_t probe_count = VM_REGION_BASIC_INFO_COUNT_64;
++            mach_port_t probe_obj = MACH_PORT_NULL;
++            if (mach_vm_region( mach_task_self(), &probe, &probe_size, VM_REGION_BASIC_INFO_64,
++                                (vm_region_info_t)&probe_info, &probe_count, &probe_obj ) != KERN_SUCCESS
++                || probe != (mach_vm_address_t)ios_jit_rw_base_global || !(probe_info.protection & VM_PROT_READ))
++            {
++                __atomic_store_n( &ios_pool_gone, 1, __ATOMIC_SEQ_CST );
++                __atomic_store_n( &ios_pool_warmer_busy, 0, __ATOMIC_SEQ_CST );
++                usleep( 250000 );
++                continue;
++            }
++        }
          volatile const char *rw = (volatile const char *)ios_jit_rw_base_global;
          /* ml121: warm the RX ALIAS TOO. The warmer only ever touched the RW
           * alias, but execution faults on the RX one -- they are two separate
-@@ -1598,6 +1627,7 @@ static void *ios_pool_warmer_thread( void *arg )
+@@ -1598,6 +1648,7 @@ static void *ios_pool_warmer_thread( void *arg )
           * to 250ms so the terminal burst is actually captured. The expensive
           * region/band accounting above stays on the slow cycle; only the cheap
           * task_info() footprint line runs at the fast rate. */
@@ -53,7 +74,7 @@ index def1962..818bb21 100644
          {
              extern unsigned long long ios_last_footprint_mb;
              extern int ios_fast_footprint;
-@@ -17360,6 +17390,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
+@@ -17360,6 +17411,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                  ios_jit_rx_base_global = jit_rx_base;
                  ios_jit_rw_base_global = jit_rw_base;
                  ios_jit_pool_size_global = jit_pool_size;

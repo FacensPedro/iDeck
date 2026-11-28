@@ -435,6 +435,10 @@ class SystemCoordinator: ObservableObject {
             // The profile's own arguments win; the technology's switches come first.
             if plan.kind != nil {
                 launch.arguments = [plan.arguments, launch.arguments].filter { !$0.isEmpty }.joined(separator: " ")
+                // An installer often opens what it installed as it finishes (Tor Browser's
+                // NSIS setup starts firefox.exe): the session must follow that program,
+                // not end with the installer and kill it while it loads.
+                launch.keepChildProcessesRunning = true
             }
             // Installers draw GDI dialogs on the Windows desktop: touches map onto the
             // whole desktop picture, not a game window's client area.
