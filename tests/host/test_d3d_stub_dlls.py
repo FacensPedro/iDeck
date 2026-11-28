@@ -15,6 +15,10 @@ EXPORTS = {
                       "D3DX11CreateSegmentedScan"],
 }
 EXPORTS["d3dcsx_43.dll"] = EXPORTS["d3dcsx_42.dll"]
+EXPORTS["gameinput.dll"] = ["GameInputCreate"]
+EXPORTS["dstorage.dll"] = ["DStorageCreateCompressionCodec", "DStorageGetFactory", "DStorageSetConfiguration",
+                           "DStorageSetConfiguration1"]
+EXPORTS["directml.dll"] = ["DMLCreateDevice", "DMLCreateDevice1"]
 
 
 def pe_facts(path: Path):
@@ -61,7 +65,7 @@ class WiringTests(unittest.TestCase):
             ignored = subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", "build/d3d-stubs/d3d11on12.c"])
             self.assertNotEqual(ignored.returncode, 0, "build/d3d-stubs is git-ignored")
         else:
-            self.assertEqual(sorted(Path(name).name for name in tracked), ["d3d11on12.c", "d3d9on12.c", "d3dcsx.c"])
+            self.assertEqual(sorted(Path(name).name for name in tracked), ["d3d11on12.c", "d3d9on12.c", "d3dcsx.c", "directml.c", "dstorage.c", "gameinput.c"])
 
     def test_dxtrans_joins_the_x64_farm(self):
         self.assertIn("dlls/dxtrans/arm64ec-windows/dxtrans.dll", (ROOT / "scripts/arm64ec_extra_modules.txt").read_text())
