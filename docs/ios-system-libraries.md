@@ -34,7 +34,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Files & storage | SQLite | 2.0 | public (libsqlite3) | yes | 1 | iDeck | 1 | direct |
 | Files & storage | UniformTypeIdentifiers | 14.0 | public | yes | 4 | iDeck | 1 | direct |
 | Graphics | Accelerate | 4.0 | public | no | 0 | none | - | not applicable |
-| Graphics | CoreGraphics | 2.0 | public | yes | 1 | iDeck | 3 | direct |
+| Graphics | CoreGraphics | 2.0 | public | yes | 1 | iDeck | 4 | direct |
 | Graphics | CoreImage | 5.0 | public | yes | 1 | iDeck | 4 | direct |
 | Graphics | CoreText | 3.2 | public | no | 0 | none | - | not applicable |
 | Graphics | CoreVideo | 4.0 | public | no | 0 | Madeira | - | indirect |
@@ -124,7 +124,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | QuickLook | 1 | quickLookPreview |
 | SQLite | 1 | sqlite3_soft_heap_limit64 |
 | UniformTypeIdentifiers | 1 | UTType |
-| CoreGraphics | 3 | CGSize, CGRect, CGPoint |
+| CoreGraphics | 4 | CGSize, CGRect, CGPoint, CGFloat |
 | CoreImage | 4 | CIContext, CIFilter, CIImage, CIQRCodeGenerator |
 | ImageIO | 2 | CGImageSourceCreateImageAtIndex, CGImageSourceCreateWithData |
 | Metal | 3 | MTLCreateSystemDefaultDevice, MTLDevice, MTLGPUFamilyApple7 |

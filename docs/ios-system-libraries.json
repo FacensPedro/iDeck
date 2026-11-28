@@ -538,7 +538,7 @@
       "used_via": "none"
     },
     {
-      "api_symbols": 3,
+      "api_symbols": 4,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -553,7 +553,8 @@
       "top_api": [
         "CGSize",
         "CGRect",
-        "CGPoint"
+        "CGPoint",
+        "CGFloat"
       ],
       "used": true,
       "used_via": "iDeck"

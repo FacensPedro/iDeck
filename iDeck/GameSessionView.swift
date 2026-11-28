@@ -141,7 +141,7 @@ struct GameSessionView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @StateObject private var metrics = GameRuntimeMetrics()
-    @AppStorage("showGamePerformanceOverlay") private var showGamePerformanceOverlay = false
+    @AppStorage("showGamePerformanceOverlay") private var showGamePerformanceOverlay = true
     @ObservedObject private var inputManager = InputManager.shared
     @State private var recentWineLogFinding: String?
     @State private var logCopyMessage: String?

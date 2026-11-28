@@ -5,7 +5,7 @@ import SwiftUI
 struct SessionControlsSheet: View {
     @ObservedObject var coordinator: SystemCoordinator
     @StateObject private var library = WindowsLibraryStore()
-    @AppStorage("showGamePerformanceOverlay") private var showFPS = false
+    @AppStorage("showGamePerformanceOverlay") private var showFPS = true
     @AppStorage("touchMouseEnabled") private var touch = true
     @AppStorage(SteamCloudAutoSave.key) private var autoSave = false
     @Environment(\.dismiss) private var dismiss

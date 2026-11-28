@@ -14,6 +14,7 @@
 ### Playing
 - While a game runs the screen stays in landscape; the library turns freely again when it ends.
 - The X (close) saves battery at once while the game is still exiting: the display is no longer held at its maximum rate, the game draws at most 30 frames a second and the screen may dim again.
+- Every game has a black bar at the top, which the picture never covers: it holds the FPS, CPU, RAM, GPU memory and frame time (now shown by default; Show FPS in the game's settings sheet hides them) and the close and settings buttons. The picture is laid out below it in every scaling mode, and touch follows.
 - No more bars at the sides of the game, in every game: the picture spans the screen's whole width. A picture shorter than the screen leaves its spare space only at the top, and one taller than the screen fits its height. Touch follows the same picture. Fill and Stretch keep working as before.
 - Hold Display at Maximum Rate is always listed: on iPads and iPhones with a 120 Hz (ProMotion) screen it can be chosen; on the others it stays off and locked.
 
