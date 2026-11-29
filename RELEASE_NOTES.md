@@ -1,7 +1,7 @@
 ## What's Changed
 ### Library
 - A sidebar beside the library, with iDeck at its top and a symbol for each tab: Installed games (installed and installing, from every store, and Windows programs) and Stores (Steam, GOG, Epic Games and EA app with their libraries), with Settings at the bottom. Its button minimizes it, leaving only that button on screen.
-- In Installed games, a tile like the games' with a plus, labelled ".exe and ROMs", adds a Windows program (.exe, .msi), an Xbox game or an Xbox 360 game.
+- In Installed games, a tile like the games' with a plus, labelled ".exe and ROMs", opens one picker for Windows programs (.exe, .msi) and Xbox and Xbox 360 games: the file's type says which it is, and for a disc image (.iso) iDeck asks which console it is for.
 - The store icons are centred above their library.
 
 ### Virtual Xbox controller
@@ -9,7 +9,7 @@
 
 ### Xbox and Xbox 360
 - Xbox and Xbox 360 games can be added from Files (disc images; .xex and .zar too for Xbox 360) and appear in Installed games. A tap starts the game in its emulator, run under Wine like a Windows program: xemu for Xbox, Xenia Canary for Xbox 360, each downloaded from its project's latest release on first use.
-- xemu needs the Xbox's own MCPX boot ROM, BIOS and a hard disk image, which iDeck cannot provide: + › Xbox system files adds them.
+- Settings › Console BIOS holds each console's own system files, which iDeck cannot provide: for Xbox, the MCPX boot ROM, the BIOS and a hard disk image, which xemu needs. Xbox 360 needs none.
 - Xenia Canary starts with AVX translation on, which its code needs.
 
 ### Games

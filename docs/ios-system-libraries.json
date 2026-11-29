@@ -508,9 +508,9 @@
       "examples": [
         "iDeck/ExternalDrives.swift",
         "iDeck/MainView.swift",
-        "iDeck/SettingsView.swift"
+        "iDeck/Presentation/Settings/ConsoleBIOSSettingsView.swift"
       ],
-      "files": 4,
+      "files": 5,
       "framework": "UniformTypeIdentifiers",
       "group": "Files & storage",
       "linked_by_madeira": false,
@@ -760,7 +760,7 @@
         "iDeck/BugReportView.swift",
         "iDeck/EASignIn.swift"
       ],
-      "files": 53,
+      "files": 54,
       "framework": "SwiftUI",
       "group": "Interface",
       "linked_by_madeira": false,

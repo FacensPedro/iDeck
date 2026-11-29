@@ -154,18 +154,35 @@ extension WindowsWorkspaceView {
             }
         }
         .onAppear { consoleGames.refresh() }
-        .confirmationDialog(tr("Add a game"), isPresented: $isAddMenuPresented) {
-            Button(tr("Windows program (.exe, .msi)")) { isExecutablePickerPresented = true }
-            Button(tr("Xbox game")) { romImportConsole = .xbox }
-            Button(tr("Xbox 360 game")) { romImportConsole = .xbox360 }
-            Button(tr("Xbox system files")) { isXboxFilesMenuPresented = true }
-        }
-        .confirmationDialog(tr("Xbox system files"), isPresented: $isXboxFilesMenuPresented) {
-            ForEach(ConsoleGames.XboxFile.allCases, id: \.self) { file in
-                Button(tr(file.title)) { xboxFileImport = file }
+        // 3.3: an Xbox disc image whose console the file cannot tell (.iso).
+        .confirmationDialog(tr("Which console is this game for?"), isPresented: Binding(
+            get: { pendingDiscImage != nil }, set: { if !$0 { pendingDiscImage = nil } })) {
+            ForEach(GameConsole.allCases) { console in
+                Button(console.title) {
+                    if let url = pendingDiscImage { importConsoleGame(url, console: console) }
+                    pendingDiscImage = nil
+                }
             }
-        } message: {
-            Text(tr("xemu needs your Xbox's MCPX boot ROM, its BIOS and a hard disk image. iDeck cannot provide them."))
+        }
+    }
+
+    /// The + tile's picker: a Windows program, or a console game (by its extension).
+    func addPickedFile(_ url: URL) -> Bool {
+        let ext = url.pathExtension.lowercased()
+        switch ext {
+        case "xiso": importConsoleGame(url, console: .xbox)
+        case "xex", "zar": importConsoleGame(url, console: .xbox360)
+        case "iso": pendingDiscImage = url
+        default: return false
+        }
+        return true
+    }
+
+    private func importConsoleGame(_ url: URL, console: GameConsole) {
+        do { try consoleGames.importGame(from: url, console: console) }
+        catch {
+            installMessage = error.localizedDescription
+            isShowingInstallResult = true
         }
     }
 
@@ -185,7 +202,7 @@ extension WindowsWorkspaceView {
     /// A tile like the games', with a plus: Windows programs and console games.
     private var addTile: some View {
         VStack(spacing: 8) {
-            Button { isAddMenuPresented = true } label: {
+            Button { isExecutablePickerPresented = true } label: {
                 ZStack {
                     LinearGradient(colors: [panelColor.opacity(0.85), panelColor], startPoint: .top, endPoint: .bottom)
                     Image(systemName: "plus")
@@ -244,7 +261,7 @@ extension WindowsWorkspaceView {
     func launchConsoleGame(_ game: ConsoleGame) {
         let emulator = ConsoleEmulator.of(game.console)
         if game.console == .xbox, !consoleGames.missingXboxFiles.isEmpty {
-            installMessage = tr("Add your Xbox's system files first (+ › Xbox system files): %@.",
+            installMessage = tr("Add your Xbox's system files first in Settings › Console BIOS: %@.",
                                 consoleGames.missingXboxFiles.map { tr($0.title) }.joined(separator: ", "))
             isShowingInstallResult = true
             return

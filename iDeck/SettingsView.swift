@@ -65,6 +65,9 @@ struct SettingsView: View {
                         SettingsRow(icon: "gamecontroller", color: .indigo, title: tr("Controls"),
                                     value: inputManager.isControllerConnected ? inputManager.controllerName : nil)
                     }
+                    NavigationLink { ConsoleBIOSSettingsView() } label: {
+                        SettingsRow(icon: "cpu", color: .green, title: tr("Console BIOS"))
+                    }
                     NavigationLink { storagePage } label: {
                         SettingsRow(icon: "externaldrive.fill", color: .teal, title: tr("Storage & Downloads"),
                                     value: externalDrives.folders.isEmpty ? nil : "\(externalDrives.folders.count)")

@@ -32,7 +32,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Files & storage | FileProvider | 11.0 | public | no | 0 | none | - | not applicable |
 | Files & storage | QuickLook | 4.0 | public | yes | 1 | iDeck | 1 | direct |
 | Files & storage | SQLite | 2.0 | public (libsqlite3) | yes | 1 | iDeck | 1 | direct |
-| Files & storage | UniformTypeIdentifiers | 14.0 | public | yes | 4 | iDeck | 1 | direct |
+| Files & storage | UniformTypeIdentifiers | 14.0 | public | yes | 5 | iDeck | 1 | direct |
 | Graphics | Accelerate | 4.0 | public | no | 0 | none | - | not applicable |
 | Graphics | CoreGraphics | 2.0 | public | yes | 1 | iDeck | 4 | direct |
 | Graphics | CoreImage | 5.0 | public | yes | 1 | iDeck | 4 | direct |
@@ -46,7 +46,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Graphics | MetalPerformanceShaders | 9.0 | public | no | 0 | none | - | not applicable |
 | Graphics | OpenGLES | 2.0 | public, deprecated | no | 0 | Madeira | - | indirect |
 | Graphics | QuartzCore | 2.0 | public (Core Animation) | yes | 2 | iDeck + Madeira | 3 | direct |
-| Interface | SwiftUI | 13.0 | public | yes | 53 | iDeck | 20 | direct |
+| Interface | SwiftUI | 13.0 | public | yes | 54 | iDeck | 20 | direct |
 | Interface | UIKit | 2.0 | public | yes | 36 | iDeck | 18 | direct |
 | Network | CFNetwork | 2.0 | public | no | 0 | none | - | not applicable |
 | Network | GameKit | 3.0 | public | no | 0 | none | - | not applicable |
