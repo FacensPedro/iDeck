@@ -157,12 +157,30 @@ final class ConsoleGames: ObservableObject {
         case bootROM = "mcpx_1.0.bin", flash = "bios.bin", hardDisk = "xbox_hdd.qcow2"
         var title: String {
             switch self {
-            case .bootROM: return "MCPX boot ROM"
+            case .bootROM: return "Boot ROM"
             case .flash: return "BIOS"
             case .hardDisk: return "Hard disk image"
             }
         }
         var url: URL { ConsoleEmulator.xemu.folder.appendingPathComponent("system/" + rawValue) }
+        /// Which file this is, from its name and size: the MCPX boot ROM is 512 bytes,
+        /// the flash 256 KB to 1 MB (some dumps 2 MB), the hard disk a qcow2 image.
+        static func identify(name: String, size: Int) -> XboxFile? {
+            let lower = name.lowercased()
+            let ext = (lower as NSString).pathExtension
+            if ext == "qcow2" || lower.contains("hdd") && size > 8 << 20 { return .hardDisk }
+            if size == 512 || (lower.contains("mcpx") && size <= 4096) { return .bootROM }
+            if ["bin", "rom", "img"].contains(ext), size >= 256 << 10, size <= 2 << 20 { return .flash }
+            return nil
+        }
+        /// The extensions and sizes searched for this file in a .7z.
+        var archiveSearch: (extensions: String, min: UInt64, max: UInt64) {
+            switch self {
+            case .bootROM: return ("bin,rom", 512, 512)
+            case .flash: return ("bin,rom,img", 256 << 10, 2 << 20)
+            case .hardDisk: return ("qcow2", 1, 0)
+            }
+        }
         var windowsPath: String { "C:\\iDeck\\Emulators\\Xbox\\system\\" + rawValue }
     }
 
@@ -328,20 +346,72 @@ final class ConsoleGames: ObservableObject {
     }
 
     /// The same for a BIOS file, off the main thread.
-    func importXboxFile(from chosen: URL, as file: XboxFile) async throws {
-        importing = chosen.lastPathComponent
+    /// 3.3.1: Settings › Consoles › BIOS › Install BIOS. Each picked file, and every file
+    /// inside a picked .zip or .7z, is recognised (boot ROM, BIOS, hard disk) and put in
+    /// its place. Returns the files installed; throws when none was recognised.
+    @discardableResult
+    func installXboxFiles(from chosen: [URL]) async throws -> [XboxFile] {
+        guard let first = chosen.first else { return [] }
+        importing = chosen.count == 1 ? first.lastPathComponent : tr("BIOS files")
         defer { importing = nil }
-        try await Task.detached(priority: .userInitiated) {
-            // A .zip or .7z: its largest file (a BIOS dump, a boot ROM, a disk image).
-            let (picked, cleanup) = try Self.unpacked(chosen)
-            defer { if let cleanup { try? FileManager.default.removeItem(at: cleanup) } }
-            let access = picked.startAccessingSecurityScopedResource()
-            defer { if access { picked.stopAccessingSecurityScopedResource() } }
+        let installed = try await Task.detached(priority: .userInitiated) { () throws -> [XboxFile] in
             let fm = FileManager.default
-            try fm.createDirectory(at: file.url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if fm.fileExists(atPath: file.url.path) { try fm.removeItem(at: file.url) }
-            if cleanup != nil { try fm.moveItem(at: picked, to: file.url) } else { try fm.copyItem(at: picked, to: file.url) }
+            var done: [XboxFile] = []
+            func place(_ source: URL, as file: XboxFile, move: Bool) throws {
+                try fm.createDirectory(at: file.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                if fm.fileExists(atPath: file.url.path) { try fm.removeItem(at: file.url) }
+                if move { try fm.moveItem(at: source, to: file.url) } else { try fm.copyItem(at: source, to: file.url) }
+                if !done.contains(file) { done.append(file) }
+            }
+            for url in chosen {
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                let kind = url.pathExtension.lowercased()
+                let folder = fm.temporaryDirectory.appendingPathComponent("ideck-bios-" + UUID().uuidString, isDirectory: true)
+                defer { try? fm.removeItem(at: folder) }
+                if kind == "7z" {
+                    try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+                    for file in XboxFile.allCases {
+                        let search = file.archiveSearch
+                        let output = folder.appendingPathComponent(file.rawValue)
+                        var message = [CChar](repeating: 0, count: 512)
+                        if ideck_7z_extract_sized(url.path, search.extensions, search.min, search.max,
+                                                  output.path, &message, message.count) == 0 {
+                            try place(output, as: file, move: true)
+                        }
+                    }
+                } else if kind == "zip" {
+                    try ZipExtractor.extract(archive: url, to: folder)
+                    var best: [XboxFile: (URL, Int)] = [:]
+                    if let walker = fm.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) {
+                        for case let item as URL in walker {
+                            let values = try? item.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+                            guard values?.isRegularFile == true, !item.lastPathComponent.hasPrefix("."),
+                                  let size = values?.fileSize,
+                                  let file = XboxFile.identify(name: item.lastPathComponent, size: size) else { continue }
+                            if best[file] == nil || size > best[file]!.1 { best[file] = (item, size) }
+                        }
+                    }
+                    for (file, found) in best { try place(found.0, as: file, move: true) }
+                } else {
+                    let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+                    if let file = XboxFile.identify(name: url.lastPathComponent, size: size) {
+                        try place(url, as: file, move: false)
+                    }
+                }
+            }
+            return done
         }.value
+        objectWillChange.send()
+        guard !installed.isEmpty else { throw BIOSError.notRecognised }
+        return installed
+    }
+
+    struct BIOSError: LocalizedError {
+        static let notRecognised = BIOSError()
+        var errorDescription: String? {
+            tr("No Xbox system file was recognised. Pick the boot ROM (512 bytes), the BIOS (256 KB or 1 MB) and the hard disk image (.qcow2), or a .zip or .7z with them.")
+        }
     }
 
     func remove(_ game: ConsoleGame) {

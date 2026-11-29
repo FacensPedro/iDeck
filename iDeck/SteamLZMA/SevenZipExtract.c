@@ -84,6 +84,9 @@ static void archive_close(Archive *a) {
     if (a->fileOpen) File_Close(&a->file.file);
 }
 
+/* Sizes outside [min_size, max_size] are skipped (max_size 0: no upper limit). */
+static UInt64 g_min_size = 0, g_max_size = 0;
+
 static long pick(const CSzArEx *db, const char *extensions, UInt16 *name) {
     long best = -1; UInt64 bestSize = 0;
     for (UInt32 i = 0; i < db->NumFiles; i++) {
@@ -93,6 +96,7 @@ static long pick(const CSzArEx *db, const char *extensions, UInt16 *name) {
         SzArEx_GetFileNameUtf16(db, i, name);
         if (!ext_allowed(name, len - 1, extensions)) continue;
         UInt64 size = SzArEx_GetFileSize(db, i);
+        if (size < g_min_size || (g_max_size && size > g_max_size)) continue;
         if (best < 0 || size > bestSize) { best = (long)i; bestSize = size; }
     }
     return best;
@@ -225,4 +229,13 @@ int ideck_7z_extract_largest(const char *archive, const char *extensions,
     archive_close(&a);
     if (res != SZ_OK) { unlink(output); say(error, error_size, describe(res)); return -1; }
     return 0;
+}
+
+int ideck_7z_extract_sized(const char *archive, const char *extensions,
+                           unsigned long long min_size, unsigned long long max_size,
+                           const char *output, char *error, size_t error_size) {
+    g_min_size = min_size; g_max_size = max_size;
+    int result = ideck_7z_extract_largest(archive, extensions, output, error, error_size);
+    g_min_size = 0; g_max_size = 0;
+    return result;
 }
