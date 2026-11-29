@@ -47,18 +47,30 @@ struct ConsoleEmulator {
 
     var folder: URL { Self.root.appendingPathComponent(console.folder, isDirectory: true) }
 
-    /// The emulator's executable when it is installed (searched two levels deep:
-    /// some release archives keep it in a subfolder).
+    /// The emulator's program when it is installed: the expected name, else any .exe
+    /// whose name contains the emulator's ("xenia", "xemu"), a few folders deep. The
+    /// Xenia Canary download named its program differently from xenia_canary.exe, and
+    /// iDeck said it was missing.
     var installedExecutable: URL? {
         let fm = FileManager.default
         let direct = folder.appendingPathComponent(executable)
         if fm.fileExists(atPath: direct.path) { return direct }
         guard let walker = fm.enumerator(at: folder, includingPropertiesForKeys: nil) else { return nil }
+        let stem = console == .xbox ? "xemu" : "xenia"
+        var candidates: [URL] = []
         for case let url as URL in walker {
-            if walker.level > 2 { walker.skipDescendants(); continue }
-            if url.lastPathComponent.caseInsensitiveCompare(executable) == .orderedSame { return url }
+            if walker.level > 4 { walker.skipDescendants(); continue }
+            let name = url.lastPathComponent.lowercased()
+            if name == executable.lowercased() { return url }
+            if name.hasSuffix(".exe"), name.contains(stem) { candidates.append(url) }
         }
-        return nil
+        // xenia_canary.exe before helpers such as an updater.
+        return candidates.sorted { a, b in
+            let pa = a.lastPathComponent.lowercased(), pb = b.lastPathComponent.lowercased()
+            let sa = (pa.contains("canary") ? 0 : 1, pa.contains("update") ? 1 : 0, pa.count)
+            let sb = (pb.contains("canary") ? 0 : 1, pb.contains("update") ? 1 : 0, pb.count)
+            return sa < sb
+        }.first
     }
 
     enum InstallError: LocalizedError {
@@ -91,7 +103,15 @@ struct ConsoleEmulator {
         try? fm.removeItem(at: folder)
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
         let target = folder
-        try await Task.detached(priority: .utility) { try ZipExtractor.extract(archive: temporary, to: target) }.value
+        try await Task.detached(priority: .utility) {
+            try ZipExtractor.extract(archive: temporary, to: target)
+            // An archive inside the download (a .zip in the .zip): unpacked in place.
+            let fm = FileManager.default
+            for name in (try? fm.contentsOfDirectory(atPath: target.path)) ?? [] where name.lowercased().hasSuffix(".zip") {
+                let inner = target.appendingPathComponent(name)
+                try? ZipExtractor.extract(archive: inner, to: target)
+            }
+        }.value
         guard let exe = installedExecutable else { throw InstallError.missingExecutable(name) }
         AppLog.record("[consoles] \(name) installed from \(asset.name)")
         return exe
@@ -102,8 +122,12 @@ struct ConsoleEmulator {
 struct ConsoleGame: Codable, Hashable, Identifiable {
     let console: GameConsole
     let fileName: String
+    /// Read from the game file (ConsoleDisc), with its box art.
+    var titleID: String? = nil
+    var titleName: String? = nil
+    var cover: URL? = nil
     var id: String { console.rawValue + ":" + fileName }
-    var title: String { (fileName as NSString).deletingPathExtension }
+    var title: String { titleName ?? (fileName as NSString).deletingPathExtension }
     var url: URL { ConsoleGames.folder(console).appendingPathComponent(fileName) }
     /// The game's path as Windows programs see it (C:\iDeck\ROMs\...).
     var windowsPath: String { "C:\\iDeck\\ROMs\\\(console.folder)\\\(fileName)" }
@@ -133,14 +157,53 @@ final class ConsoleGames: ObservableObject {
         var windowsPath: String { "C:\\iDeck\\Emulators\\Xbox\\system\\" + rawValue }
     }
 
+    /// Beside each game: what ConsoleDisc read from it and its box art.
+    struct Sidecar: Codable { var info: ConsoleDiscInfo?; var cover: URL? }
+    nonisolated static func sidecarURL(_ game: URL) -> URL { game.appendingPathExtension("ideck.json") }
+
     func refresh() {
         var found: [ConsoleGame] = []
+        var unread: [ConsoleGame] = []
         for console in GameConsole.allCases {
-            let names = (try? FileManager.default.contentsOfDirectory(atPath: Self.folder(console).path)) ?? []
-            found += names.filter { !$0.hasPrefix(".") }.map { ConsoleGame(console: console, fileName: $0) }
+            let folder = Self.folder(console)
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+            for name in names where !name.hasPrefix(".") && !name.hasSuffix(".ideck.json") && !name.hasSuffix(".folder") {
+                var game = ConsoleGame(console: console, fileName: name)
+                if let data = try? Data(contentsOf: Self.sidecarURL(game.url)),
+                   let sidecar = try? JSONDecoder().decode(Sidecar.self, from: data) {
+                    game.titleID = sidecar.info?.titleID
+                    game.titleName = sidecar.info?.titleName
+                    game.cover = sidecar.cover
+                } else {
+                    unread.append(game)
+                }
+                found.append(game)
+            }
         }
         games = found.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        if !unread.isEmpty { Task { await describe(unread) } }
     }
+
+    /// Reads each game's title and finds its box art, once; the result is kept beside it.
+    private func describe(_ list: [ConsoleGame]) async {
+        for game in list {
+            let url = game.url
+            let info = await Task.detached(priority: .utility) { ConsoleDisc.inspect(url) }.value
+            var cover: URL?
+            if let id = info?.titleID, game.console == .xbox360 {
+                cover = ConsoleCovers.xbox360(titleID: id)
+            } else {
+                let name = info?.titleName ?? game.title
+                cover = await ConsoleCovers.xbox(titleName: name)
+                if cover == nil, let id = info?.titleID, game.console == .xbox { cover = ConsoleCovers.xbox360(titleID: id) }
+            }
+            if let data = try? JSONEncoder().encode(Sidecar(info: info, cover: cover)) {
+                try? data.write(to: Self.sidecarURL(url))
+            }
+        }
+        refresh()
+    }
+
 
     struct SevenZipError: LocalizedError {
         let message: String
@@ -198,14 +261,24 @@ final class ConsoleGames: ObservableObject {
         return (file, folder)
     }
 
-    /// The console a .zip's game is for, from the file inside (nil when an .iso
-    /// leaves it open).
+    /// The console a game file is for: from its extension, or for a disc image from
+    /// the disc itself (default.xbe or default.xex). Nil when the file says neither.
+    nonisolated static func detect(_ file: URL) -> GameConsole? {
+        switch file.pathExtension.lowercased() {
+        case "xiso", "xbe": return .xbox
+        case "xex", "zar": return .xbox360
+        default:
+            let access = file.startAccessingSecurityScopedResource()
+            defer { if access { file.stopAccessingSecurityScopedResource() } }
+            return ConsoleDisc.inspect(file)?.console
+        }
+    }
+
+    /// The console a .zip's or .7z's game is for, from the file inside.
     nonisolated static func consoleInside(_ picked: URL) throws -> (file: URL, cleanup: URL?, console: GameConsole?) {
         let all = Set(GameConsole.allCases.flatMap(\.extensions))
         let (file, cleanup) = try unpacked(picked, matching: { all.contains($0) }, extensions: Array(all))
-        let ext = file.pathExtension.lowercased()
-        let console: GameConsole? = ext == "xiso" ? .xbox : (ext == "xex" || ext == "zar") ? .xbox360 : nil
-        return (file, cleanup, console)
+        return (file, cleanup, detect(file))
     }
 
     /// Copies a game picked in Files (or unpacked from a .zip) into C:\iDeck\ROMs\<console>.
@@ -221,6 +294,7 @@ final class ConsoleGames: ObservableObject {
         let target = folder.appendingPathComponent(picked.lastPathComponent)
         if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
         try fm.copyItem(at: picked, to: target)
+        try? fm.removeItem(at: Self.sidecarURL(target))
         refresh()
     }
 
@@ -238,6 +312,7 @@ final class ConsoleGames: ObservableObject {
 
     func remove(_ game: ConsoleGame) {
         try? FileManager.default.removeItem(at: game.url)
+        try? FileManager.default.removeItem(at: Self.sidecarURL(game.url))
         refresh()
     }
 

@@ -65,6 +65,7 @@
 		999999999999999999999914 /* UpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 999999999999999999999906 /* UpdateChecker.swift */; };
 		F30000000000000000000021 /* WineLogClipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000021 /* WineLogClipboard.swift */; };
 		F3A000000000000000000013 /* BenchmarkSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A000000000000000000013 /* BenchmarkSession.swift */; };
+		F3B00000000000007457ACD6 /* ConsoleDisc.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000007457ACD6 /* ConsoleDisc.swift */; };
 		F3B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift */; };
 		F3B0000000000000CC46292F /* VirtualXboxController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000CC46292F /* VirtualXboxController.swift */; };
 		F3B0000000000000C53AD50E /* ConsoleEmulators.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000C53AD50E /* ConsoleEmulators.swift */; };
@@ -279,6 +280,7 @@
 		999999999999999999999906 /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
 		F40000000000000000000021 /* WineLogClipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WineLogClipboard.swift; sourceTree = "<group>"; };
 		F4A000000000000000000013 /* BenchmarkSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkSession.swift; sourceTree = "<group>"; };
+		F4B00000000000007457ACD6 /* ConsoleDisc.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ConsoleDisc.swift; sourceTree = "<group>"; };
 		F4B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation/Settings/ConsoleBIOSSettingsView.swift; sourceTree = "<group>"; };
 		F4B0000000000000CC46292F /* VirtualXboxController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation/Session/VirtualXboxController.swift; sourceTree = "<group>"; };
 		F4B0000000000000C53AD50E /* ConsoleEmulators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ConsoleEmulators.swift; sourceTree = "<group>"; };
@@ -557,6 +559,7 @@
 				999999999999999999999914 /* UpdateChecker.swift in Sources */,
 				F30000000000000000000021 /* WineLogClipboard.swift in Sources */,
 				F3A000000000000000000013 /* BenchmarkSession.swift in Sources */,
+				F3B00000000000007457ACD6 /* ConsoleDisc.swift in Sources */,
 				F3B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift in Sources */,
 				F3B0000000000000CC46292F /* VirtualXboxController.swift in Sources */,
 				F3B0000000000000C53AD50E /* ConsoleEmulators.swift in Sources */,
@@ -811,6 +814,7 @@
 				999999999999999999999906 /* UpdateChecker.swift */,
 				F40000000000000000000021 /* WineLogClipboard.swift */,
 				F4A000000000000000000013 /* BenchmarkSession.swift */,
+				F4B00000000000007457ACD6 /* ConsoleDisc.swift */,
 				F4B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift */,
 				F4B0000000000000CC46292F /* VirtualXboxController.swift */,
 				F4B0000000000000C53AD50E /* ConsoleEmulators.swift */,

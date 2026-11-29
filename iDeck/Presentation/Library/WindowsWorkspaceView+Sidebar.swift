@@ -162,7 +162,10 @@ extension WindowsWorkspaceView {
         switch ext {
         case "xiso": importConsoleGame(url, console: .xbox)
         case "xex", "zar": importConsoleGame(url, console: .xbox360)
-        case "iso": pendingDiscImage = url
+        case "iso":
+            // 3.3: the disc says its console (default.xbe or default.xex); asked only
+            // when it says neither.
+            if let console = ConsoleGames.detect(url) { importConsoleGame(url, console: console) } else { pendingDiscImage = url }
         case "zip", "7z":
             // A game in a .zip or .7z: its console from the file inside, or asked for an .iso.
             do {
@@ -229,6 +232,9 @@ extension WindowsWorkspaceView {
         VStack(spacing: 8) {
             Button { launchConsoleGame(game) } label: {
                 ZStack(alignment: .bottom) {
+                    if let cover = game.cover {
+                        GOGArtworkView(urls: [cover], fallbackColor: panelColor, fill: true)
+                    } else {
                     LinearGradient(colors: game.console == .xbox
                                    ? [Color(red: 0.10, green: 0.32, blue: 0.12), Color(red: 0.04, green: 0.12, blue: 0.05)]
                                    : [Color(red: 0.36, green: 0.62, blue: 0.10), Color(red: 0.08, green: 0.20, blue: 0.04)],
@@ -241,6 +247,7 @@ extension WindowsWorkspaceView {
                         .font(.system(size: 9, weight: .bold))
                         .foregroundColor(.white)
                         .padding(.bottom, 6)
+                    }
                 }
                 .frame(width: shelfTileWidth, height: shelfTileHeight)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
