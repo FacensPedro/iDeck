@@ -7,6 +7,7 @@ struct SessionControlsSheet: View {
     @StateObject private var library = WindowsLibraryStore()
     @AppStorage("showGamePerformanceOverlay") private var showFPS = true
     @AppStorage("touchMouseEnabled") private var touch = true
+    @AppStorage(VirtualXboxController.enabledKey) private var virtualPad = false
     @AppStorage(SteamCloudAutoSave.key) private var autoSave = false
     @Environment(\.dismiss) private var dismiss
 
@@ -30,6 +31,7 @@ struct SessionControlsSheet: View {
                 Section {
                     Toggle(tr("Show FPS"), isOn: $showFPS)
                     Toggle(tr("Touch screen"), isOn: $touch)
+                    Toggle(tr("Virtual Xbox controller"), isOn: $virtualPad)
                     Toggle(tr("Auto Save"), isOn: $autoSave)
                 }
                 Section {

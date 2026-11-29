@@ -4,6 +4,9 @@
 - In Installed games, a tile like the games' with a plus, labelled ".exe and ROMs", adds a Windows program (.exe, .msi), an Xbox game or an Xbox 360 game.
 - The store icons are centred above their library.
 
+### Virtual Xbox controller
+- An on-screen Xbox controller over the running game: two sticks, D-pad, A B X Y, LB/RB, LT/RT, L3/R3, View, Guide and Menu. Games read it as an Xbox (XInput) controller in the first free slot, beside any real controller. Touches outside its controls still reach the game. Turn it on in Settings › Controls or, while a game runs, in its settings sheet (the gear in the top bar).
+
 ### Xbox and Xbox 360
 - Xbox and Xbox 360 games can be added from Files (disc images; .xex and .zar too for Xbox 360) and appear in Installed games. A tap starts the game in its emulator, run under Wine like a Windows program: xemu for Xbox, Xenia Canary for Xbox 360, each downloaded from its project's latest release on first use.
 - xemu needs the Xbox's own MCPX boot ROM, BIOS and a hard disk image, which iDeck cannot provide: + › Xbox system files adds them.

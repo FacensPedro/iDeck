@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage("controllerLeftSensitivity") var controllerLeftSensitivity = 1.0
     @AppStorage("controllerRightSensitivity") var controllerRightSensitivity = 1.0
     @AppStorage("controllerDeadzone") var controllerDeadzone = 0.10
+    @AppStorage(VirtualXboxController.enabledKey) var virtualXboxController = false
     @AppStorage(VirtualSwap.enabledKey) var virtualSwap = true
     @State var autoDLLNotice: String?
     @AppStorage("wineJITPoolMiB") var wineJITPoolMiB = 560

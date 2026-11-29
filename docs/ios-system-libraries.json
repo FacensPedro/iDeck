@@ -760,15 +760,15 @@
         "iDeck/BugReportView.swift",
         "iDeck/EASignIn.swift"
       ],
-      "files": 52,
+      "files": 53,
       "framework": "SwiftUI",
       "group": "Interface",
       "linked_by_madeira": false,
       "minimum_ios": "13.0",
       "status": "public",
       "top_api": [
-        "Text",
         "View",
+        "Text",
         "Button",
         "State",
         "VStack"
@@ -777,7 +777,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 17,
+      "api_symbols": 18,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -785,7 +785,7 @@
         "iDeck/Application/SystemCoordinator+JIT.swift",
         "iDeck/Application/SystemCoordinator+Launch.swift"
       ],
-      "files": 35,
+      "files": 36,
       "framework": "UIKit",
       "group": "Interface",
       "linked_by_madeira": false,
