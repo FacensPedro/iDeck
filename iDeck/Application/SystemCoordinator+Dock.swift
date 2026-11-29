@@ -46,6 +46,14 @@ extension SystemCoordinator {
         Task { @MainActor [weak self] in
             await SteamOwnedGamesModel.shared.holdForDock()
             guard let self else { return }
+            // 3.3: Steam's copy of an EA game gets its EA session and steam2ea:// handler
+            // (EASteamBridge); a game that needs Ubisoft Connect gets its fixes first.
+            let steamApps = SteamInstallPaths.steamApps(drive: drive)
+            let folderName = SteamInstallFiles.installDirectoryName(appID: Int(game.appID), steamApps: steamApps)
+                ?? SteamInstallFiles.safeFolderName(game.installDir.isEmpty ? "app_\(game.appID)" : game.installDir)
+            let gameFolder = SteamInstallPaths.common(drive: drive).appendingPathComponent(folderName, isDirectory: true)
+            await EASteamBridge.prepare(steamAppID: game.appID, gameFolder: gameFolder)
+            UbisoftConnectSetup.apply()
             let program: URL
             let arguments: String
             do {

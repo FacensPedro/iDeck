@@ -242,6 +242,7 @@ enum Translations {
         "This .zip uses a method iDeck cannot unpack (encrypted, or not Deflate).": ["pt": "Este .zip usa um método que o iDeck não consegue descompactar (criptografado, ou não Deflate).", "es": "Este .zip usa un método que iDeck no puede descomprimir (cifrado, o no Deflate)."],
         "Jailbreak detected": ["pt": "Jailbreak detectado", "es": "Jailbreak detectado"],
         "Download": ["pt": "Baixar", "es": "Descargar"],
+        "This game checks its licence with Ubisoft Connect. Install Ubisoft Connect in Settings › Stores, then start the game again: Ubisoft Connect opens, and you sign in once.": ["pt": "Este jogo confere a licença com o Ubisoft Connect. Instale o Ubisoft Connect em Configurações › Lojas e inicie o jogo de novo: o Ubisoft Connect abre e você entra na sua conta uma vez.", "es": "Este juego comprueba su licencia con Ubisoft Connect. Instala Ubisoft Connect en Ajustes › Tiendas e inicia el juego otra vez: Ubisoft Connect se abre y entras con tu cuenta una vez."],
         "Boot ROM": ["pt": "ROM de inicialização", "es": "ROM de arranque"],
         "Install BIOS": ["pt": "Instalar BIOS", "es": "Instalar BIOS"],
         "BIOS files": ["pt": "arquivos da BIOS", "es": "archivos de la BIOS"],

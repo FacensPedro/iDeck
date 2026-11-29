@@ -35,6 +35,15 @@ struct UbisoftGameDetailsSheet: View {
             canInstall: !installed && !AntiCheatPolicy.isBlocked(title: game.title),
             onLaunch: {
                 guard let executable = game.executable else { return }
+                // 3.3: Ubisoft's DRM asks Ubisoft Connect, signed in with the player's
+                // account, for the game's ticket (UbisoftConnectSetup).
+                let folder = executable.deletingLastPathComponent()
+                if !UbisoftConnectSetup.apply(),
+                   UbisoftConnectSetup.needsConnect(gameFolder: folder)
+                    || UbisoftConnectSetup.needsConnect(gameFolder: folder.deletingLastPathComponent()) {
+                    coordinator.setWindowsStatus(tr("This game checks its licence with Ubisoft Connect. Install Ubisoft Connect in Settings › Stores, then start the game again: Ubisoft Connect opens, and you sign in once."))
+                    return
+                }
                 let profile = library.profile(for: "ubisoft:\(gameID)", title: game.title)
                 coordinator.launchWindowsProgram(at: executable, profile: profile, detectInstaller: false)
             },
