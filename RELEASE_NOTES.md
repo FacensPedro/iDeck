@@ -17,7 +17,10 @@
 - A Steam game's achievements page lists every achievement of the game, with its description, and a trophy on the right of the ones you unlocked; the ones you have not unlocked have none and show their grey icon. The unlocks are read with your Steam sign-in, and the page says how many of them you have.
 
 ### Games
-- Bully: Scholarship Edition no longer stays on its loading screen. Besides Direct3D 9, the game opens DirectDraw to read the graphics card's memory, and Wine then created an OpenGL context for it; that failed in the 32-bit OpenGL bridge, at start and again on the loading screen, and the game waited forever. Its recommended settings now give DirectDraw what it asks without OpenGL; the game still draws with Direct3D 9 through Metal.
+- Bully: Scholarship Edition no longer stays on its loading screen. Besides Direct3D 9, the game opens DirectDraw to read the graphics card's memory, and Wine then created an OpenGL context for it. The 32-bit OpenGL bridge handed Wine the game's context as a 32-bit address, without the base of the 32-bit program's memory on iOS, and the write faulted at start and again on the loading screen; the game then waited forever. The bridge now converts every 32-bit address it receives (contexts, sync objects, pbuffers, and buffer offsets kept as offsets) with Madeira's own patch, which replaces iDeck's partial conversion. Bully's recommended settings also give DirectDraw what it asks without OpenGL; the game still draws with Direct3D 9 through Metal.
+- 32-bit OpenGL games and programs (wined3d, older engines) benefit from the same bridge fix.
+- Sonic Adventure 2 no longer closes on start: its 32-bit launcher writes a debug message (OutputDebugString), and the raise behind it came back with no place to continue, so the launcher died on an illegal instruction (0xC000001D). A debug message from a 32-bit program now returns to it at once, as on Windows without a debugger.
+- On iPad, iDeck asks for full screen so it can stay in landscape: in a resizable window iPadOS did not allow it.
 
 ### Version
 - Updated the application version to 3.3.1 (build 134).

@@ -13,6 +13,22 @@ PATCH = (ROOT / "patches" / "madeira-thread-name-exception.patch").read_text()
 SERIES = (ROOT / "patches" / "series.txt").read_text()
 
 
+class WoW64DebugPrintTests(unittest.TestCase):
+    """3.3.1: a 32-bit debug print returns without dispatch (Sonic Adventure 2's launcher)."""
+
+    def test_listed_after_the_thread_name_patch(self):
+        line = "early     .      madeira-wow64-debug-print-no-dispatch.patch"
+        self.assertIn(line, SERIES)
+        self.assertLess(SERIES.index("madeira-thread-name-exception.patch"), SERIES.index(line))
+
+    def test_only_first_chance_on_32_bit_threads(self):
+        patch = (ROOT / "patches" / "madeira-wow64-debug-print-no-dispatch.patch").read_text()
+        self.assertIn("+++ b/build/ntdll-unix/thread_ios.c", patch)
+        self.assertIn("+    if (rec && first_chance && NtCurrentTeb()->WowTebOffset &&", patch)
+        self.assertIn("rec->ExceptionCode == DBG_PRINTEXCEPTION_WIDE_C))", patch)
+        self.assertIn("+        return STATUS_SUCCESS;", patch)
+
+
 class ThreadNameExceptionTests(unittest.TestCase):
     def test_listed_in_the_early_group_after_the_cpu_area_patch(self):
         line = "early     .      madeira-thread-name-exception.patch"

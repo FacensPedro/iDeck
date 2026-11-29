@@ -1,0 +1,26 @@
+diff --git a/build/ntdll-unix/thread_ios.c b/build/ntdll-unix/thread_ios.c
+--- a/build/ntdll-unix/thread_ios.c
++++ b/build/ntdll-unix/thread_ios.c
+@@ -2344,6 +2344,22 @@
+                       rec->ExceptionAddress );
+         return STATUS_SUCCESS;
+     }
++    /* iDeck 3.3.1: a debug print from a 32-bit thread is not dispatched either. Its
++     * context carries pc=0 like the thread-name raise above, so continuing at second
++     * chance jumped to address 0 and the process died on an illegal instruction
++     * (Sonic Adventure 2's Launcher.exe, OutputDebugStringA "The user dir is :",
++     * 2026-11-29: c000001d at syscall_dispatcher_return_slowpath). With no debugger,
++     * OutputDebugString's own handler catches the raise and the call returns; return
++     * at once instead. 64-bit threads keep the normal dispatch. */
++    if (rec && first_chance && NtCurrentTeb()->WowTebOffset &&
++        (rec->ExceptionCode == DBG_PRINTEXCEPTION_C || rec->ExceptionCode == DBG_PRINTEXCEPTION_WIDE_C))
++    {
++        static int prints;
++        if (prints++ < 8)
++            ERR_(seh)("[dbgprint] 32-bit debug print at %p not dispatched -- returning to the caller\n",
++                      rec->ExceptionAddress );
++        return STATUS_SUCCESS;
++    }
+     status = send_debug_event( rec, context, first_chance, !(is_win64 || is_wow64() || is_old_wow64()) );
+ 
+     if (status == DBG_CONTINUE || status == DBG_EXCEPTION_HANDLED)

@@ -145,8 +145,15 @@ grep -Fq 'brk #0x5a5a' "$DEST/build/ntdll-unix/signal_arm64_ios.c" || {
   exit 2
 }
 
-# opengl32's wow64 thunks: every 32-bit guest pointer gets the iOS window base.
-python3 "$ROOT/scripts/apply_madeira_opengl32_wow_ptrs.py" "$DEST"
+# opengl32's wow64 thunks go through the iOS window with Madeira's own patch
+# (patches/wine-opengl-winios.patch, group "wine"). It replaced a script that
+# converted only ULongToPtr: the client context in wglCreateContext came through
+# UlongToHandle and stayed a guest address, and Bully's DirectDraw (wined3d over
+# OpenGL) faulted writing it, 2026-11-29.
+grep -Fq 'ios_wow_host_ptr( params->ret )' "$DEST/wine/dlls/opengl32/unix_thunks.c" || {
+  echo "ERROR: opengl32's wow64 thunks are not window-aware." >&2
+  exit 2
+}
 
 # The stock Wine worker reports g_wine_running=0 before joining wineserver,
 # and wineserver_start never clears the prior session's stop flag.

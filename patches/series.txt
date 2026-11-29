@@ -13,6 +13,7 @@ early     .      madeira-dxil-concurrent-cache.patch
 early     .      madeira-wine-idle-logging.patch
 early     .      madeira-small-map-va-limit.patch
 early     .      madeira-thread-name-exception.patch
+early     .      madeira-wow64-debug-print-no-dispatch.patch
 early     .      madeira-fixed-exe-without-relocs.patch
 early     .      madeira-reply-alias-unmapped.patch
 early     .      madeira-d3d12-embedded-root-signature.patch
@@ -26,6 +27,10 @@ wine      wine   wine-wow64win-winproc-callback-args.patch
 wine      wine   wine-ios-machine-identity.patch
 wine      wine   wine-ios-fault-address.patch
 wine      wine   wine-wow64-callback-return-no-unwind.patch
+# Madeira's 32-bit OpenGL bridge (vendor/Madeira/patches, docs/BUILDING.md): every
+# guest pointer, client context and sync object, and buffer offsets, through the
+# iOS WoW64 window. The PE opengl32.dll in the bundle is already built with it.
+wine      wine   wine-opengl-winios.patch
 
 # DXMT's iOS cache/sync work, then the upstream backports (before the VC++ overlay,
 # which edits the same bridge file)
@@ -39,7 +44,6 @@ native    .      madeira-arm64ec-mach-context-return.patch
 native    .      madeira-unaligned-live-neighbour.patch
 native    .      madeira-arm64-importer-native-bind.patch
 native    .      madeira-arm64-importer-syscall-bind.patch
-native    .      madeira-opengl32-wow-teb.patch
 native    .      madeira-arm64-importer-ret-bind.patch
 native    .      madeira-arm64-getprocaddress-native.patch
 native    .      madeira-iat-life-pe32-skip.patch
