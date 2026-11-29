@@ -1,5 +1,5 @@
 // ConsoleBIOSSettingsView.swift
-// 3.3: Settings › Console BIOS. Each console's own system files, which iDeck cannot
+// 3.3: Settings › Consoles › BIOS. Each console's own system files, which iDeck cannot
 // provide, are added here once; its emulator finds them when a game starts.
 
 import SwiftUI
@@ -30,21 +30,17 @@ struct ConsoleBIOSSettingsView: View {
                 }
             } header: {
                 Text("Xbox")
-            } footer: {
-                Text(tr("xemu needs your Xbox's MCPX boot ROM, its BIOS and a hard disk image. iDeck cannot provide them."))
             }
             Section {
-                LabeledContent(tr("BIOS"), value: tr("Not needed"))
+                LabeledContent("BIOS", value: tr("Included"))
             } header: {
                 Text("Xbox 360")
-            } footer: {
-                Text(tr("Xenia Canary runs Xbox 360 games without the console's system files."))
             }
             if let message {
                 Section { Text(message).foregroundColor(.red) }
             }
         }
-        .navigationTitle(tr("Console BIOS"))
+        .navigationTitle("BIOS")
         .fileImporter(isPresented: Binding(get: { importing != nil }, set: { if !$0 { importing = nil } }),
                       allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
             guard let file = importing else { return }

@@ -49,7 +49,13 @@ struct SettingsView: View {
                 Section(tr("Services")) {
                     NavigationLink { accountsPage } label: {
                         SettingsRow(icon: "square.grid.2x2.fill", color: .blue,
-                                    title: tr("Stores & launchers"))
+                                    title: tr("Stores"))
+                    }
+                }
+
+                Section(tr("Consoles")) {
+                    NavigationLink { ConsoleBIOSSettingsView() } label: {
+                        SettingsRow(icon: "cpu", color: .green, title: "BIOS")
                     }
                 }
 
@@ -64,9 +70,6 @@ struct SettingsView: View {
                     NavigationLink { controlsPage } label: {
                         SettingsRow(icon: "gamecontroller", color: .indigo, title: tr("Controls"),
                                     value: inputManager.isControllerConnected ? inputManager.controllerName : nil)
-                    }
-                    NavigationLink { ConsoleBIOSSettingsView() } label: {
-                        SettingsRow(icon: "cpu", color: .green, title: tr("Console BIOS"))
                     }
                     NavigationLink { storagePage } label: {
                         SettingsRow(icon: "externaldrive.fill", color: .teal, title: tr("Storage & Downloads"),
@@ -110,11 +113,6 @@ struct SettingsView: View {
             .task { await restoreUbisoftSession() }
             .navigationTitle(tr("Settings"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(tr("Done")) { dismiss() }
-                }
-            }
         }
         .sheet(isPresented: $isSteamSignInPresented) { SteamSignInView() }
         .sheet(isPresented: $isGOGSignInPresented) { GOGSignInView() }
@@ -163,20 +161,26 @@ struct SettingsView: View {
     private var overviewSection: some View {
         Section {
             HStack(spacing: 14) {
-                Image(systemName: "gamecontroller.fill")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.white)
+                Image("iDeckLogo")
+                    .resizable()
+                    .scaledToFit()
                     .frame(width: 52, height: 52)
-                    .background(LinearGradient(colors: [.blue, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("iDeck").font(.headline)
                     Text("v\(updater.currentVersion)").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
-                    SettingsStatusPill(text: coordinator.isJITEnabled ? tr("JIT active") : tr("JIT off"),
-                               color: coordinator.isJITEnabled ? .green : .orange)
+                    HStack(spacing: 6) {
+                        SettingsStatusPill(text: coordinator.isJITEnabled ? tr("JIT active") : tr("JIT off"),
+                                   color: coordinator.isJITEnabled ? .green : .orange)
+                        // 3.3: Memory+ beside JIT: both iOS memory capabilities granted, or not.
+                        let memoryPlus = MemoryPlus.increasedLimit == .granted && MemoryPlus.extendedAddressing == .granted
+                        SettingsStatusPill(text: memoryPlus ? tr("Memory+ active") : tr("Memory+ off"),
+                                   color: memoryPlus ? .green : .orange)
+                    }
                 }
             }
             .padding(.vertical, 4)

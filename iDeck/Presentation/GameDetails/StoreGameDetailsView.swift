@@ -173,21 +173,21 @@ struct StoreGameDetailsView<Extra: View, SettingsExtra: View>: View {
                 onLaunch()
             } label: {
                 Label(tr("Launch"), systemImage: "play.fill")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                    .frame(maxWidth: 220)
-                    .frame(height: 36)
+                    .frame(maxWidth: 150)
+                    .frame(height: 30)
             }
             .buttonStyle(.borderedProminent)
             if onUninstall != nil {
                 Button(role: .destructive) { confirmUninstall = true } label: {
                     Label(tr("Uninstall"), systemImage: "trash")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                        .frame(maxWidth: 220)
-                        .frame(height: 36)
+                        .frame(maxWidth: 150)
+                        .frame(height: 30)
                 }
                 .buttonStyle(.bordered)
             }

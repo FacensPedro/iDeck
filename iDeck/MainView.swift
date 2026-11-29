@@ -362,7 +362,8 @@ struct WindowsWorkspaceView: View {
             isPresented: $isExecutablePickerPresented,
             allowedContentTypes: [UTType(filenameExtension: "exe") ?? .data, UTType(filenameExtension: "msi") ?? .data,
                                   UTType(filenameExtension: "iso") ?? .data, UTType(filenameExtension: "xiso") ?? .data,
-                                  UTType(filenameExtension: "xex") ?? .data, UTType(filenameExtension: "zar") ?? .data, .data],
+                                  UTType(filenameExtension: "xex") ?? .data, UTType(filenameExtension: "zar") ?? .data, .zip,
+                                  UTType(filenameExtension: "7z") ?? .data, .data],
             allowsMultipleSelection: false
         ) { result in
             if case .success(let urls) = result, let url = urls.first, addPickedFile(url) { return }

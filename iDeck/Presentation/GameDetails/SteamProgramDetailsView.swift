@@ -94,16 +94,16 @@ struct SteamProgramDetailsView: View {
                             launch(game)
                         } label: {
                             Label(tr("Launch"), systemImage: "play.fill")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: 220)
-                                .padding(.vertical, 8)
+                                .font(.footnote.weight(.semibold))
+                                .frame(maxWidth: 150)
+                                .padding(.vertical, 5)
                         }
                         .buttonStyle(.borderedProminent)
                         Button(role: .destructive) { confirmUninstall = true } label: {
                             Label(tr("Uninstall"), systemImage: "trash")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: 220)
-                                .padding(.vertical, 8)
+                                .font(.footnote.weight(.semibold))
+                                .frame(maxWidth: 150)
+                                .padding(.vertical, 5)
                         }
                         .buttonStyle(.bordered)
                       }
