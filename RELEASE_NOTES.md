@@ -25,6 +25,9 @@
 - Importing an Xbox or Xbox 360 game from a .7z or .zip no longer closes iDeck: the game was unpacked on the app's main thread, the screen froze and iOS ended the app. It now unpacks in the background, Installed games says "Importing <file>..." meanwhile, the unpacked image's pages are written to storage as it is decoded so it does not fill memory, and the unpacked file is moved into place instead of copied.
 - An Xbox or Xbox 360 game in a non-solid .7z unpacks when it is not the archive's first file: the block's position was counted twice, and the unpacking failed.
 - Console games, BIOS files and emulator downloads in a .zip unpack fully: the .zip reader was the IPA installer's, which kept only an app's files and refused archives over 4 GB.
+- .7z and .zip files unpack faster. A .7z block coded with LZMA or LZMA2 (the usual case) is decoded in 4 MB pieces straight to its files, with each file's checksum taken as it is written: one pass, instead of a mapped image that was synced every half second and read again for the checksum. A .7z with several blocks decodes them in parallel, and a .zip inflates several of its files at once (up to 4 threads).
+- A .zip or .7z is deleted once its game or system files are in place, so it no longer takes the space twice. An archive that held nothing iDeck could use stays.
+- BIOS files inside a .7z install: each was unpacked into a folder that did not exist, and was dropped without a word.
 - Xbox and Xbox 360 games show their box art again. Each game now has several sources, tried in order: for Xbox, MobCat's original Xbox list (covers found by the title ID on the disc), then libretro's box art by name; for Xbox 360, Microsoft's box art by title ID, then libretro's by name. Games already added look their covers up again; one with none found tries again a day later.
 - Xbox and Xbox 360 games open a page like a store game's: cover, title, size, Launch, Game settings (the same settings as other games) and Remove, plus the console, the title ID and the file. Before, a tap started the game at once.
 
@@ -40,6 +43,7 @@
 - 32-bit OpenGL games and programs (wined3d, older engines) benefit from the same bridge fix.
 - Sonic Adventure 2 no longer closes on start: its 32-bit launcher writes a debug message (OutputDebugString), and the raise behind it came back with no place to continue, so the launcher died on an illegal instruction (0xC000001D). A debug message from a 32-bit program now returns to it at once, as on Windows without a debugger.
 - On iPad, iDeck asks for full screen so it can stay in landscape: in a resizable window iPadOS did not allow it.
+- The Wine log of the last failed launch is kept inside iDeck, for Bugs & logs, instead of as madeira-log.failed.txt in the Files app; the file earlier versions left there is removed.
 
 ### Version
 - Updated the application version to 3.3 (build 134).

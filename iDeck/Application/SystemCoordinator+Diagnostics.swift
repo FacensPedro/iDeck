@@ -25,9 +25,19 @@ extension SystemCoordinator {
     /// The Wine log of the last launch that failed, kept on its own: madeira-log.txt is
     /// rotated once it passes 8 MB, so after a few more sessions the failed one was gone
     /// (3.0: Dragon Age: Inquisition's crash, reported after four other sessions).
+    /// 3.3: kept in Application Support, inside the app, for Bugs & logs only. In
+    /// Documents it showed up in Files as madeira-log.failed.txt beside madeira-log.txt.
     static var failedWineLogURL: URL? {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("madeira-log.failed.txt", isDirectory: false)
+        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        let folder = support.appendingPathComponent("Diagnostics", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder.appendingPathComponent("failed-launch-wine-log.txt", isDirectory: false)
+    }
+
+    /// The copy earlier builds left in Documents (Files › iDeck › madeira-log.failed.txt).
+    static func removeLegacyFailedWineLog() {
+        guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        try? FileManager.default.removeItem(at: documents.appendingPathComponent("madeira-log.failed.txt"))
     }
 
     /// Copies what the failed session wrote to madeira-log.txt (its last 12 MB at most).
@@ -59,7 +69,7 @@ extension SystemCoordinator {
         var text = Data("[iDeck] Wine log of the failed launch of \(game), \(utcTimestamp())\n".utf8)
         text.append(data)
         if (try? text.write(to: out, options: .atomic)) != nil {
-            AppLog.record("[wine-log] the failed launch's Wine log is kept as madeira-log.failed.txt (\(data.count >> 10) KB)")
+            AppLog.record("[wine-log] the failed launch's Wine log is kept for Bugs & logs (\(data.count >> 10) KB)")
         }
     }
 

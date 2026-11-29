@@ -513,6 +513,7 @@ final class ConsoleGames: ObservableObject {
             guard let console = known ?? detect(root) else { return picked }
             let name = root == folder ? picked.deletingPathExtension().lastPathComponent : root.lastPathComponent
             try store(root, name: name, console: console, move: true)
+            removeArchive(picked)
             return nil
         }
         let extensions = known?.extensions ?? Array(Set(GameConsole.allCases.flatMap(\.extensions)))
@@ -520,7 +521,24 @@ final class ConsoleGames: ObservableObject {
         defer { if let cleanup { try? fm.removeItem(at: cleanup) } }
         guard let console = known ?? detect(file) else { return picked }
         try store(file, name: file.lastPathComponent, console: console, move: cleanup != nil)
+        if cleanup != nil { removeArchive(picked) }
         return nil
+    }
+
+    /// 3.3: a .zip or .7z is deleted once its game or system files are in place: what
+    /// it held is now under C:\iDeck, and the archive only took the space twice. A file
+    /// iOS does not let iDeck delete (read-only, or in a provider that refuses) stays.
+    nonisolated static func removeArchive(_ url: URL) {
+        let kind = url.pathExtension.lowercased()
+        guard kind == "zip" || kind == "7z" else { return }
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        do {
+            try FileManager.default.removeItem(at: url)
+            AppLog.record("[consoles] \(url.lastPathComponent) unpacked and deleted")
+        } catch {
+            AppLog.record("[consoles] \(url.lastPathComponent) unpacked; it could not be deleted (\(error.localizedDescription))")
+        }
     }
 
     /// Puts a game file or folder under C:\iDeck\ROMs\<console>. An unpacked one is
@@ -575,18 +593,23 @@ final class ConsoleGames: ObservableObject {
         guard let first = chosen.first else { return [] }
         importing = chosen.count == 1 ? first.lastPathComponent : tr("BIOS files")
         defer { importing = nil }
-        let installed = try await Task.detached(priority: .userInitiated) { () throws -> [SystemFile] in
+        let (installed, used) = try await Task.detached(priority: .userInitiated) { () throws -> ([SystemFile], [URL]) in
             let fm = FileManager.default
             var done: [SystemFile] = []
+            var used: [URL] = []
+            var placed = 0
             func place(_ source: URL, as file: SystemFile, move: Bool) throws {
                 try fm.createDirectory(at: file.url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 if fm.fileExists(atPath: file.url.path) { try fm.removeItem(at: file.url) }
                 if move { try fm.moveItem(at: source, to: file.url) } else { try fm.copyItem(at: source, to: file.url) }
                 if !done.contains(file) { done.append(file) }
+                placed += 1
             }
             for url in chosen {
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
+                let before = placed
+                defer { if placed > before { used.append(url) } }
                 let kind = url.pathExtension.lowercased()
                 let folder = fm.temporaryDirectory.appendingPathComponent("ideck-bios-" + UUID().uuidString, isDirectory: true)
                 defer { try? fm.removeItem(at: folder) }
@@ -594,7 +617,9 @@ final class ConsoleGames: ObservableObject {
                     try fm.createDirectory(at: folder, withIntermediateDirectories: true)
                     for file in SystemFile.allCases {
                         let search = file.archiveSearch
-                        let output = folder.appendingPathComponent(file.rawValue)
+                        // A flat name: rawValue has a folder ("bios/ps1-bios.bin") that the
+                        // temporary folder does not have, and the file could not be written.
+                        let output = folder.appendingPathComponent(file.rawValue.replacingOccurrences(of: "/", with: "-"))
                         var message = [CChar](repeating: 0, count: 512)
                         var name = [CChar](repeating: 0, count: 1024)
                         // The file the search finds must be this one by its own name and
@@ -628,10 +653,12 @@ final class ConsoleGames: ObservableObject {
                     }
                 }
             }
-            return done
+            return (done, used)
         }.value
         objectWillChange.send()
         guard !installed.isEmpty else { throw BIOSError.notRecognised }
+        // The archives the files came out of go (3.3); one that held none stays.
+        for url in used { Self.removeArchive(url) }
         return installed
     }
 
