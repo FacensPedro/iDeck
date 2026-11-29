@@ -123,7 +123,6 @@ struct WindowsWorkspaceView: View {
     @State var shelf: ShelfItem = .store(ShelfItem.savedStore)
     @AppStorage("library.section") var librarySection: LibrarySection = .stores
     @AppStorage("library.sidebarCollapsed") var sidebarCollapsed = false
-    @AppStorage("library.sidebarOpenOnPhone") var sidebarOpenOnPhone = false
     /// The last store tab chosen, kept across view rebuilds and app restarts.
     @AppStorage("library.lastStore") var lastStore = "steam"
     @State var prefixPath: URL?

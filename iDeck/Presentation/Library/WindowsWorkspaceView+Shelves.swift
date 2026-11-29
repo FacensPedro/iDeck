@@ -34,24 +34,18 @@ extension WindowsWorkspaceView {
     }
 
     var consoleShelf: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: isCompact ? 8 : 14) {
-                    // No Ubisoft Connect tab: its download service refuses iDeck's connection.
-                    ForEach([GameStore.steam, .gog, .epic, .ea], id: \.self) { store in
-                        shelfTile(.store(store))
-                    }
-                    // 3.3: only the stores here; installed games have their own sidebar tab.
-                }
-                .padding(.vertical, 10)
-                // Room for the selected tile's 1.08 scale and border, which the
-                // scroll view's edge would otherwise cut on the first tile.
-                .padding(.horizontal, isCompact ? 10 : 14)
+        // 3.3: only the four stores, centred in the page (no Ubisoft Connect tab: its
+        // download service refuses iDeck's connection). Installed games have their own tab.
+        HStack(alignment: .top, spacing: isCompact ? 8 : 14) {
+            ForEach([GameStore.steam, .gog, .epic, .ea], id: \.self) { store in
+                shelfTile(.store(store))
             }
-            .onChange(of: shelf) { _, item in
-                withAnimation(.easeInOut(duration: 0.2)) { proxy.scrollTo(item, anchor: .center) }
-                if case .store(let store) = item { lastStore = ShelfItem.storeKey(store) }
-            }
+        }
+        // Room for the selected tile's 1.06 scale and border.
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .center)
+        .onChange(of: shelf) { _, item in
+            if case .store(let store) = item { lastStore = ShelfItem.storeKey(store) }
         }
     }
 

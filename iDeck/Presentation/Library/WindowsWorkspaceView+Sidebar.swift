@@ -26,26 +26,26 @@ enum LibrarySection: String, CaseIterable {
 }
 
 extension WindowsWorkspaceView {
-    /// Minimized to a rail of icons: by the user's choice, and by default on an iPhone,
-    /// where a full sidebar would leave too little room for the games.
-    var collapsed: Bool { isCompact ? !sidebarOpenOnPhone : sidebarCollapsed }
+    /// Minimized: only the button that brings the sidebar back stays on screen.
+    var collapsed: Bool { sidebarCollapsed }
 
-    /// Full width with labels, or a narrow rail of icons when minimized.
-    var sidebarWidth: CGFloat { collapsed ? 64 : (isCompact ? 180 : 220) }
+    /// Narrow (symbols only), and narrower still when minimized.
+    var sidebarWidth: CGFloat { collapsed ? 52 : 92 }
 
     var sidebar: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
+            VStack(spacing: 4) {
                 if !collapsed {
                     Text("iDeck")
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
                         .tracking(-0.5)
                         .foregroundColor(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
                 }
                 Button {
-                    withAnimation(.easeInOut(duration: 0.2)) { if isCompact { sidebarOpenOnPhone.toggle() } else { sidebarCollapsed.toggle() } }
+                    withAnimation(.easeInOut(duration: 0.2)) { sidebarCollapsed.toggle() }
                 } label: {
                     Image(systemName: "sidebar.left")
                         .font(.system(size: 17, weight: .semibold))
@@ -56,9 +56,10 @@ extension WindowsWorkspaceView {
                 .buttonStyle(.plain)
                 .accessibilityLabel(tr(collapsed ? "Expand the sidebar" : "Minimize the sidebar"))
             }
-            .frame(maxWidth: .infinity, alignment: collapsed ? .center : .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
             .padding(.bottom, 12)
 
+            if !collapsed {
             ForEach(LibrarySection.allCases, id: \.self) { section in
                 sidebarRow(title: tr(section.title), symbol: section.symbol, selected: librarySection == section) {
                     withAnimation(.easeInOut(duration: 0.18)) { librarySection = section }
@@ -68,28 +69,27 @@ extension WindowsWorkspaceView {
                 }
             }
 
+            }
+
             Spacer(minLength: 12)
 
+            if !collapsed {
             HStack(spacing: 6) {
                 Circle()
                     .fill(coordinator.isJITEnabled ? Color.green : Color.orange)
                     .frame(width: 7, height: 7)
-                if !collapsed {
-                    Text(coordinator.isJITEnabled ? tr("JIT active") : tr("JIT off"))
-                        .font(.caption.weight(.medium))
-                        .foregroundColor(faintText)
-                }
             }
-            .frame(maxWidth: .infinity, alignment: collapsed ? .center : .leading)
-            .padding(.horizontal, collapsed ? 0 : 12)
+            .frame(maxWidth: .infinity, alignment: .center)
             .padding(.bottom, 6)
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(coordinator.isJITEnabled ? tr("JIT active") : tr("JIT off"))
 
             sidebarRow(title: tr("Settings"), symbol: "gearshape.fill", selected: false) {
                 isSettingsPresented = true
             }
+            }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 8)
         .padding(.vertical, 14)
         .frame(width: sidebarWidth)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -102,20 +102,11 @@ extension WindowsWorkspaceView {
     private func sidebarRow(title: String, symbol: String, selected: Bool,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: symbol)
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 24)
-                if !collapsed {
-                    Text(title)
-                        .font(.subheadline.weight(selected ? .semibold : .medium))
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                }
-            }
-            .foregroundColor(selected ? textColor : faintText)
-            .padding(.horizontal, collapsed ? 0 : 12)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: collapsed ? .center : .leading)
+            // 3.3: symbols only; the name is the accessibility label.
+            Image(systemName: symbol)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundColor(selected ? textColor : faintText)
+                .frame(maxWidth: .infinity, minHeight: 48)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(selected ? lineColor : Color.clear))
             .contentShape(Rectangle())
