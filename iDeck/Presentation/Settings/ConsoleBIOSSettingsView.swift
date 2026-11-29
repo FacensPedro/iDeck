@@ -40,6 +40,9 @@ struct ConsoleBIOSSettingsView: View {
             } header: {
                 Text("Xbox 360")
             }
+            if let name = consoles.importing {
+                Section { HStack { ProgressView(); Text(tr("Importing %@...", name)) } }
+            }
             if let message {
                 Section { Text(message).foregroundColor(.red) }
             }
@@ -51,13 +54,15 @@ struct ConsoleBIOSSettingsView: View {
             target = nil
             importing = nil
             guard case .success(let urls) = result, let url = urls.first else { return }
-            do {
-                try consoles.importXboxFile(from: url, as: file)
-                message = nil
-            } catch {
-                message = error.localizedDescription
+            Task { @MainActor in
+                do {
+                    try await consoles.importXboxFile(from: url, as: file)
+                    message = nil
+                } catch {
+                    message = error.localizedDescription
+                }
+                refresh += 1
             }
-            refresh += 1
         }
     }
 }

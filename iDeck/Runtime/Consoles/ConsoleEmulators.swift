@@ -282,40 +282,58 @@ final class ConsoleGames: ObservableObject {
         }
     }
 
-    /// The console a .zip's or .7z's game is for, from the file inside.
-    nonisolated static func consoleInside(_ picked: URL) throws -> (file: URL, cleanup: URL?, console: GameConsole?) {
-        let all = Set(GameConsole.allCases.flatMap(\.extensions))
-        let (file, cleanup) = try unpacked(picked, matching: { all.contains($0) }, extensions: Array(all))
-        return (file, cleanup, detect(file))
+    /// What is being imported, for the Installed page ("Importing Halo.7z...").
+    @Published private(set) var importing: String?
+
+    /// Off the main thread (3.3.1): unpacking a multi-GB .7z on it froze the app, and
+    /// iOS killed it (SIGKILL in LzmaDec under addPickedFile).
+    /// Returns nil when the game is in place, or the file to ask a console for.
+    func importPicked(_ picked: URL, console known: GameConsole? = nil) async throws -> URL? {
+        importing = picked.lastPathComponent
+        defer { importing = nil }
+        let needsConsole = try await Task.detached(priority: .userInitiated) {
+            try Self.place(picked, console: known)
+        }.value
+        refresh()
+        return needsConsole
     }
 
-    /// Copies a game picked in Files (or unpacked from a .zip) into C:\iDeck\ROMs\<console>.
-    func importGame(from chosen: URL, console: GameConsole) throws {
-        let (picked, cleanup) = try Self.unpacked(chosen, matching: { console.extensions.contains($0) },
-                                                  extensions: console.extensions)
+    /// Unpacks a .zip or .7z, reads the console from the game file when it is not
+    /// given, and moves (an unpacked file) or copies (a picked one) it into
+    /// C:\iDeck\ROMs\<console>. Returns the picked file when the console stays unknown.
+    nonisolated static func place(_ picked: URL, console known: GameConsole?) throws -> URL? {
+        let extensions = known?.extensions ?? Array(Set(GameConsole.allCases.flatMap(\.extensions)))
+        let (file, cleanup) = try unpacked(picked, matching: { extensions.contains($0) }, extensions: extensions)
         defer { if let cleanup { try? FileManager.default.removeItem(at: cleanup) } }
-        let access = picked.startAccessingSecurityScopedResource()
-        defer { if access { picked.stopAccessingSecurityScopedResource() } }
+        guard let console = known ?? detect(file) else { return picked }
+        let access = file.startAccessingSecurityScopedResource()
+        defer { if access { file.stopAccessingSecurityScopedResource() } }
         let fm = FileManager.default
         let folder = Self.folder(console)
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        let target = folder.appendingPathComponent(picked.lastPathComponent)
+        let target = folder.appendingPathComponent(file.lastPathComponent)
         if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
-        try fm.copyItem(at: picked, to: target)
+        // An unpacked file is moved, not copied: a disc image is not held twice.
+        if cleanup != nil { try fm.moveItem(at: file, to: target) } else { try fm.copyItem(at: file, to: target) }
         try? fm.removeItem(at: Self.sidecarURL(target))
-        refresh()
+        return nil
     }
 
-    func importXboxFile(from chosen: URL, as file: XboxFile) throws {
-        // A .zip or .7z: its largest file (a BIOS dump, a boot ROM, a disk image).
-        let (picked, cleanup) = try Self.unpacked(chosen)
-        defer { if let cleanup { try? FileManager.default.removeItem(at: cleanup) } }
-        let access = picked.startAccessingSecurityScopedResource()
-        defer { if access { picked.stopAccessingSecurityScopedResource() } }
-        let fm = FileManager.default
-        try fm.createDirectory(at: file.url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if fm.fileExists(atPath: file.url.path) { try fm.removeItem(at: file.url) }
-        try fm.copyItem(at: picked, to: file.url)
+    /// The same for a BIOS file, off the main thread.
+    func importXboxFile(from chosen: URL, as file: XboxFile) async throws {
+        importing = chosen.lastPathComponent
+        defer { importing = nil }
+        try await Task.detached(priority: .userInitiated) {
+            // A .zip or .7z: its largest file (a BIOS dump, a boot ROM, a disk image).
+            let (picked, cleanup) = try Self.unpacked(chosen)
+            defer { if let cleanup { try? FileManager.default.removeItem(at: cleanup) } }
+            let access = picked.startAccessingSecurityScopedResource()
+            defer { if access { picked.stopAccessingSecurityScopedResource() } }
+            let fm = FileManager.default
+            try fm.createDirectory(at: file.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if fm.fileExists(atPath: file.url.path) { try fm.removeItem(at: file.url) }
+            if cleanup != nil { try fm.moveItem(at: picked, to: file.url) } else { try fm.copyItem(at: picked, to: file.url) }
+        }.value
     }
 
     func remove(_ game: ConsoleGame) {

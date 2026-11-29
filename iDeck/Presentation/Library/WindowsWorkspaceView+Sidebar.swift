@@ -129,6 +129,15 @@ extension WindowsWorkspaceView {
     private var installedPage: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(tr("Installed games")).font(.title2.weight(.bold)).foregroundColor(textColor)
+            if let name = consoleGames.importing {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text(tr("Importing %@...", name))
+                        .font(.subheadline)
+                        .foregroundColor(faintText)
+                        .lineLimit(1)
+                }
+            }
             LazyVGrid(columns: tileColumns, alignment: .leading, spacing: 18) {
                 // 3.3: adding a game sits beside the games, as a tile of their size.
                 addTile
@@ -159,33 +168,24 @@ extension WindowsWorkspaceView {
     /// The + tile's picker: a Windows program, or a console game (by its extension).
     func addPickedFile(_ url: URL) -> Bool {
         let ext = url.pathExtension.lowercased()
-        switch ext {
-        case "xiso": importConsoleGame(url, console: .xbox)
-        case "xex", "zar": importConsoleGame(url, console: .xbox360)
-        case "iso":
-            // 3.3: the disc says its console (default.xbe or default.xex); asked only
-            // when it says neither.
-            if let console = ConsoleGames.detect(url) { importConsoleGame(url, console: console) } else { pendingDiscImage = url }
-        case "zip", "7z":
-            // A game in a .zip or .7z: its console from the file inside, or asked for an .iso.
+        let known: GameConsole? = ext == "xiso" ? .xbox : (ext == "xex" || ext == "zar") ? .xbox360 : nil
+        guard ["xiso", "xex", "zar", "iso", "zip", "7z"].contains(ext) else { return false }
+        importConsoleGame(url, console: known)
+        return true
+    }
+
+    /// Unpacks, reads the console from the disc and copies the game, off the main
+    /// thread; asks for the console only when the disc says neither.
+    private func importConsoleGame(_ url: URL, console: GameConsole?) {
+        Task { @MainActor in
             do {
-                let inside = try ConsoleGames.consoleInside(url)
-                defer { if let cleanup = inside.cleanup { try? FileManager.default.removeItem(at: cleanup) } }
-                if let console = inside.console { importConsoleGame(inside.file, console: console) } else { pendingDiscImage = url }
+                if let unknown = try await consoleGames.importPicked(url, console: console) {
+                    pendingDiscImage = unknown
+                }
             } catch {
                 installMessage = error.localizedDescription
                 isShowingInstallResult = true
             }
-        default: return false
-        }
-        return true
-    }
-
-    private func importConsoleGame(_ url: URL, console: GameConsole) {
-        do { try consoleGames.importGame(from: url, console: console) }
-        catch {
-            installMessage = error.localizedDescription
-            isShowingInstallResult = true
         }
     }
 

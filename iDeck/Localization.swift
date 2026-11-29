@@ -216,6 +216,7 @@ enum Translations {
         "Install": ["pt": "Instalar", "es": "Instalar"],
         "Installed": ["pt": "Instalado", "es": "Instalado"],
         "Installed games": ["pt": "Instalados", "es": "Instalados"],
+        "Importing %@...": ["pt": "Importando %@...", "es": "Importando %@..."],
         "Add your Xbox's system files first in Settings › Consoles › BIOS: %@.": ["pt": "Adicione antes os arquivos do sistema do seu Xbox em Configurações › Consoles › BIOS: %@.", "es": "Añade antes los archivos del sistema de tu Xbox en Ajustes › Consolas › BIOS: %@."],
         "The .zip file has no file iDeck can use.": ["pt": "O arquivo .zip não tem nenhum arquivo que o iDeck possa usar.", "es": "El archivo .zip no tiene ningún archivo que iDeck pueda usar."],
         "Memory+ off": ["pt": "Memory+ desligado", "es": "Memory+ desactivado"],

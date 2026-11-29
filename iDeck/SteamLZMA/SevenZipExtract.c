@@ -11,6 +11,7 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <pthread.h>
 
 #include "7z.h"
 #include "7zAlloc.h"
@@ -115,6 +116,20 @@ static void base_name_utf8(const UInt16 *s, char *out, size_t cap) {
     out[o] = 0;
 }
 
+/* While a folder decodes into the file mapping, its dirty pages are written to
+ * storage every half second: written pages become clean and iOS can drop them, so
+ * a multi-GB image does not count as resident memory (3.3.1: the app was killed). */
+typedef struct { void *map; size_t size; volatile int done; } Flusher;
+
+static void *flush_loop(void *arg) {
+    Flusher *f = (Flusher *)arg;
+    while (!f->done) {
+        msync(f->map, f->size, MS_ASYNC);
+        usleep(500000);
+    }
+    return NULL;
+}
+
 static const char *describe(SRes res) {
     switch (res) {
     case SZ_ERROR_UNSUPPORTED: return "This .7z uses a compression method iDeck cannot unpack (LZMA and LZMA2 are supported).";
@@ -182,7 +197,13 @@ int ideck_7z_extract_largest(const char *archive, const char *extensions,
                 res = SZ_ERROR_MEM;
             } else {
                 UInt64 start = db->dataPos + db->db.PackPositions[db->db.FoStartPackStreamIndex[folder]];
+                Flusher flusher = { map, (size_t)unpackSize, 0 };
+                pthread_t flushThread;
+                int flushing = pthread_create(&flushThread, NULL, flush_loop, &flusher) == 0;
                 res = SzAr_DecodeFolder(&db->db, folder, &a.look.vt, start, (Byte *)map, (size_t)unpackSize, &g_AllocTemp);
+                flusher.done = 1;
+                if (flushing) pthread_join(flushThread, NULL);
+                msync(map, (size_t)unpackSize, MS_SYNC);
                 if (res == SZ_OK && SzBitWithVals_Check(&db->CRCs, (UInt32)index) &&
                     CrcCalc((const Byte *)map + offset, (size_t)fileSize) != db->CRCs.Vals[index])
                     res = SZ_ERROR_CRC;
