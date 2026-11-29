@@ -200,7 +200,8 @@ int ideck_7z_extract_largest(const char *archive, const char *extensions,
             if (map == MAP_FAILED) {
                 res = SZ_ERROR_MEM;
             } else {
-                UInt64 start = db->dataPos + db->db.PackPositions[db->db.FoStartPackStreamIndex[folder]];
+                /* SzAr_DecodeFolder adds the block's own pack position (7zDec.c). */
+                UInt64 start = db->dataPos;
                 Flusher flusher = { map, (size_t)unpackSize, 0 };
                 pthread_t flushThread;
                 int flushing = pthread_create(&flushThread, NULL, flush_loop, &flusher) == 0;
@@ -238,4 +239,109 @@ int ideck_7z_extract_sized(const char *archive, const char *extensions,
     int result = ideck_7z_extract_largest(archive, extensions, output, error, error_size);
     g_min_size = 0; g_max_size = 0;
     return result;
+}
+
+/* Makes every folder of `path` below `root` (path relative, '/' separated). */
+static int make_parents(const char *path) {
+    char buf[kNameCap * 4];
+    snprintf(buf, sizeof buf, "%s", path);
+    for (char *p = buf + 1; *p; p++) {
+        if (*p == '/') { *p = 0; mkdir(buf, 0755); *p = '/'; }
+    }
+    return 0;
+}
+
+/* UTF-16 to UTF-8 keeping the folders, with '\\' as '/' and no ".." part. */
+static int relative_utf8(const UInt16 *s, char *out, size_t cap) {
+    size_t o = 0;
+    for (size_t i = 0; s[i] && o + 4 < cap; i++) {
+        UInt32 c = s[i];
+        if (c == '\\') c = '/';
+        if (c >= 0xD800 && c < 0xDC00 && s[i + 1] >= 0xDC00 && s[i + 1] < 0xE000) {
+            c = 0x10000 + ((c - 0xD800) << 10) + (s[i + 1] - 0xDC00); i++;
+        }
+        if (c < 0x80) out[o++] = (char)c;
+        else if (c < 0x800) { out[o++] = (char)(0xC0 | (c >> 6)); out[o++] = (char)(0x80 | (c & 0x3F)); }
+        else if (c < 0x10000) { out[o++] = (char)(0xE0 | (c >> 12)); out[o++] = (char)(0x80 | ((c >> 6) & 0x3F)); out[o++] = (char)(0x80 | (c & 0x3F)); }
+        else { out[o++] = (char)(0xF0 | (c >> 18)); out[o++] = (char)(0x80 | ((c >> 12) & 0x3F)); out[o++] = (char)(0x80 | ((c >> 6) & 0x3F)); out[o++] = (char)(0x80 | (c & 0x3F)); }
+    }
+    out[o] = 0;
+    if (out[0] == '/' || strstr(out, "../") || strcmp(out, "..") == 0 ||
+        (o >= 3 && strcmp(out + o - 3, "/..") == 0)) return -1;
+    return 0;
+}
+
+int ideck_7z_extract_all(const char *archive, const char *output_dir, char *error, size_t error_size) {
+    UInt16 *utf16 = (UInt16 *)malloc(kNameCap * sizeof(UInt16));
+    char *relative = (char *)malloc(kNameCap * 4);
+    char *path = (char *)malloc(kNameCap * 4 + 1024);
+    if (!utf16 || !relative || !path) { free(utf16); free(relative); free(path); say(error, error_size, describe(SZ_ERROR_MEM)); return -1; }
+    Archive a;
+    SRes res = archive_open(&a, archive);
+    const CSzArEx *db = &a.db;
+    mkdir(output_dir, 0755);
+    /* Folders and empty files first. */
+    for (UInt32 i = 0; res == SZ_OK && i < db->NumFiles; i++) {
+        size_t len = SzArEx_GetFileNameUtf16(db, i, NULL);
+        if (len == 0 || len > kNameCap) continue;
+        SzArEx_GetFileNameUtf16(db, i, utf16);
+        if (relative_utf8(utf16, relative, kNameCap * 4) != 0) continue;
+        snprintf(path, kNameCap * 4 + 1024, "%s/%s", output_dir, relative);
+        make_parents(path);
+        if (SzArEx_IsDir(db, i)) { mkdir(path, 0755); continue; }
+        if (SzArEx_GetFileSize(db, i) == 0 || db->FileToFolder[i] == (UInt32)-1) {
+            int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+            if (fd >= 0) close(fd);
+        }
+    }
+    /* Each solid block is decoded once into a file mapping (as in
+       ideck_7z_extract_largest), then its files are written out. */
+    char scratch[4096];
+    snprintf(scratch, sizeof scratch, "%s/.ideck-7z-block", output_dir);
+    for (UInt32 folder = 0; res == SZ_OK && folder < db->db.NumFolders; folder++) {
+        UInt64 unpackSize = SzAr_GetFolderUnpackSize(&db->db, folder);
+        if (unpackSize == 0) continue;
+        int target = open(scratch, O_RDWR | O_CREAT | O_TRUNC, 0600);
+        if (target < 0 || ftruncate(target, (off_t)unpackSize) != 0) { if (target >= 0) close(target); res = SZ_ERROR_WRITE; break; }
+        void *map = mmap(NULL, (size_t)unpackSize, PROT_READ | PROT_WRITE, MAP_SHARED, target, 0);
+        if (map == MAP_FAILED) { close(target); res = SZ_ERROR_MEM; break; }
+        /* SzAr_DecodeFolder adds the block's own pack position (7zDec.c). */
+                UInt64 start = db->dataPos;
+        Flusher flusher = { map, (size_t)unpackSize, 0 };
+        pthread_t flushThread;
+        int flushing = pthread_create(&flushThread, NULL, flush_loop, &flusher) == 0;
+        res = SzAr_DecodeFolder(&db->db, folder, &a.look.vt, start, (Byte *)map, (size_t)unpackSize, &g_AllocTemp);
+        flusher.done = 1;
+        if (flushing) pthread_join(flushThread, NULL);
+        UInt64 offset = 0;
+        for (UInt32 i = db->FolderToFile[folder]; res == SZ_OK && i < db->NumFiles && db->FileToFolder[i] == folder; i++) {
+            UInt64 size = SzArEx_GetFileSize(db, i);
+            const Byte *p = (const Byte *)map + offset;
+            offset += size;
+            if (SzArEx_IsDir(db, i)) continue;
+            if (SzBitWithVals_Check(&db->CRCs, i) && CrcCalc(p, (size_t)size) != db->CRCs.Vals[i]) { res = SZ_ERROR_CRC; break; }
+            size_t len = SzArEx_GetFileNameUtf16(db, i, NULL);
+            if (len == 0 || len > kNameCap) continue;
+            SzArEx_GetFileNameUtf16(db, i, utf16);
+            if (relative_utf8(utf16, relative, kNameCap * 4) != 0) continue;
+            snprintf(path, kNameCap * 4 + 1024, "%s/%s", output_dir, relative);
+            make_parents(path);
+            int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+            if (fd < 0) { res = SZ_ERROR_WRITE; break; }
+            UInt64 left = size;
+            while (left > 0) {
+                ssize_t w = write(fd, p, left > ((UInt64)1 << 24) ? ((size_t)1 << 24) : (size_t)left);
+                if (w <= 0) { res = SZ_ERROR_WRITE; break; }
+                p += w; left -= (UInt64)w;
+            }
+            close(fd);
+        }
+        munmap(map, (size_t)unpackSize);
+        close(target);
+        unlink(scratch);
+    }
+    archive_close(&a);
+    free(utf16); free(relative); free(path);
+    if (res != SZ_OK) { say(error, error_size, describe(res)); return -1; }
+    return 0;
 }
