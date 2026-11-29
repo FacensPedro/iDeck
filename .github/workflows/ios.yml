@@ -881,6 +881,9 @@ jobs:
 
       - name: Upload native build diagnostics
         if: ${{ always() && env.IDECK_NATIVE_BUILD == '1' }}
+        # Logs only: a GitHub storage hiccup here (ENOTFOUND, 2026-11-29) must not
+        # fail a build whose IPA was made and verified.
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: iDeck-native-build-diagnostics
