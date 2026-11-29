@@ -59,11 +59,14 @@ enum JailbreakEnvironment {
     }
 
     /// Wine's JIT pool made in-process: RW memory and an executable alias of it above
-    /// the executable window ([0x140000000,+192MB)) and below 0x180000000, where the
+    /// the executable window ([0x140000000,+128MB)) and below 0x180000000, where the
     /// runtime expects the RX pool. nil when the jailbreak does not allow it.
     static func allocatePool(poolSize requested: Int) -> (rx: UnsafeMutableRawPointer, rw: UnsafeMutableRawPointer, size: Int)? {
         let task = mach_task_self_
         let step = 16 << 20
+        // The placeholder iDeck holds there since image load goes first, as for the
+        // debugger's pool; otherwise no address above the window was ever free.
+        let lowest = StikJITHelper.prepareForPoolWithoutDebugger()
         for size in stride(from: requested - requested % step, through: 128 << 20, by: -(32 << 20)) where size > 0 {
             var rw: vm_address_t = 0x70_0000_0000
             var kr = vm_allocate(task, &rw, vm_size_t(size), 0 /* VM_FLAGS_FIXED */)
@@ -72,7 +75,7 @@ enum JailbreakEnvironment {
                 kr = vm_allocate(task, &rw, vm_size_t(size), VM_FLAGS_ANYWHERE)
             }
             guard kr == KERN_SUCCESS else { continue }
-            var base: vm_address_t = 0x14C00_0000
+            var base: vm_address_t = lowest
             while base + vm_address_t(size) <= 0x1_8000_0000 {
                 var rx = base
                 var current: vm_prot_t = 0, maximum: vm_prot_t = 0

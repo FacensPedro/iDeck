@@ -44,7 +44,7 @@ extension SystemCoordinator {
             self.setWindowsStatus("Launching Steam client...")
             self.withPreparedMetalDisplay(expectedStatus: "Launching Steam client...") { [weak self] in
                 guard let self else { return }
-                self.windowsEnvironment.installAndRunSteam(jitEnabler: self.jitEnabler) { result in
+                self.windowsEnvironment.installAndRunSteam { result in
                     DispatchQueue.main.async {
                         guard self.windowsStatus == "Launching Steam client..." else { return }
                         // The Windows Steam loader may report success before
@@ -234,8 +234,7 @@ extension SystemCoordinator {
                             // the installed game itself is x64. Route by the
                             // verified PE machine, not by filename or store.
                             is32Bit: WindowsEnvironment.isPE32WindowsExecutable(destination),
-                            isSteam: false,
-                            jitEnabler: self.jitEnabler
+                            isSteam: false
                         ) { [weak self] result in
                             DispatchQueue.main.async {
                                 guard let self, self.windowsStatus == "Launching Windows app..." else { return }
@@ -419,8 +418,7 @@ extension SystemCoordinator {
                                             arguments: profile.arguments.isEmpty ? entryArguments : profile.arguments,
                                             steamAppID: game.appID,
                                             steamInstallDirectory: directory,
-                                            steamWorkingDirectory: selected.workingDirectory,
-                                            jitEnabler: self.jitEnabler) { [weak self] success in
+                                            steamWorkingDirectory: selected.workingDirectory) { [weak self] success in
                 DispatchQueue.main.async {
                     guard let self else { return }
                     self.pendingSteamGameID = nil

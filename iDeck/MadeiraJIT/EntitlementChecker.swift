@@ -62,9 +62,6 @@ func isDebuggerAttached() -> Bool {
 struct SigningStatus {
     let known: Bool
     let flags: UInt32
-    /// CS_GET_TASK_ALLOW. Unknown flags count as debuggable, so a failed query
-    /// never blocks a copy that works.
-    var debuggable: Bool { !known || flags & 0x4 != 0 }
     var debugged: Bool { known && flags & 0x1000_0000 != 0 }
 
     static var current: SigningStatus {
@@ -72,7 +69,4 @@ struct SigningStatus {
         let known = jit_cs_status(&flags)
         return SigningStatus(known: known, flags: flags)
     }
-    static let notDebuggableMessage = "JIT cannot be enabled on this copy of Madeira: it was signed without get-task-allow "
-        + "(a distribution or enterprise certificate), so no debugger can attach to it. Install Madeira with a development "
-        + "certificate (for example SideStore, AltStore or Xcode), then enable JIT again."
 }

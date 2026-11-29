@@ -67,8 +67,9 @@ class MadeiraXInputHIDRestartTests(unittest.TestCase):
         self.assertNotIn('@AppStorage("wineControllerAPI")', SETTINGS)  # 3.1: automatic only
         for choice in ('"XInput"', '"XInput + DirectInput"', '"HID"',
                        '"DualSense HID"', '"Generic HID"'):
-            self.assertIn(choice, SETTINGS + (ROOT / "iDeck/MainView.swift").read_text()
-                          + (ROOT / "iDeck/InputManager.swift").read_text())
+            # 3.3: the profile values the launch reads (the unused choice list is gone).
+            self.assertIn(choice, (ROOT / "iDeck/Runtime/WindowsEnvironment+Profile.swift").read_text()
+                          + (ROOT / "iDeck/WindowsEnvironment.swift").read_text())
         self.assertIn('setenv("MADEIRA_DINPUT_PAD", "1", 1)', ENVIRONMENT)
         self.assertIn('setenv("MADEIRA_PAD_MODE", "dualsense", 1)', ENVIRONMENT)
         self.assertIn('setenv("MADEIRA_PAD_MODE", "generic", 1)', ENVIRONMENT)

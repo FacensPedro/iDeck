@@ -38,25 +38,33 @@ struct ConsoleBIOSSettingsView: View {
             consoleSection(.ps1)
             consoleSection(.ps2)
             Section {
-                status(.ps3Firmware)
-                if !SystemFile.ps3FirmwareInstalled {
-                    Button {
-                        Task { @MainActor in
-                            do {
-                                try await consoles.downloadPS3Firmware()
-                                failed = false
-                                message = tr("Installed: %@", tr("System software"))
-                            } catch {
-                                failed = true
-                                message = error.localizedDescription
+                // 3.3: only the download symbol, on the row, while the software is missing.
+                LabeledContent(tr(SystemFile.ps3Firmware.title)) {
+                    if SystemFile.ps3Firmware.isPresent {
+                        Text(tr("Installed")).foregroundColor(.green)
+                    } else {
+                        Button {
+                            Task { @MainActor in
+                                do {
+                                    try await consoles.downloadPS3Firmware()
+                                    failed = false
+                                    message = tr("Installed: %@", tr("System software"))
+                                } catch {
+                                    failed = true
+                                    message = error.localizedDescription
+                                }
+                                refresh += 1
                             }
-                            refresh += 1
+                        } label: {
+                            Image(systemName: "arrow.down.circle")
+                                .font(.title3)
                         }
-                    } label: {
-                        Label(tr("Download from Sony"), systemImage: "arrow.down.circle")
+                        .buttonStyle(.borderless)
+                        .disabled(consoles.importing != nil)
+                        .accessibilityLabel(tr("Download"))
                     }
-                    .disabled(consoles.importing != nil)
                 }
+                .id("ps3-\(refresh)")
             } header: {
                 Text("PlayStation 3")
             } footer: {

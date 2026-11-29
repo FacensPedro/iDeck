@@ -111,8 +111,6 @@ struct MadeiraGraphicsSettings: View {
     static let shown = MadeiraConfig.flag("MADEIRA_GRAPHICS_SETTINGS")   // 0: no Settings › Graphics section; d3d9, d3d11, d3d12 and vulkan are back in All settings
     static let keys: Set<String> = ["d3d9", "d3d11", "d3d12", "vulkan"]
     static let glBackendKey = "gl-backend"
-    /// The keys All settings and the Settings search leave to this section.
-    static var featuredKeys: Set<String> { shown ? keys : [] }
     /// Bumped when a Settings sheet closes, so the rows re-read madeira.cfg.
     var refresh = 0
 

@@ -279,10 +279,6 @@ enum StikJITHelper {
         return ideck_wine_jit_pool_ready() || isDebuggerAttached()
     }
 
-    /// CS_DEBUGGED is set but nothing can answer a pool request: JIT has to be
-    /// enabled again, through Madeira, before a game can start.
-    static var flaggedWithoutDebugger: Bool { SigningStatus.current.debugged && !ready }
-
     /// ml1234: the early pool placeholder is unmapped once per app run. A launch that
     /// fails without a debugger now leaves the app up, and a second pool request
     /// unmapped the placeholder's range again, under whatever had been mapped there
@@ -1935,5 +1931,28 @@ enum StikJITHelper {
         // is sticky post-detach, so an env flag is the reliable signal.
         setenv("MADEIRA_DETACHED", "1", 1)
         LogStore.shared.log("Debugger detached.", level: .success)
+    }
+}
+
+extension StikJITHelper {
+    /// 3.3: a pool made without the debugger (JailbreakEnvironment) gets what
+    /// allocatePool prepares for the debugger's: the early pool placeholder released
+    /// (once per run, as ml1234 requires) and the executable window that is held
+    /// since image load handed to ntdll (WINE_IOS_EXE_WINDOW). Returns the lowest
+    /// address the pool may start at: the end of that window.
+    static func prepareForPoolWithoutDebugger() -> vm_address_t {
+        let exeWinBase: vm_address_t = 0x140000000, exeWinSize: vm_address_t = 0x8000000
+        if madeira_early_window_base == UInt(exeWinBase) && madeira_early_window_size == UInt(exeWinSize) || appWindowBase == exeWinBase {
+            setenv("WINE_IOS_EXE_WINDOW", String(format: "%lx:%lx", Int(exeWinBase), Int(exeWinSize)), 1)
+        }
+        let earlyPoolBase = madeira_early_pool_base != 0 ? vm_address_t(madeira_early_pool_base) : appPoolBase
+        let earlyPoolSize = madeira_early_pool_base != 0 ? vm_address_t(madeira_early_pool_size) : appPoolSize
+        if earlyPoolBase != 0 && !earlyPoolReleased {
+            vm_deallocate(mach_task_self_, earlyPoolBase, vm_size_t(earlyPoolSize))
+            earlyPoolReleased = true
+            LogStore.shared.log(String(format: "[jailbreak] released the early pool placeholder 0x%lx+%luMB for the pool",
+                                       Int(earlyPoolBase), Int(earlyPoolSize >> 20)))
+        }
+        return exeWinBase + exeWinSize
     }
 }

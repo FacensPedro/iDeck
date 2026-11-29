@@ -31,7 +31,7 @@ class MemoryPlusTests(unittest.TestCase):
 
     def test_new_strings_are_translated(self):
         table = text("iDeck/Localization.swift")
-        for step in ("Tap Add Increased Memory Limit.", "Open GetMoreRam", "Increased Memory Limit"):
+        for step in ("Open GetMoreRam", "Increased Memory Limit"):  # 3.3: the unused step list is gone
             self.assertIn(f'"{step}": ["pt":', table)
 
 

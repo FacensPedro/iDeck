@@ -4,24 +4,6 @@
 import SwiftUI
 
 extension WindowsWorkspaceView {
-    var steamConnectButton: some View {
-        HStack(spacing: 10) {
-            Button {
-                isExecutableMenuPresented = true
-            } label: {
-                Image(systemName: "plus")
-                    .font(.headline)
-                    .foregroundColor(.white)
-                    .frame(width: 44, height: 44)
-                    .background(secondaryColor)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-            }
-            .accessibilityLabel(tr("Install .exe"))
-            .confirmationDialog(tr("Add Windows app"), isPresented: $isExecutableMenuPresented) {
-                Button(tr("Install .exe")) { isExecutablePickerPresented = true }
-            }
-        }
-    }
 
     var topBar: some View {
         HStack(spacing: 12) {
@@ -88,17 +70,6 @@ extension WindowsWorkspaceView {
         }
     }
 
-    /// Steam, GOG and Epic games of every connected account, in one list
-    /// sorted by name.
-    private var mixedLibraryEntries: [MixedLibraryEntry] {
-        var entries: [MixedLibraryEntry] = []
-        if coordinator.isSteamConnected { entries += filteredSteamGames.map { .steam($0) } }
-        if gogLibrary.isSignedIn { entries += filteredGOGGames.map { .gog($0) } }
-        if epicLibrary.signedIn { entries += filteredEpicGames.map { .epic($0) } }
-        if eaLibrary.signedIn { entries += filteredEAGames.map { .ea($0) } }
-        return entries.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-    }
-
     private var mixedLibraryCount: Int {
         (coordinator.isSteamConnected ? steamLibrary.games.count : 0) +
         (gogLibrary.isSignedIn ? gogLibrary.games.count : 0) +
@@ -111,28 +82,6 @@ extension WindowsWorkspaceView {
         (gogLibrary.isSignedIn && gogLibrary.isLoading) ||
         (epicLibrary.signedIn && epicLibrary.refreshing) ||
         (eaLibrary.signedIn && eaLibrary.refreshing)
-    }
-
-    /// Short status lines for stores that are loading or failed to load.
-    private var mixedLibraryNotices: [(text: String, isError: Bool)] {
-        var notices: [(text: String, isError: Bool)] = []
-        if coordinator.isSteamConnected {
-            if steamLibrary.isLoading { notices.append((tr("Loading Steam library..."), false)) }
-            else if let error = steamLibrary.errorMessage { notices.append(("Steam: " + tr(error), true)) }
-        }
-        if gogLibrary.isSignedIn {
-            if gogLibrary.isLoading { notices.append((tr("Loading GOG library..."), false)) }
-            else if let error = gogLibrary.errorMessage { notices.append(("GOG: " + tr(error), true)) }
-        }
-        if epicLibrary.signedIn {
-            if epicLibrary.refreshing { notices.append((tr("Loading Epic Games library..."), false)) }
-            else if let error = epicLibrary.error { notices.append(("Epic Games: " + error, true)) }
-        }
-        if eaLibrary.signedIn {
-            if eaLibrary.refreshing { notices.append((tr("Loading EA app library..."), false)) }
-            else if let error = eaLibrary.error { notices.append(("EA app: " + error, true)) }
-        }
-        return notices
     }
 
     /// Libraries › reload: Steam, GOG and Epic Games lists and what is installed.

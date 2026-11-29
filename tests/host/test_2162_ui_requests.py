@@ -17,7 +17,8 @@ class Requests2162(unittest.TestCase):
 
     def test_controllers(self):
         im = read("iDeck/InputManager.swift")
-        for text in ("Xbox (XInput): 360, One, Series", "Nintendo Switch 1 and 2: Joy-Con, Pro Controller", "joyCon2", "switch2Pro"):
+        # 3.3: the controller API labels went with the unused ControllerAPI list.
+        for text in ("joyCon2", "switch2Pro"):
             self.assertIn(text, im)
         self.assertIn('if controllerMode == "Nintendo Switch" { controllerMode = "XInput" }', read("iDeck/WindowsEnvironment.swift"))
 

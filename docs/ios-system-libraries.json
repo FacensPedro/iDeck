@@ -289,7 +289,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 69,
+      "api_symbols": 68,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 145,
+      "files": 144,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,

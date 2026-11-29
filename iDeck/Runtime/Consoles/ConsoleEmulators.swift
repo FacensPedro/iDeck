@@ -679,7 +679,6 @@ final class ConsoleGames: ObservableObject {
     func missingFiles(_ console: GameConsole) -> [SystemFile] {
         SystemFile.of(console).filter { !$0.isPresent }
     }
-    var missingXboxFiles: [SystemFile] { missingFiles(.xbox) }
 
     /// xemu reads xemu.toml beside its program (portable mode): the system files.
     func writeXemuConfig(beside exe: URL) {

@@ -178,54 +178,6 @@ actor SteamConnection {
         }
     }
 
-    /// Madeira's one-server-at-a-time connect, kept for reference.
-    private func connectSequentially() async throws {
-        disconnect()
-        let generation = UUID()
-        activeConnect = generation
-        var tried = Set<String>()
-        var lastFailure: Error?
-        for attempt in 1...3 {
-            try Task.checkCancellation()
-            guard activeConnect == generation else { throw CancellationError() }
-            let server: CMServerList.CMServer
-            do { server = try await serverList.getServer(excluding: tried) }
-            catch {
-                try Task.checkCancellation()
-                guard activeConnect == generation else { throw CancellationError() }
-                throw lastFailure ?? error
-            }
-            try Task.checkCancellation()
-            guard activeConnect == generation else { throw CancellationError() }
-            tried.insert(server.endpoint)
-            do {
-                try await connect(to: server)
-                try Task.checkCancellation()
-                guard activeConnect == generation else { throw CancellationError() }
-                await serverList.markSuccess(endpoint: server.endpoint)
-                try Task.checkCancellation()
-                guard activeConnect == generation else { throw CancellationError() }
-                guard let task = webSocketTask else { throw CancellationError() }
-                scheduleReceive(task)
-                SteamLog.trace("WebSocket connected — ready for protocol messages")
-                return
-            } catch {
-                guard activeConnect == generation else { throw CancellationError() }
-                clearTransport()
-                if Task.isCancelled || (error as NSError).code == NSURLErrorCancelled && (error as NSError).domain == NSURLErrorDomain {
-                    throw CancellationError()
-                }
-                await serverList.markFailed(endpoint: server.endpoint)
-                guard activeConnect == generation else { throw CancellationError() }
-                let failure = SteamCMTransportPolicy.sanitized(error)
-                SteamLog.event("[steam-cm-transport] attempt=\(attempt) reason=\(failure)")
-                lastFailure = failure
-                guard attempt < 3, SteamCMTransportPolicy.canTryAnotherServer(error) else { throw failure }
-            }
-        }
-        throw lastFailure ?? SteamError.noServersAvailable
-    }
-
     private func connect(to server: CMServerList.CMServer) async throws {
         currentEndpoint = server.endpoint
         SteamLog.trace("Connecting to CM: \(server.url)")

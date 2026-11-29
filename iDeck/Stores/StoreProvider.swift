@@ -171,16 +171,8 @@ extension StoreProvider {
         return true
     }
 
-    /// The games of this store with a download under way or paused, in the store's order.
-    var gamesWithDownloads: [StoreGameRef] { ownedGames.filter { hasDownload($0.id) } }
-
     /// Installed games and games with a download, owned list or not.
     var installedOrDownloadingIDs: Set<String> { installedIDs.union(downloadIDs) }
-
-    /// Install, or resume a paused download: what a page's Install button does.
-    func installOrResume(_ id: String, prefix: URL?, onFinish: (@MainActor () -> Void)? = nil) {
-        if downloadState(id) == .paused { resume(id, prefix: prefix) } else { install(id, prefix: prefix, onFinish: onFinish) }
-    }
 
     /// Every download of this store that has a state, with its game.
     var downloads: [(game: StoreGameRef, state: StoreDownloadState)] {

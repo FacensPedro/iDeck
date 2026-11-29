@@ -163,7 +163,6 @@ struct WindowsWorkspaceView: View {
     let panelColor = Color(red: 0x0b/255, green: 0x0b/255, blue: 0x0d/255)
     let secondaryColor = Color(red: 0x11/255, green: 0x11/255, blue: 0x14/255)
     let lineColor = Color(red: 0x1f/255, green: 0x1f/255, blue: 0x24/255)
-    private let accentColor = Color(red: 0x3b/255, green: 0x82/255, blue: 0xf6/255)
     let textColor = Color(red: 0xf4/255, green: 0xf4/255, blue: 0xf5/255)
     private let faintColor = Color(red: 0x71/255, green: 0x71/255, blue: 0x7a/255)
 

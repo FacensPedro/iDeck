@@ -52,7 +52,6 @@
 		111111111111111111111111 /* iDeckApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222221 /* iDeckApp.swift */; };
 		111111111111111111111112 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222222 /* MainView.swift */; };
 		111111111111111111111113 /* SystemCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222223 /* SystemCoordinator.swift */; };
-		111111111111111111111114 /* JITEnabler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222224 /* JITEnabler.swift */; };
 		111111111111111111111115 /* ContainerHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222225 /* ContainerHost.swift */; };
 		111111111111111111111116 /* WindowsEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222226 /* WindowsEnvironment.swift */; };
 		111111111111111111111117 /* AudioManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222228 /* AudioManager.swift */; };
@@ -268,7 +267,6 @@
 		222222222222222222222221 /* iDeckApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iDeckApp.swift; sourceTree = "<group>"; };
 		222222222222222222222222 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		222222222222222222222223 /* SystemCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemCoordinator.swift; sourceTree = "<group>"; };
-		222222222222222222222224 /* JITEnabler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeRuntime/JITEnabler.swift; sourceTree = "<group>"; };
 		222222222222222222222225 /* ContainerHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContainerHost.swift; sourceTree = "<group>"; };
 		222222222222222222222226 /* WindowsEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowsEnvironment.swift; sourceTree = "<group>"; };
 		222222222222222222222227 /* iDeck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iDeck.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -545,7 +543,6 @@
 				111111111111111111111111 /* iDeckApp.swift in Sources */,
 				111111111111111111111112 /* MainView.swift in Sources */,
 				111111111111111111111113 /* SystemCoordinator.swift in Sources */,
-				111111111111111111111114 /* JITEnabler.swift in Sources */,
 				111111111111111111111115 /* ContainerHost.swift in Sources */,
 				111111111111111111111116 /* WindowsEnvironment.swift in Sources */,
 				F10000000000000000000001 /* NativeRuntimeDiagnostics.mm in Sources */,
@@ -805,7 +802,6 @@
 				222222222222222222222235 /* SteamManager.swift */,
 				A2000000000000000000000D /* SteamLibraryPreviewCache.swift */,
 				222222222222222222222223 /* SystemCoordinator.swift */,
-				222222222222222222222224 /* JITEnabler.swift */,
 				222222222222222222222225 /* ContainerHost.swift */,
 				222222222222222222222226 /* WindowsEnvironment.swift */,
 				F20000000000000000000001 /* NativeRuntimeDiagnostics.mm */,

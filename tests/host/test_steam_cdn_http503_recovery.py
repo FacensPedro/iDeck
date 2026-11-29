@@ -18,7 +18,8 @@ class SteamCDN503RecoveryTests(unittest.TestCase):
         self.assertIn("nonisolated static func prioritizedDownloadHosts(", DEPOT)
         self.assertIn('let fallback = "https://steampipe.akamaized.net"', DEPOT)
         self.assertIn("let pool = Self.prioritizedDownloadHosts(hosts, limit: hostPoolSize)", DEPOT)
-        self.assertEqual(DEPOT.count("let pool = Self.prioritizedDownloadHosts(hosts, limit: hostPoolSize)"), 2)
+        # 3.3: one download path (the unused Workshop item download is gone).
+        self.assertEqual(DEPOT.count("let pool = Self.prioritizedDownloadHosts(hosts, limit: hostPoolSize)"), 1)
 
     def test_manifest_retries_transient_outages_without_bypassing_auth(self):
         self.assertIn("for round in 0..<3", DEPOT)

@@ -5,7 +5,7 @@
 ### PlayStation
 - PlayStation, PlayStation 2 and PlayStation 3 games are supported. They are added from the same + tile as .exe files and Xbox games, and iDeck tells the console from the game itself (SYSTEM.CNF on a PS1 or PS2 disc, PS3_GAME on a PS3 one). Their emulators download from their projects on first use and run under Wine: DuckStation (PS1), PCSX2 (PS2) and RPCS3 (PS3).
 - Files: .chd, .iso, .bin, .img, .pbp, .cue, .m3u and .cso, a .zip or .7z with them (a .cue keeps its tracks beside it), and a PS3 game folder (picked as a folder, or inside a .zip or .7z).
-- Settings › Consoles › BIOS: the same Install BIOS button recognises a PS1 BIOS (512 KB) and a PS2 BIOS (4 MB). The PS3 system software downloads from Sony's update server with Download from Sony; RPCS3 installs it the first time a PS3 game starts.
+- Settings › Consoles › BIOS: the same Install BIOS button recognises a PS1 BIOS (512 KB) and a PS2 BIOS (4 MB). The PS3 system software downloads from Sony's update server with the download symbol on its row; RPCS3 installs it the first time a PS3 game starts.
 - PlayStation games show their box art (libretro's, by name) and open the same game page as other games, with the serial and the emulator.
 
 ### Controller
@@ -18,6 +18,8 @@
 ### Windows runtime
 - Missing DLLs: a DLL whose component is not downloaded yet is now downloaded before the game starts (up to three minutes), instead of the game failing once and getting it at the next start. A dropped download is tried again, three times in all.
 - On a jailbroken iPhone or iPad, iDeck needs neither StikDebug nor GetMoreRam: when the system already lets iDeck run generated code, Wine's JIT pool is made by iDeck itself, and Memory+ is read from the app's own signature (also on a TrollStore install). Settings shows Jailbreak detected.
+- JIT: the pool iDeck makes on a jailbreak first releases the placeholder iDeck holds above the executable window from start, and hands that window to Wine, as the debugger's pool does; without it no address there was free and the pool could not be made. The JIT status check reuses the one debugger check instead of its own copy.
+- Unused code removed (about 790 lines): the old remote JIT server client, which nothing called and every launch passed along, Steam beta branches, DLC switches and Workshop downloads that nothing reached, the old mixed library list, the unused controller API list, GetMoreRam's step list and their 19 unused translations.
 
 ### Consoles
 - Settings › Consoles › BIOS installs the Xbox system files with one button, Install BIOS: pick the files together, or a .zip or .7z with them, and iDeck recognises each one (the boot ROM by its 512 bytes, the BIOS by its size, the hard disk by its .qcow2 image) and puts it in its place. The rows only say Installed or Missing, and the boot ROM is called Boot ROM. Before, each file had its own + button, and the picked file was dropped, so the row stayed on Missing.

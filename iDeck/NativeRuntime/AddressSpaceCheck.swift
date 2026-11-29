@@ -114,12 +114,4 @@ enum MemoryPlus {
 
     static var ready: Bool { increasedLimit != .missing && extendedAddressing == .granted }
 
-    /// GetMoreRam's own steps, with iDeck named as the app.
-    static let getMoreRamSteps = [
-        "Install GetMoreRam the way iDeck was installed (SideStore or AltStore).",
-        "In GetMoreRam's settings, sign in with the Apple Account that signed iDeck.",
-        "Open App IDs, tap Refresh and choose iDeck's App ID.",
-        "Tap Add Increased Memory Limit.",
-        "Install iDeck again from SideStore or AltStore, then open it and check this page.",
-    ]
 }

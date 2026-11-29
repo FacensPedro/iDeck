@@ -20,7 +20,6 @@ class SystemCoordinator: ObservableObject {
         }
     }
     
-    let jitEnabler = JITEnabler()
     let prefixHost = MadeiraPrefixHost()
     let windowsEnvironment = WindowsEnvironment()
     let prefixInstaller = PrefixInstaller()
@@ -86,7 +85,6 @@ class SystemCoordinator: ObservableObject {
     @Published var needsVisualCRuntimeConsent = false
     var visualCRuntimeConsentAction: (() -> Void)?
     var visualCRuntimeSkipAction: (() -> Void)?
-    private var bypassVisualCRuntimeForPrefix: String?
 
     static let supportedWineJITPoolMiB: Set<Int> = [64, 96, 128, 192, 256, 384, 512, 560, 624, 640, 768, 896, 1152]
 
@@ -313,7 +311,6 @@ class SystemCoordinator: ObservableObject {
     /// The launch to continue once StikDebug is attached (set by the caller
     /// right before `ensureJITForGameLaunch()`), as Madeira's jitReadyForLaunch(then:).
     var jitResume: (() -> Void)?
-    private var jitWaitGeneration = 0
 
     /// The launch that continues when StikDebug reports the debugger attached
     /// (StikJITHelper.waitForDebugger), as Madeira's jitReadyForLaunch(then:).
@@ -525,11 +522,6 @@ class SystemCoordinator: ObservableObject {
             }
         }
     }
-
-    /// Steam's client loads its own ~25 MiB of DLLs plus a browser helper on
-    /// top of the game: below this pool it runs out of executable memory
-    /// (every DLL fails with STATUS_NO_MEMORY) and the session dies.
-    static let dockMinimumPoolMiB: UInt32 = 512
 
     // Wine is hosted in a thread of the iDeck process; native state may
     // remain live for some time after the guest's running flag becomes false.

@@ -125,8 +125,7 @@ extension SystemCoordinator {
                 ?? SteamInstallFiles.safeFolderName(game.installDir.isEmpty ? "app_\(game.appID)" : game.installDir)
             let gameFolder = SteamInstallPaths.common(drive: MadeiraDock.drive).appendingPathComponent(folderName, isDirectory: true)
             self.windowsEnvironment.execute(binary: program, arguments: arguments,
-                                            steamInstallDirectory: installsOnly ? nil : gameFolder,
-                                            jitEnabler: self.jitEnabler) { [weak self] status in
+                                            steamInstallDirectory: installsOnly ? nil : gameFolder) { [weak self] status in
                 DispatchQueue.main.async {
                     guard let self else { return }
                     self.pendingSteamGameID = nil
