@@ -1,0 +1,17 @@
+// SevenZipExtract.h -- iDeck: one file out of a .7z archive (console games).
+#ifndef IDECK_SEVEN_ZIP_EXTRACT_H
+#define IDECK_SEVEN_ZIP_EXTRACT_H
+#include <stddef.h>
+
+/// Extracts from `archive` the largest file whose extension (lower case, without
+/// the dot) is in the comma-separated `extensions` ("" accepts any), writing it to
+/// `output`. The data is decoded straight into a memory-mapped file, so a disc
+/// image larger than the device's memory can come out of a solid archive.
+/// Returns 0, or -1 with a message in `error`.
+int ideck_7z_extract_largest(const char *archive, const char *extensions,
+                             const char *output, char *error, size_t error_size);
+
+/// The name of the file ideck_7z_extract_largest would pick (into `name`), or -1.
+int ideck_7z_largest_name(const char *archive, const char *extensions,
+                          char *name, size_t name_size, char *error, size_t error_size);
+#endif

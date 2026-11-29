@@ -25,6 +25,22 @@
 		E10000000000000000000014 /* SteamNativeCore.c in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000014 /* SteamNativeCore.c */; };
 		F30000000000000000000007 /* WineLogTriage.c in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000007 /* WineLogTriage.c */; };
 		E10000000000000000000005 /* LzmaDec.c in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000004 /* LzmaDec.c */; };
+		E1C0000000000000660480FD /* 7zAlloc.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C0000000000000660480FD /* 7zAlloc.c */; };
+		E1C00000000000000849A66F /* 7zArcIn.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C00000000000000849A66F /* 7zArcIn.c */; };
+		E1C00000000000006E7ACD22 /* 7zBuf.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C00000000000006E7ACD22 /* 7zBuf.c */; };
+		E1C0000000000000269C9639 /* 7zCrc.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C0000000000000269C9639 /* 7zCrc.c */; };
+		E1C0000000000000F442B3DE /* 7zCrcOpt.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C0000000000000F442B3DE /* 7zCrcOpt.c */; };
+		E1C000000000000089C3D375 /* 7zDec.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C000000000000089C3D375 /* 7zDec.c */; };
+		E1C000000000000045BB874A /* 7zFile.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C000000000000045BB874A /* 7zFile.c */; };
+		E1C000000000000006956919 /* 7zStream.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C000000000000006956919 /* 7zStream.c */; };
+		E1C0000000000000C228F619 /* Bcj2.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C0000000000000C228F619 /* Bcj2.c */; };
+		E1C00000000000005A68E0D4 /* Bra.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C00000000000005A68E0D4 /* Bra.c */; };
+		E1C000000000000033DE887B /* Bra86.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C000000000000033DE887B /* Bra86.c */; };
+		E1C0000000000000631818B3 /* BraIA64.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C0000000000000631818B3 /* BraIA64.c */; };
+		E1C00000000000005C82F5B1 /* CpuArch.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C00000000000005C82F5B1 /* CpuArch.c */; };
+		E1C0000000000000EFDBD4E3 /* Delta.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C0000000000000EFDBD4E3 /* Delta.c */; };
+		E1C00000000000003D8F488F /* Lzma2Dec.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C00000000000003D8F488F /* Lzma2Dec.c */; };
+		E1C0000000000000171DC7A3 /* SevenZipExtract.c in Sources */ = {isa = PBXBuildFile; fileRef = E2C0000000000000171DC7A3 /* SevenZipExtract.c */; };
 		E10000000000000000000003 /* libzstd in Frameworks */ = {isa = PBXBuildFile; productRef = E40000000000000000000001 /* libzstd */; };
 		D10000000000000000000001 /* MadeiraPlatform.mm in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000001 /* MadeiraPlatform.mm */; };
 		D10000000000000000000008 /* DirectInputBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000008 /* DirectInputBridge.mm */; };
@@ -468,6 +484,35 @@
 		F40000000000000000000007 /* WineLogTriage.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NativeRuntime/WineLogTriage.c; sourceTree = "<group>"; };
 		F40000000000000000000008 /* WineLogTriage.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NativeRuntime/WineLogTriage.h; sourceTree = "<group>"; };
 		E20000000000000000000004 /* LzmaDec.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/LzmaDec.c; sourceTree = "<group>"; };
+		E2C00000000000002B1375DA /* 7z.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/7z.h; sourceTree = "<group>"; };
+		E2C0000000000000660480FD /* 7zAlloc.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/7zAlloc.c; sourceTree = "<group>"; };
+		E2C00000000000007909F831 /* 7zAlloc.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/7zAlloc.h; sourceTree = "<group>"; };
+		E2C00000000000000849A66F /* 7zArcIn.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/7zArcIn.c; sourceTree = "<group>"; };
+		E2C00000000000006E7ACD22 /* 7zBuf.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/7zBuf.c; sourceTree = "<group>"; };
+		E2C00000000000000EFD0640 /* 7zBuf.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/7zBuf.h; sourceTree = "<group>"; };
+		E2C0000000000000269C9639 /* 7zCrc.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/7zCrc.c; sourceTree = "<group>"; };
+		E2C00000000000003DA75F8A /* 7zCrc.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/7zCrc.h; sourceTree = "<group>"; };
+		E2C0000000000000F442B3DE /* 7zCrcOpt.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/7zCrcOpt.c; sourceTree = "<group>"; };
+		E2C000000000000089C3D375 /* 7zDec.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/7zDec.c; sourceTree = "<group>"; };
+		E2C000000000000045BB874A /* 7zFile.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/7zFile.c; sourceTree = "<group>"; };
+		E2C00000000000007B88D138 /* 7zFile.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/7zFile.h; sourceTree = "<group>"; };
+		E2C000000000000006956919 /* 7zStream.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/7zStream.c; sourceTree = "<group>"; };
+		E2C00000000000007D8C3FC0 /* 7zWindows.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/7zWindows.h; sourceTree = "<group>"; };
+		E2C0000000000000C228F619 /* Bcj2.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/Bcj2.c; sourceTree = "<group>"; };
+		E2C0000000000000BDCFC733 /* Bcj2.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/Bcj2.h; sourceTree = "<group>"; };
+		E2C00000000000005A68E0D4 /* Bra.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/Bra.c; sourceTree = "<group>"; };
+		E2C00000000000004B025FCD /* Bra.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/Bra.h; sourceTree = "<group>"; };
+		E2C000000000000033DE887B /* Bra86.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/Bra86.c; sourceTree = "<group>"; };
+		E2C0000000000000631818B3 /* BraIA64.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/BraIA64.c; sourceTree = "<group>"; };
+		E2C00000000000005C82F5B1 /* CpuArch.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/CpuArch.c; sourceTree = "<group>"; };
+		E2C0000000000000212252D3 /* CpuArch.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/CpuArch.h; sourceTree = "<group>"; };
+		E2C0000000000000EFDBD4E3 /* Delta.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/Delta.c; sourceTree = "<group>"; };
+		E2C00000000000005A783123 /* Delta.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/Delta.h; sourceTree = "<group>"; };
+		E2C00000000000003D8F488F /* Lzma2Dec.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/Lzma2Dec.c; sourceTree = "<group>"; };
+		E2C0000000000000AB2EADBA /* Lzma2Dec.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/Lzma2Dec.h; sourceTree = "<group>"; };
+		E2C0000000000000741F7F94 /* RotateDefs.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/RotateDefs.h; sourceTree = "<group>"; };
+		E2C0000000000000171DC7A3 /* SevenZipExtract.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SteamLZMA/SevenZipExtract.c; sourceTree = "<group>"; };
+		E2C000000000000019EC35F0 /* SevenZipExtract.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/SevenZipExtract.h; sourceTree = "<group>"; };
 		E20000000000000000000005 /* LzmaDec.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/LzmaDec.h; sourceTree = "<group>"; };
 		E20000000000000000000006 /* 7zTypes.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/7zTypes.h; sourceTree = "<group>"; };
 		E20000000000000000000007 /* Precomp.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SteamLZMA/Precomp.h; sourceTree = "<group>"; };
@@ -698,6 +743,22 @@
 				E10000000000000000000014 /* SteamNativeCore.c in Sources */,
 				F30000000000000000000007 /* WineLogTriage.c in Sources */,
 				E10000000000000000000005 /* LzmaDec.c in Sources */,
+				E1C0000000000000660480FD /* 7zAlloc.c in Sources */,
+				E1C00000000000000849A66F /* 7zArcIn.c in Sources */,
+				E1C00000000000006E7ACD22 /* 7zBuf.c in Sources */,
+				E1C0000000000000269C9639 /* 7zCrc.c in Sources */,
+				E1C0000000000000F442B3DE /* 7zCrcOpt.c in Sources */,
+				E1C000000000000089C3D375 /* 7zDec.c in Sources */,
+				E1C000000000000045BB874A /* 7zFile.c in Sources */,
+				E1C000000000000006956919 /* 7zStream.c in Sources */,
+				E1C0000000000000C228F619 /* Bcj2.c in Sources */,
+				E1C00000000000005A68E0D4 /* Bra.c in Sources */,
+				E1C000000000000033DE887B /* Bra86.c in Sources */,
+				E1C0000000000000631818B3 /* BraIA64.c in Sources */,
+				E1C00000000000005C82F5B1 /* CpuArch.c in Sources */,
+				E1C0000000000000EFDBD4E3 /* Delta.c in Sources */,
+				E1C00000000000003D8F488F /* Lzma2Dec.c in Sources */,
+				E1C0000000000000171DC7A3 /* SevenZipExtract.c in Sources */,
 				A10000000000000000000006 /* WindowsLibraryModels.swift in Sources */,
 				A10000000000000000000007 /* SteamCloud.swift in Sources */,
 				A10000000000000000000008 /* SteamCloudSyncEngine.swift in Sources */,
@@ -948,6 +1009,35 @@
 				BEEF20261122000000000850 /* LzhamCodec.h */,
 				F8C000000000000000000001 /* EpicChunkCodec.hpp */,
 				E20000000000000000000004 /* LzmaDec.c */,
+				E2C00000000000002B1375DA /* 7z.h */,
+				E2C0000000000000660480FD /* 7zAlloc.c */,
+				E2C00000000000007909F831 /* 7zAlloc.h */,
+				E2C00000000000000849A66F /* 7zArcIn.c */,
+				E2C00000000000006E7ACD22 /* 7zBuf.c */,
+				E2C00000000000000EFD0640 /* 7zBuf.h */,
+				E2C0000000000000269C9639 /* 7zCrc.c */,
+				E2C00000000000003DA75F8A /* 7zCrc.h */,
+				E2C0000000000000F442B3DE /* 7zCrcOpt.c */,
+				E2C000000000000089C3D375 /* 7zDec.c */,
+				E2C000000000000045BB874A /* 7zFile.c */,
+				E2C00000000000007B88D138 /* 7zFile.h */,
+				E2C000000000000006956919 /* 7zStream.c */,
+				E2C00000000000007D8C3FC0 /* 7zWindows.h */,
+				E2C0000000000000C228F619 /* Bcj2.c */,
+				E2C0000000000000BDCFC733 /* Bcj2.h */,
+				E2C00000000000005A68E0D4 /* Bra.c */,
+				E2C00000000000004B025FCD /* Bra.h */,
+				E2C000000000000033DE887B /* Bra86.c */,
+				E2C0000000000000631818B3 /* BraIA64.c */,
+				E2C00000000000005C82F5B1 /* CpuArch.c */,
+				E2C0000000000000212252D3 /* CpuArch.h */,
+				E2C0000000000000EFDBD4E3 /* Delta.c */,
+				E2C00000000000005A783123 /* Delta.h */,
+				E2C00000000000003D8F488F /* Lzma2Dec.c */,
+				E2C0000000000000AB2EADBA /* Lzma2Dec.h */,
+				E2C0000000000000741F7F94 /* RotateDefs.h */,
+				E2C0000000000000171DC7A3 /* SevenZipExtract.c */,
+				E2C000000000000019EC35F0 /* SevenZipExtract.h */,
 				E20000000000000000000005 /* LzmaDec.h */,
 				E20000000000000000000006 /* 7zTypes.h */,
 				E20000000000000000000007 /* Precomp.h */,

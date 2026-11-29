@@ -18,7 +18,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Core System | Combine | 13.0 | public | yes | 4 | iDeck | 3 | direct |
 | Core System | CoreFoundation | 2.0 | public | no | 0 | Madeira | - | indirect |
 | Core System | CoreServices | 12.0 | public (MobileCoreServices on older) | no | 0 | none | - | not applicable |
-| Core System | Darwin | 2.0 | public (libSystem) | yes | 37 | iDeck | 44 | direct |
+| Core System | Darwin | 2.0 | public (libSystem) | yes | 39 | iDeck | 44 | direct |
 | Core System | Dispatch | 4.0 | public | yes | 3 | iDeck | 21 | direct |
 | Core System | ExtensionFoundation | 26.0 | public (app extensions) | yes | 1 | iDeck | - | direct (dlopen) |
 | Core System | Foundation | 2.0 | public | yes | 141 | iDeck | 69 | direct |

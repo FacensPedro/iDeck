@@ -230,7 +230,7 @@
         "iDeck/Application/SystemCoordinator+Dock.swift",
         "iDeck/Application/SystemCoordinator+JIT.swift"
       ],
-      "files": 37,
+      "files": 39,
       "framework": "Darwin",
       "group": "Core System",
       "linked_by_madeira": false,

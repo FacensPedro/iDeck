@@ -163,8 +163,8 @@ extension WindowsWorkspaceView {
         case "xiso": importConsoleGame(url, console: .xbox)
         case "xex", "zar": importConsoleGame(url, console: .xbox360)
         case "iso": pendingDiscImage = url
-        case "zip":
-            // A game in a .zip: its console from the file inside, or asked for an .iso.
+        case "zip", "7z":
+            // A game in a .zip or .7z: its console from the file inside, or asked for an .iso.
             do {
                 let inside = try ConsoleGames.consoleInside(url)
                 defer { if let cleanup = inside.cleanup { try? FileManager.default.removeItem(at: cleanup) } }
