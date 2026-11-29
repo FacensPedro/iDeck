@@ -19,4 +19,4 @@
 - Xbox 360 games no longer stop on "Xenia Canary was downloaded, but its program is missing": iDeck looks for the emulator's program by name inside the download instead of one fixed file name.
 
 ### Version
-- Updated the application version to 3.3 (build 133).
+- Updated the application version to 3.3.1 (build 134).
