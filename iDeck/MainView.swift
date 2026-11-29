@@ -125,6 +125,7 @@ struct WindowsWorkspaceView: View {
     @AppStorage("library.sidebarCollapsed") var sidebarCollapsed = false
     @ObservedObject var consoleGames = ConsoleGames.shared
     @State var pendingDiscImage: URL?
+    @State var selectedConsoleGame: ConsoleGame?
     /// The last store tab chosen, kept across view rebuilds and app restarts.
     @AppStorage("library.lastStore") var lastStore = "steam"
     @State var prefixPath: URL?
@@ -349,6 +350,10 @@ struct WindowsWorkspaceView: View {
             if gogLibrary.isSignedIn && gogLibrary.games.isEmpty {
                 await gogLibrary.refresh()
             }
+        }
+        .sheet(item: $selectedConsoleGame) { game in
+            ConsoleGameDetailsSheet(game: game, library: windowsLibrary, coordinator: coordinator,
+                                    launch: { launchConsoleGame($0) }, remove: { consoleGames.remove($0) })
         }
         .sheet(item: $selectedExecutable) { selection in
             WindowsExecutableDetailsView(executableURL: selection.url, prefixPath: prefixPath, library: windowsLibrary, coordinator: coordinator)

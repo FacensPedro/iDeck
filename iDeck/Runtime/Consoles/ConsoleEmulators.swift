@@ -129,7 +129,8 @@ struct ConsoleGame: Codable, Hashable, Identifiable {
     /// Read from the game file (ConsoleDisc), with its box art.
     var titleID: String? = nil
     var titleName: String? = nil
-    var cover: URL? = nil
+    /// Box art addresses, tried in order.
+    var covers: [URL] = []
     var id: String { console.rawValue + ":" + fileName }
     /// The disc's name, written as people write it: " - " between a series and its
     /// subtitle becomes a space ("Guitar Hero III Legends of Rock").
@@ -166,8 +167,15 @@ final class ConsoleGames: ObservableObject {
     }
 
     /// Beside each game: what ConsoleDisc read from it and its box art.
-    struct Sidecar: Codable { var info: ConsoleDiscInfo?; var cover: URL? }
+    /// version 2 (3.3.1): several cover addresses; older sidecars are read again.
+    struct Sidecar: Codable { var version: Int?; var info: ConsoleDiscInfo?; var covers: [URL]? }
     nonisolated static func sidecarURL(_ game: URL) -> URL { game.appendingPathExtension("ideck.json") }
+
+    /// A game with no cover found is looked up again after a day, not on every refresh.
+    nonisolated static func recent(_ file: URL) -> Bool {
+        guard let date = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate else { return false }
+        return Date().timeIntervalSince(date) < 86_400
+    }
 
     func refresh() {
         var found: [ConsoleGame] = []
@@ -178,10 +186,11 @@ final class ConsoleGames: ObservableObject {
             for name in names where !name.hasPrefix(".") && !name.hasSuffix(".ideck.json") && !name.hasSuffix(".folder") {
                 var game = ConsoleGame(console: console, fileName: name)
                 if let data = try? Data(contentsOf: Self.sidecarURL(game.url)),
-                   let sidecar = try? JSONDecoder().decode(Sidecar.self, from: data) {
+                   let sidecar = try? JSONDecoder().decode(Sidecar.self, from: data), sidecar.version == 2,
+                   !(sidecar.covers ?? []).isEmpty || Self.recent(Self.sidecarURL(game.url)) {
                     game.titleID = sidecar.info?.titleID
                     game.titleName = sidecar.info?.titleName
-                    game.cover = sidecar.cover
+                    game.covers = sidecar.covers ?? []
                 } else {
                     unread.append(game)
                 }
@@ -193,24 +202,23 @@ final class ConsoleGames: ObservableObject {
     }
 
     /// Reads each game's title and finds its box art, once; the result is kept beside it.
+    private var describing = false
+
     private func describe(_ list: [ConsoleGame]) async {
+        guard !describing else { return }
+        describing = true
+        defer { describing = false }
         for game in list {
             let url = game.url
             let info = await Task.detached(priority: .utility) { ConsoleDisc.inspect(url) }.value
-            var cover: URL?
-            if let id = info?.titleID, game.console == .xbox360 {
-                cover = ConsoleCovers.xbox360(titleID: id)
-            } else {
-                let name = info?.titleName ?? game.title
-                cover = await ConsoleCovers.xbox(titleName: name)
-                if cover == nil, let id = info?.titleID, game.console == .xbox { cover = ConsoleCovers.xbox360(titleID: id) }
-            }
-            if let data = try? JSONEncoder().encode(Sidecar(info: info, cover: cover)) {
+            let covers = await ConsoleCovers.candidates(console: game.console, info: info, fileName: game.fileName)
+            if let data = try? JSONEncoder().encode(Sidecar(version: 2, info: info, covers: covers)) {
                 try? data.write(to: Self.sidecarURL(url))
             }
         }
         refresh()
     }
+
 
 
     struct SevenZipError: LocalizedError {

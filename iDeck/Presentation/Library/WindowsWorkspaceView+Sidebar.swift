@@ -230,10 +230,12 @@ extension WindowsWorkspaceView {
 
     private func consoleTile(_ game: ConsoleGame) -> some View {
         VStack(spacing: 8) {
-            Button { launchConsoleGame(game) } label: {
+            // 3.3.1: a page like a store game's (cover, Launch, Game settings, Remove).
+            Button { selectedConsoleGame = game } label: {
                 ZStack(alignment: .bottom) {
-                    if let cover = game.cover {
-                        GOGArtworkView(urls: [cover], fallbackColor: panelColor, fill: true)
+                    if !game.covers.isEmpty {
+                        GOGArtworkView(urls: game.covers, fallbackColor: panelColor, fill: true,
+                                       fallbackTitle: game.title)
                     } else {
                     LinearGradient(colors: game.console == .xbox
                                    ? [Color(red: 0.10, green: 0.32, blue: 0.12), Color(red: 0.04, green: 0.12, blue: 0.05)]
@@ -297,4 +299,41 @@ extension WindowsWorkspaceView {
     }
 
 
+}
+
+/// An Xbox or Xbox 360 game's page: the store games' page (cover, title, Launch,
+/// Game settings, Remove), with what the disc says about the game.
+struct ConsoleGameDetailsSheet: View {
+    let game: ConsoleGame
+    @ObservedObject var library: WindowsLibraryStore
+    @ObservedObject var coordinator: SystemCoordinator
+    let launch: (ConsoleGame) -> Void
+    let remove: (ConsoleGame) -> Void
+
+    private var sizeText: String? {
+        guard let size = (try? game.url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize else { return nil }
+        return ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
+    }
+
+    var body: some View {
+        var page = StoreGameDetailsView(
+            title: game.title, store: .gog, profileID: "console:" + game.id,
+            covers: game.covers, banners: [], installed: true, progress: nil,
+            sizeText: sizeText, errorText: nil, canInstall: false,
+            onLaunch: { launch(game) }, onInstall: {}, onStop: {},
+            onUninstall: { remove(game); return true },
+            library: library, coordinator: coordinator) {
+            DetailCard(title: game.console.title) {
+                DetailRow(title: tr("Console"), showsDivider: true) { Text(game.console.title).foregroundColor(.gray) }
+                if let id = game.titleID {
+                    DetailRow(title: tr("Title ID"), showsDivider: true) { Text(id).foregroundColor(.gray).monospaced() }
+                }
+                DetailRow(title: tr("File"), showsDivider: false) {
+                    Text(game.fileName).foregroundColor(.gray).lineLimit(1).truncationMode(.middle)
+                }
+            }
+        }
+        page.showsAchievements = false
+        return page
+    }
 }

@@ -115,54 +115,112 @@ enum ConsoleDisc {
     }
 }
 
-/// Box art for console games. Xbox 360: Microsoft's own box art, by title ID.
-/// Xbox: libretro's box art collection, matched by the title name on the disc.
+/// Box art for console games, as a list of addresses tried in order (GOGArtworkView).
+/// 3.3.1: the first sources often had nothing for a game; each console now has
+/// several, found by the title ID read from the disc, then by the game's name.
+/// - Xbox: MobCat's original Xbox list (covers by XMID, the publisher letters and
+///   serial number the title ID holds; backgrounds by title ID), then libretro's
+///   box art by name.
+/// - Xbox 360: Microsoft's own box art by title ID, then libretro's box art by name.
 enum ConsoleCovers {
-    static func xbox360(titleID: String) -> URL? {
-        URL(string: "https://download.xbox.com/content/images/66acd000-77fe-1000-9115-d802\(titleID.lowercased())/1033/boxartlg.jpg")
+    private static let mobcat = "MobCat/MobCats-original-xbox-game-list"
+    private static let libretroXbox = "libretro-thumbnails/Microsoft_-_Xbox"
+    private static let libretro360 = "libretro-thumbnails/Microsoft_-_Xbox_360"
+
+    static func candidates(console: GameConsole, info: ConsoleDiscInfo?, fileName: String) async -> [URL] {
+        var urls: [URL] = []
+        let names = [info?.titleName, (fileName as NSString).deletingPathExtension].compactMap { $0 }
+        switch console {
+        case .xbox:
+            if let id = info?.titleID {
+                urls += await mobcatCovers(titleID: id)
+                if let url = URL(string: "https://raw.githubusercontent.com/\(mobcat)/main/background/\(id.prefix(4))/\(id).jpg") {
+                    urls.append(url)
+                }
+            }
+            for name in names { if let url = await libretro(libretroXbox, name: name) { urls.append(url); break } }
+        case .xbox360:
+            if let id = info?.titleID?.lowercased() {
+                for scheme in ["https", "http"] {
+                    if let url = URL(string: "\(scheme)://download.xbox.com/content/images/66acd000-77fe-1000-9115-d802\(id)/1033/boxartlg.jpg") {
+                        urls.append(url)
+                    }
+                }
+            }
+            for name in names { if let url = await libretro(libretro360, name: name) { urls.append(url); break } }
+        }
+        return urls
     }
 
-    private static let repository = "libretro-thumbnails/Microsoft_-_Xbox"
-    private static var names: [String]?
+    /// The XMID prefix of an Xbox title ID: 0x4D530004 is "MS" and serial 004.
+    static func xmidPrefix(titleID: String) -> String? {
+        guard let value = UInt32(titleID, radix: 16) else { return nil }
+        let high = UInt8(value >> 24), low = UInt8((value >> 16) & 0xFF)
+        guard (0x20...0x7E).contains(high), (0x20...0x7E).contains(low) else { return nil }
+        return String(UnicodeScalar(high)) + String(UnicodeScalar(low)) + String(format: "%03d", value & 0xFFFF)
+    }
+
+    private static func mobcatCovers(titleID: String) async -> [URL] {
+        guard let prefix = xmidPrefix(titleID: titleID) else { return [] }
+        let folder = "cover/" + prefix.prefix(2) + "/"
+        let files = await tree(mobcat, branch: "main").filter { $0.hasPrefix(folder + prefix) && $0.hasSuffix(".jpg") }
+        // The plain XMID (MS00409A.jpg) before editions (…-NTSC-U-Platinum.jpg); US, world, then the rest.
+        let ranked = files.sorted { a, b in
+            func rank(_ path: String) -> (Int, Int, String) {
+                let name = (path as NSString).lastPathComponent
+                let plain = name.contains("-") ? 1 : 0
+                let region = name.dropFirst(7).first.map { $0 == "A" ? 0 : $0 == "W" ? 1 : 2 } ?? 3
+                return (plain, region, name)
+            }
+            return rank(a) < rank(b)
+        }
+        return ranked.prefix(3).compactMap {
+            $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
+                .flatMap { URL(string: "https://raw.githubusercontent.com/\(mobcat)/main/\($0)") }
+        }
+    }
 
     private static func normalized(_ text: String) -> String {
         let base = text.split(separator: "(").first.map(String.init) ?? text
         return base.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
-    /// The box art names in libretro's Xbox collection, cached in Caches.
-    private static func loadNames() async -> [String] {
-        if let names { return names }
+    private static func libretro(_ repository: String, name: String) async -> URL? {
+        let wanted = normalized(name)
+        guard !wanted.isEmpty else { return nil }
+        let all = await tree(repository, branch: "master")
+            .filter { $0.hasPrefix("Named_Boxarts/") && $0.hasSuffix(".png") }
+            .map { String($0.dropFirst("Named_Boxarts/".count).dropLast(4)) }
+        let matches = all.filter { normalized($0) == wanted }
+        let chosen = matches.first { $0.contains("(USA") } ?? matches.first { $0.contains("(Europe") } ?? matches.first
+            ?? all.first { normalized($0).hasPrefix(wanted) && wanted.count >= 4 }
+        guard let chosen, let encoded = chosen.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return nil }
+        return URL(string: "https://raw.githubusercontent.com/\(repository)/master/Named_Boxarts/\(encoded).png")
+    }
+
+    private static var trees: [String: [String]] = [:]
+
+    /// Every path in a GitHub repository, cached in Caches for a week.
+    private static func tree(_ repository: String, branch: String) async -> [String] {
+        if let known = trees[repository] { return known }
         let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("xbox-boxart-names.json")
-        if let data = try? Data(contentsOf: cache), let list = try? JSONDecoder().decode([String].self, from: data),
-           !list.isEmpty {
-            names = list
+            .appendingPathComponent("covers-" + repository.replacingOccurrences(of: "/", with: "_") + ".json")
+        if let date = (try? cache.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
+           Date().timeIntervalSince(date) < 7 * 86_400,
+           let data = try? Data(contentsOf: cache), let list = try? JSONDecoder().decode([String].self, from: data), !list.isEmpty {
+            trees[repository] = list
             return list
         }
-        var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/git/trees/master?recursive=1")!)
+        var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/git/trees/\(branch)?recursive=1")!)
         request.setValue("iDeck", forHTTPHeaderField: "User-Agent")
         struct Tree: Decodable { struct Item: Decodable { let path: String }; let tree: [Item] }
         guard let (data, _) = try? await URLSession.shared.data(for: request),
-              let tree = try? JSONDecoder().decode(Tree.self, from: data) else { return [] }
-        let list = tree.tree.map(\.path).filter { $0.hasPrefix("Named_Boxarts/") && $0.hasSuffix(".png") }
-            .map { String($0.dropFirst("Named_Boxarts/".count).dropLast(4)) }
+              let decoded = try? JSONDecoder().decode(Tree.self, from: data) else { return [] }
+        let list = decoded.tree.map(\.path)
         if !list.isEmpty {
-            names = list
+            trees[repository] = list
             try? JSONEncoder().encode(list).write(to: cache)
         }
         return list
-    }
-
-    static func xbox(titleName: String) async -> URL? {
-        let wanted = normalized(titleName)
-        guard !wanted.isEmpty else { return nil }
-        let all = await loadNames()
-        let matches = all.filter { normalized($0) == wanted }
-        let chosen = matches.first { $0.contains("(USA") } ?? matches.first { $0.contains("(Europe") } ?? matches.first
-            ?? all.first { normalized($0).hasPrefix(wanted) }
-        guard let chosen,
-              let encoded = chosen.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return nil }
-        return URL(string: "https://raw.githubusercontent.com/\(repository)/master/Named_Boxarts/\(encoded).png")
     }
 }
