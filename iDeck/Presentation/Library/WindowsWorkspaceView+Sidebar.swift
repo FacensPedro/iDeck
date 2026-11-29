@@ -32,16 +32,16 @@ extension WindowsWorkspaceView {
 
     var sidebar: some View {
         VStack(alignment: .leading, spacing: 6) {
-            VStack(spacing: 4) {
-                if !collapsed {
-                    Text("iDeck")
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
-                        .tracking(-0.5)
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .accessibilityAddTraits(.isHeader)
-                }
+            // 3.3: iDeck's symbol on top and the minimize button under it, at the same
+            // place whether the sidebar is minimized or not.
+            VStack(spacing: 8) {
+                Image("iDeckLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 36, height: 36)
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .accessibilityLabel("iDeck")
+                    .accessibilityAddTraits(.isHeader)
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) { sidebarCollapsed.toggle() }
                 } label: {
@@ -72,16 +72,6 @@ extension WindowsWorkspaceView {
             Spacer(minLength: 12)
 
             if !collapsed {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(coordinator.isJITEnabled ? Color.green : Color.orange)
-                    .frame(width: 7, height: 7)
-            }
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.bottom, 6)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(coordinator.isJITEnabled ? tr("JIT active") : tr("JIT off"))
-
             sidebarRow(title: tr("Settings"), symbol: "gearshape.fill", selected: false) {
                 isSettingsPresented = true
             }
@@ -173,6 +163,16 @@ extension WindowsWorkspaceView {
         case "xiso": importConsoleGame(url, console: .xbox)
         case "xex", "zar": importConsoleGame(url, console: .xbox360)
         case "iso": pendingDiscImage = url
+        case "zip":
+            // A game in a .zip: its console from the file inside, or asked for an .iso.
+            do {
+                let inside = try ConsoleGames.consoleInside(url)
+                defer { if let cleanup = inside.cleanup { try? FileManager.default.removeItem(at: cleanup) } }
+                if let console = inside.console { importConsoleGame(inside.file, console: console) } else { pendingDiscImage = url }
+            } catch {
+                installMessage = error.localizedDescription
+                isShowingInstallResult = true
+            }
         default: return false
         }
         return true
@@ -261,7 +261,7 @@ extension WindowsWorkspaceView {
     func launchConsoleGame(_ game: ConsoleGame) {
         let emulator = ConsoleEmulator.of(game.console)
         if game.console == .xbox, !consoleGames.missingXboxFiles.isEmpty {
-            installMessage = tr("Add your Xbox's system files first in Settings › Console BIOS: %@.",
+            installMessage = tr("Add your Xbox's system files first in Settings › Consoles › BIOS: %@.",
                                 consoleGames.missingXboxFiles.map { tr($0.title) }.joined(separator: ", "))
             isShowingInstallResult = true
             return

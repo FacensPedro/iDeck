@@ -142,8 +142,50 @@ final class ConsoleGames: ObservableObject {
         games = found.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
-    /// Copies a game picked in Files into C:\iDeck\ROMs\<console>.
-    func importGame(from picked: URL, console: GameConsole) throws {
+    enum ZipError: LocalizedError {
+        case nothingInside
+        var errorDescription: String? { tr("The .zip file has no file iDeck can use.") }
+    }
+
+    /// A .zip picked in Files: unpacked into a temporary folder; returns the first file
+    /// that `matches` (the largest when several do), or the picked file itself.
+    nonisolated static func unpacked(_ picked: URL, matching matches: (String) -> Bool = { _ in true }) throws -> (file: URL, cleanup: URL?) {
+        guard picked.pathExtension.lowercased() == "zip" else { return (picked, nil) }
+        let access = picked.startAccessingSecurityScopedResource()
+        defer { if access { picked.stopAccessingSecurityScopedResource() } }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ideck-zip-" + UUID().uuidString, isDirectory: true)
+        try ZipExtractor.extract(archive: picked, to: folder)
+        var best: (URL, Int)?
+        if let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) {
+            for case let url as URL in walker {
+                let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+                guard values?.isRegularFile == true, !url.lastPathComponent.hasPrefix("."),
+                      matches(url.pathExtension.lowercased()) else { continue }
+                let size = values?.fileSize ?? 0
+                if best == nil || size > best!.1 { best = (url, size) }
+            }
+        }
+        guard let file = best?.0 else {
+            try? FileManager.default.removeItem(at: folder)
+            throw ZipError.nothingInside
+        }
+        return (file, folder)
+    }
+
+    /// The console a .zip's game is for, from the file inside (nil when an .iso
+    /// leaves it open).
+    nonisolated static func consoleInside(_ picked: URL) throws -> (file: URL, cleanup: URL?, console: GameConsole?) {
+        let all = Set(GameConsole.allCases.flatMap(\.extensions))
+        let (file, cleanup) = try unpacked(picked) { all.contains($0) }
+        let ext = file.pathExtension.lowercased()
+        let console: GameConsole? = ext == "xiso" ? .xbox : (ext == "xex" || ext == "zar") ? .xbox360 : nil
+        return (file, cleanup, console)
+    }
+
+    /// Copies a game picked in Files (or unpacked from a .zip) into C:\iDeck\ROMs\<console>.
+    func importGame(from chosen: URL, console: GameConsole) throws {
+        let (picked, cleanup) = try Self.unpacked(chosen) { console.extensions.contains($0) }
+        defer { if let cleanup { try? FileManager.default.removeItem(at: cleanup) } }
         let access = picked.startAccessingSecurityScopedResource()
         defer { if access { picked.stopAccessingSecurityScopedResource() } }
         let fm = FileManager.default
@@ -155,7 +197,10 @@ final class ConsoleGames: ObservableObject {
         refresh()
     }
 
-    func importXboxFile(from picked: URL, as file: XboxFile) throws {
+    func importXboxFile(from chosen: URL, as file: XboxFile) throws {
+        // A .zip: its largest file (a BIOS dump, a boot ROM, a disk image).
+        let (picked, cleanup) = try Self.unpacked(chosen)
+        defer { if let cleanup { try? FileManager.default.removeItem(at: cleanup) } }
         let access = picked.startAccessingSecurityScopedResource()
         defer { if access { picked.stopAccessingSecurityScopedResource() } }
         let fm = FileManager.default

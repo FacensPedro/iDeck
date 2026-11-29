@@ -53,6 +53,12 @@ struct SettingsView: View {
                     }
                 }
 
+                Section(tr("Consoles")) {
+                    NavigationLink { ConsoleBIOSSettingsView() } label: {
+                        SettingsRow(icon: "cpu", color: .green, title: "BIOS")
+                    }
+                }
+
                 Section(tr("Windows")) {
                     NavigationLink { jitPage } label: {
                         SettingsRow(icon: "bolt.fill", color: .orange, title: tr("JIT & Debugging"),
@@ -64,9 +70,6 @@ struct SettingsView: View {
                     NavigationLink { controlsPage } label: {
                         SettingsRow(icon: "gamecontroller", color: .indigo, title: tr("Controls"),
                                     value: inputManager.isControllerConnected ? inputManager.controllerName : nil)
-                    }
-                    NavigationLink { ConsoleBIOSSettingsView() } label: {
-                        SettingsRow(icon: "cpu", color: .green, title: tr("Console BIOS"))
                     }
                     NavigationLink { storagePage } label: {
                         SettingsRow(icon: "externaldrive.fill", color: .teal, title: tr("Storage & Downloads"),
@@ -175,8 +178,14 @@ struct SettingsView: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
-                    SettingsStatusPill(text: coordinator.isJITEnabled ? tr("JIT active") : tr("JIT off"),
-                               color: coordinator.isJITEnabled ? .green : .orange)
+                    HStack(spacing: 6) {
+                        SettingsStatusPill(text: coordinator.isJITEnabled ? tr("JIT active") : tr("JIT off"),
+                                   color: coordinator.isJITEnabled ? .green : .orange)
+                        // 3.3: Memory+ beside JIT: both iOS memory capabilities granted, or not.
+                        let memoryPlus = MemoryPlus.increasedLimit == .granted && MemoryPlus.extendedAddressing == .granted
+                        SettingsStatusPill(text: memoryPlus ? tr("Memory+ active") : tr("Memory+ off"),
+                                   color: memoryPlus ? .green : .orange)
+                    }
                 }
             }
             .padding(.vertical, 4)
