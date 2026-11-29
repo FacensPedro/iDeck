@@ -18,5 +18,8 @@
 - Xbox and Xbox 360 games show their box art: Xbox 360 games by the title ID on the disc, from Microsoft's own box art; Xbox games by the title name on the disc, from libretro's box art collection. Xbox games also show the title name from the disc.
 - Xbox 360 games no longer stop on "Xenia Canary was downloaded, but its program is missing": iDeck looks for the emulator's program by name inside the download instead of one fixed file name.
 
+### Windows Defender
+- d3d9on12.dll, one of iDeck's own Windows libraries, now imports d3d9.dll the ordinary way. It used to find Windows functions by walking the loader's module list and export tables by hand, a technique malware uses, which antivirus heuristics such as Windows Defender can flag inside the IPA.
+
 ### Version
 - Updated the application version to 3.3.1 (build 134).
