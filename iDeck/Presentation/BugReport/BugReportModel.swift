@@ -246,8 +246,8 @@ final class BugReportModel: ObservableObject {
         StoreProviders.anyDownloadRunning
     }
 
-    /// Clears every log the bug list reads: iDeck's own log and the last
-    /// Wine log. Live JIT state is checked again, not cleared.
+    /// Clears every log the bug list reads: iDeck's own log, the last Wine log
+    /// and the benchmark reports. Live JIT state is checked again, not cleared.
     func clearLogs() {
         scanGeneration += 1
         lastScanStamp = nil
@@ -258,6 +258,8 @@ final class BugReportModel: ObservableObject {
         if let failed = SystemCoordinator.failedWineLogURL {
             try? FileManager.default.removeItem(at: failed)
         }
+        // 3.3: the benchmark reports (one per game session) go with the logs.
+        try? FileManager.default.removeItem(at: BenchmarkSession.folder)
         hasAppLog = false
         hasWineLog = false
         wineFinding = nil

@@ -3,8 +3,14 @@
 - The sidebar shows iDeck's symbol at its top instead of the name, with the minimize button under it at the same place whether the sidebar is minimized or not. The JIT dot left the sidebar.
 
 ### Settings
+- Clear logs also deletes the benchmark reports.
+- The Done button left Settings (swipe the sheet down to close it), and iDeck's logo replaces the generic controller symbol at its top.
+- Stores & launchers is now Stores.
 - A Consoles section holds BIOS (formerly Console BIOS under Windows). Xbox 360 reads Included.
 - Beside JIT active at the top of Settings, a Memory+ badge says whether both of iOS's memory capabilities are on.
+
+### Game details
+- Launch and Uninstall are smaller.
 
 ### Consoles
 - Xbox and Xbox 360 games, and BIOS files, can be picked as .zip or .7z files: iDeck unpacks the file inside (for a game, its console comes from that file). A .7z is unpacked straight to storage, so a disc image larger than the device's memory comes out too; .7z files using LZMA or LZMA2 (7-Zip's usual methods) are supported.

@@ -127,7 +127,11 @@ struct ConsoleGame: Codable, Hashable, Identifiable {
     var titleName: String? = nil
     var cover: URL? = nil
     var id: String { console.rawValue + ":" + fileName }
-    var title: String { titleName ?? (fileName as NSString).deletingPathExtension }
+    /// The disc's name, written as people write it: " - " between a series and its
+    /// subtitle becomes a space ("Guitar Hero III Legends of Rock").
+    var title: String {
+        (titleName ?? (fileName as NSString).deletingPathExtension).replacingOccurrences(of: " - ", with: " ")
+    }
     var url: URL { ConsoleGames.folder(console).appendingPathComponent(fileName) }
     /// The game's path as Windows programs see it (C:\iDeck\ROMs\...).
     var windowsPath: String { "C:\\iDeck\\ROMs\\\(console.folder)\\\(fileName)" }

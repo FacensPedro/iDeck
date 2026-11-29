@@ -111,7 +111,7 @@ extension SettingsView {
                 }
             }
         }
-        .navigationTitle(tr("Stores & launchers"))
+        .navigationTitle(tr("Stores"))
     }
 
     private var ubisoftPage: some View {

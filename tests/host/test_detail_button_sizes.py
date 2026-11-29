@@ -9,7 +9,9 @@ UBI = (ROOT / "iDeck/UbisoftDownloader.swift").read_text()
 
 class DetailButtonSizeTests(unittest.TestCase):
     def test_launch_and_uninstall_match_install(self):
-        self.assertEqual(MAIN.count(".frame(maxWidth: 220)"), 6)
+        # 3.3: Launch and Uninstall are smaller (150 pt wide, footnote type).
+        self.assertEqual(MAIN.count(".frame(maxWidth: 150)"), 4)
+        self.assertEqual(MAIN.count(".frame(maxWidth: 220)"), 2)
         self.assertNotIn('Label(tr("Launch"), systemImage: "play.fill")\n                    .frame(maxWidth: .infinity)', MAIN)
 
 

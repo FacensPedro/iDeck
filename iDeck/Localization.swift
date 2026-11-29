@@ -185,7 +185,6 @@ enum Translations {
         "Quality + frame generation": ["pt": "Qualidade + geração de quadros", "es": "Calidad + generación de fotogramas"],
         "Performance + frame generation": ["pt": "Desempenho + geração de quadros", "es": "Rendimiento + generación de fotogramas"],
         "Device not compatible with MetalFX": ["pt": "Dispositivo incompatível com o MetalFX", "es": "Dispositivo incompatible con MetalFX"],
-        "Stores & launchers": ["pt": "Lojas e launchers", "es": "Tiendas y launchers"],
         "The Ubisoft session expired. Sign in again in Settings.": ["pt": "A sessão da Ubisoft expirou. Entre de novo nos Ajustes.", "es": "La sesión de Ubisoft caducó. Vuelve a iniciar sesión en Ajustes."],
         "Could not load the owned games.": ["pt": "Não foi possível carregar os jogos da conta.", "es": "No se pudieron cargar los juegos de la cuenta."],
         "Install it in Settings › Stores & launchers › %@.": ["pt": "Instale em Ajustes › Lojas e launchers › %@.", "es": "Instálalo en Ajustes › Tiendas y launchers › %@."],

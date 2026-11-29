@@ -49,7 +49,7 @@ struct SettingsView: View {
                 Section(tr("Services")) {
                     NavigationLink { accountsPage } label: {
                         SettingsRow(icon: "square.grid.2x2.fill", color: .blue,
-                                    title: tr("Stores & launchers"))
+                                    title: tr("Stores"))
                     }
                 }
 
@@ -113,11 +113,6 @@ struct SettingsView: View {
             .task { await restoreUbisoftSession() }
             .navigationTitle(tr("Settings"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(tr("Done")) { dismiss() }
-                }
-            }
         }
         .sheet(isPresented: $isSteamSignInPresented) { SteamSignInView() }
         .sheet(isPresented: $isGOGSignInPresented) { GOGSignInView() }
@@ -166,12 +161,12 @@ struct SettingsView: View {
     private var overviewSection: some View {
         Section {
             HStack(spacing: 14) {
-                Image(systemName: "gamecontroller.fill")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.white)
+                Image("iDeckLogo")
+                    .resizable()
+                    .scaledToFit()
                     .frame(width: 52, height: 52)
-                    .background(LinearGradient(colors: [.blue, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("iDeck").font(.headline)
                     Text("v\(updater.currentVersion)").font(.subheadline).foregroundStyle(.secondary)
