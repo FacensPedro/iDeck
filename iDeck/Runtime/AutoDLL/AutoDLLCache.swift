@@ -44,7 +44,20 @@ extension AutoDLLManager {
         let fm = FileManager.default
         var request = URLRequest(url: component.url)
         request.timeoutInterval = 180
-        let (temporary, response) = try await URLSession.shared.download(for: request)
+        // 3.3: a dropped connection is tried again, three times in all, a little later each time.
+        var attempt = 0
+        var downloaded: (URL, URLResponse)?
+        while downloaded == nil {
+            attempt += 1
+            do {
+                downloaded = try await URLSession.shared.download(for: request)
+            } catch {
+                guard attempt < 3 else { throw error }
+                AppLog.record("[auto-dll] \(component.title): download attempt \(attempt) failed (\(error.localizedDescription)); trying again")
+                try await Task.sleep(nanoseconds: UInt64(attempt) * 3_000_000_000)
+            }
+        }
+        let (temporary, response) = downloaded!
         defer { try? fm.removeItem(at: temporary) }
         guard let http = response as? HTTPURLResponse, http.statusCode == 200,
               let final = http.url, VisualCRuntimeBootstrap.isTrustedDownloadURL(final) else {

@@ -33,7 +33,7 @@ struct StoreGameDetailsView<Extra: View, SettingsExtra: View>: View {
     let onUninstall: (() -> Bool)?
     @ObservedObject var library: WindowsLibraryStore
     @ObservedObject var coordinator: SystemCoordinator
-    /// Consoles (3.3.1): no Achievements button.
+    /// Consoles (3.3): no Achievements button.
     var showsAchievements = true
     @ViewBuilder var extra: Extra
     @ViewBuilder var settingsExtra: SettingsExtra

@@ -181,15 +181,17 @@ class WindowsEnvironment {
         // DLLs the program needs that Wine will not find, or built for another
         // architecture: logged now, added to the reason if the session ends early.
         DependencyCheck.last = nil
-        if let check = DependencyCheck.run(program: binary, prefix: MadeiraDock.prefix) {
-            // iDeck Auto DLL Manager: missing DLLs from their official source, cached.
-            AutoDLLManager.resolve(check, program: binary, prefix: MadeiraDock.prefix)
-        }
         let launchArguments = parsedArguments + engineSwitch.filter { !parsedArguments.contains($0) }
         let architectureTranslator = BoxTranslator()
         // As Madeira's launch: the JIT pool from StikJITHelper, exported, and the
         // debugger detached, before the wineserver and Wine start.
         DispatchQueue.global(qos: .userInitiated).async {
+          if let check = DependencyCheck.run(program: binary, prefix: MadeiraDock.prefix) {
+              // iDeck Auto DLL Manager: missing DLLs from their official source, cached.
+              // 3.3: off the main thread, so a DLL whose component is not cached yet is
+              // downloaded and put in place before this start (it waited for the next one).
+              AutoDLLManager.resolve(check, program: binary, prefix: MadeiraDock.prefix, waitForDownloads: true)
+          }
           // As Madeira's Dock launch (ContentView): measure the game's own fixed-base
           // exe first, so the pool is placed above it. iDeck never did, so a 64-bit
           // exe without relocations that is larger than the 128MB executable window

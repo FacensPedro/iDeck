@@ -171,7 +171,8 @@ extension SystemCoordinator {
 
     static func jitPreparationValidated() -> Bool {
         guard ideck_process_has_jit_permission() else { return false }
-        return ideck_wine_jit_pool_ready() || StikJITHelper.ready
+        // 3.3: a jailbreak that grants JIT needs no debugger: the pool is made in-process.
+        return ideck_wine_jit_pool_ready() || StikJITHelper.ready || JailbreakEnvironment.providesJIT
     }
 
     /// The JIT state at the last launch, kept for bug reports: a report made after a

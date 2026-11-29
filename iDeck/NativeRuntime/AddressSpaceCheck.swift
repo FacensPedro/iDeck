@@ -98,8 +98,13 @@ enum MemoryPlus {
         return (entitlements[key] as? Bool) == true ? .granted : .missing
     }
 
-    /// Increased Memory Limit, as the signing profile authorizes it.
-    static var increasedLimit: State { state(increasedLimitKey, in: profileEntitlements) }
+    /// Increased Memory Limit, as the signing profile authorizes it. 3.3: on a jailbreak
+    /// or a TrollStore install there is no profile and the app's own signature carries
+    /// it: read from the running process (GetMoreRam is not needed there).
+    static var increasedLimit: State {
+        if JailbreakEnvironment.signsItself { return checkAppEntitlement(increasedLimitKey) ? .granted : .missing }
+        return state(increasedLimitKey, in: profileEntitlements)
+    }
 
     /// Extended Virtual Addressing, measured: iOS either maps the guest window or not.
     static var extendedAddressing: State { AddressSpaceCheck.hasGuestWindow ? .granted : .missing }

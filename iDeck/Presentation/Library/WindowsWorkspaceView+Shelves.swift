@@ -54,7 +54,7 @@ extension WindowsWorkspaceView {
     var shelfTileWidth: CGFloat { isCompact ? 56 : 78 }
     var shelfTileHeight: CGFloat { isCompact ? 76 : 104 }
 
-    /// 3.3.1: the Installed page's tiles, larger than the store shelf's.
+    /// 3.3: the Installed page's tiles, larger than the store shelf's.
     var installedTileWidth: CGFloat { isCompact ? 92 : 132 }
     var installedTileHeight: CGFloat { isCompact ? 124 : 176 }
 

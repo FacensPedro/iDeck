@@ -1,7 +1,11 @@
 // VirtualXboxController.swift
-// 3.3: an on-screen Xbox controller over the running Windows game. It feeds the
-// native touch gamepad (DirectInputBridge.mm), which games read as an XInput pad
-// in the first free slot (and as the HID pad when that output is on).
+// 3.3: an on-screen controller over the running Windows game. It feeds the native
+// touch gamepad (DirectInputBridge.mm), which games read as an XInput pad in the
+// first free slot (and as the HID pad when that output is on).
+// Windows games (Steam, GOG, Epic, EA app, .exe) and Xbox games show an Xbox
+// controller; PlayStation games their own: a DualShock with analog sticks (PS1), a
+// DualShock 2 (PS2) and a DualShock 3 (PS3). The buttons are the same XInput pad
+// underneath, which the emulators map to the PlayStation buttons (ConsoleLaunch).
 
 import SwiftUI
 import UIKit
@@ -20,12 +24,51 @@ enum VirtualXboxController {
     static let a: UInt16 = 0x1000, b: UInt16 = 0x2000, x: UInt16 = 0x4000, y: UInt16 = 0x8000
 }
 
+/// Which controller is drawn.
+enum VirtualPadStyle: String {
+    case xbox, dualShock1, dualShock2, dualShock3
+
+    var isPlayStation: Bool { self != .xbox }
+    var name: String {
+        switch self {
+        case .xbox: return "Xbox"
+        case .dualShock1: return "DualShock"
+        case .dualShock2: return "DualShock 2"
+        case .dualShock3: return "DualShock 3"
+        }
+    }
+
+    /// The style the next session starts with: set by a console game right before its
+    /// launch; every other launch gets the Xbox controller.
+    @MainActor static var pending: VirtualPadStyle?
+
+    @MainActor static var current: VirtualPadStyle {
+        get { VirtualPadState.shared.style }
+        set { pending = newValue }
+    }
+
+    /// Applies the pending style as a session starts, and the Xbox one otherwise.
+    nonisolated static func install() {
+        SessionLifecycle.shared.observe { previous, next in
+            guard next == .launching, previous != .launching else { return }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    VirtualPadState.shared.style = pending ?? .xbox
+                    pending = nil
+                }
+            }
+        }
+    }
+}
+
 /// What the on-screen controller holds; every change goes to the native pad at once.
 @MainActor
 final class VirtualPadState: ObservableObject {
     /// One per overlay; the window container asks it which touches are on a control.
     static let shared = VirtualPadState()
     @Published private(set) var buttons: UInt16 = 0
+    /// The controller drawn (VirtualPadStyle.install sets it as a session starts).
+    @Published var style: VirtualPadStyle = .xbox
     /// Each control's frame in window coordinates. A touch elsewhere goes to the game.
     var regions: [String: CGRect] = [:]
 
@@ -138,18 +181,19 @@ struct VirtualXboxPad: View {
     var body: some View {
         GeometryReader { geo in
             let unit = min(max(min(geo.size.width, geo.size.height) / 7.5, 40), 64)
+            let ps = pad.style.isPlayStation
             ZStack {
                 // Shoulders and triggers, below the 60 pt top bar.
                 VStack {
                     HStack {
                         VStack(spacing: 8) {
-                            TriggerButton(title: "LT", pad: pad, left: true, unit: unit)
-                            PadButton(title: "LB", bit: VirtualXboxController.leftShoulder, pad: pad, width: unit * 1.6, height: unit * 0.7)
+                            TriggerButton(title: ps ? "L2" : "LT", pad: pad, left: true, unit: unit)
+                            PadButton(title: ps ? "L1" : "LB", bit: VirtualXboxController.leftShoulder, pad: pad, width: unit * 1.6, height: unit * 0.7)
                         }
                         Spacer()
                         VStack(spacing: 8) {
-                            TriggerButton(title: "RT", pad: pad, left: false, unit: unit)
-                            PadButton(title: "RB", bit: VirtualXboxController.rightShoulder, pad: pad, width: unit * 1.6, height: unit * 0.7)
+                            TriggerButton(title: ps ? "R2" : "RT", pad: pad, left: false, unit: unit)
+                            PadButton(title: ps ? "R1" : "RB", bit: VirtualXboxController.rightShoulder, pad: pad, width: unit * 1.6, height: unit * 0.7)
                         }
                     }
                     Spacer()
@@ -170,7 +214,7 @@ struct VirtualXboxPad: View {
                 // Right side: A B X Y above the right stick.
                 VStack(alignment: .trailing, spacing: unit * 0.4) {
                     Spacer()
-                    FaceButtons(pad: pad, unit: unit)
+                    FaceButtons(pad: pad, unit: unit, playStation: ps)
                     HStack(alignment: .bottom, spacing: 10) {
                         PadButton(title: "R3", bit: VirtualXboxController.rightThumb, pad: pad, width: unit * 0.7, height: unit * 0.7)
                         Stick(pad: pad, left: false, unit: unit)
@@ -178,13 +222,24 @@ struct VirtualXboxPad: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
 
-                // View, Guide, Menu.
+                // Xbox: View, Guide, Menu. PlayStation: SELECT, ANALOG (DualShock and
+                // DualShock 2) or the PS button (DualShock 3), START.
                 VStack {
                     Spacer()
                     HStack(spacing: unit * 0.5) {
-                        PadButton(symbol: "rectangle.on.rectangle", bit: VirtualXboxController.back, pad: pad, width: unit * 0.8, height: unit * 0.6)
-                        PadButton(symbol: "xbox.logo", fallback: "circle.circle", bit: VirtualXboxController.guide, pad: pad, width: unit * 0.8, height: unit * 0.8)
-                        PadButton(symbol: "line.3.horizontal", bit: VirtualXboxController.start, pad: pad, width: unit * 0.8, height: unit * 0.6)
+                        if ps {
+                            PadButton(title: "SELECT", bit: VirtualXboxController.back, pad: pad, width: unit * 1.1, height: unit * 0.5)
+                            if pad.style == .dualShock3 {
+                                PadButton(symbol: "playstation.logo", fallback: "circle.circle", bit: VirtualXboxController.guide, pad: pad, width: unit * 0.8, height: unit * 0.8)
+                            } else {
+                                PadButton(title: "ANALOG", tint: Color(red: 1.0, green: 0.35, blue: 0.3), bit: VirtualXboxController.guide, pad: pad, width: unit * 1.1, height: unit * 0.5)
+                            }
+                            PadButton(title: "START", bit: VirtualXboxController.start, pad: pad, width: unit * 1.1, height: unit * 0.5)
+                        } else {
+                            PadButton(symbol: "rectangle.on.rectangle", bit: VirtualXboxController.back, pad: pad, width: unit * 0.8, height: unit * 0.6)
+                            PadButton(symbol: "xbox.logo", fallback: "circle.circle", bit: VirtualXboxController.guide, pad: pad, width: unit * 0.8, height: unit * 0.8)
+                            PadButton(symbol: "line.3.horizontal", bit: VirtualXboxController.start, pad: pad, width: unit * 0.8, height: unit * 0.6)
+                        }
                     }
                     .padding(.bottom, 4)
                 }
@@ -195,7 +250,7 @@ struct VirtualXboxPad: View {
         }
         .onDisappear { pad.reset(); pad.regions = [:] }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(tr("Virtual Xbox controller"))
+        .accessibilityLabel(tr("Virtual controller") + " (" + pad.style.name + ")")
     }
 }
 
@@ -230,11 +285,15 @@ private struct PadButton: View {
             Capsule().fill(pressed ? padPressed : padFill)
             Capsule().strokeBorder(tint ?? padStroke, lineWidth: 1.5)
             if let title {
-                Text(title).font(.system(size: min(width, height) * 0.42, weight: .bold)).foregroundColor(tint ?? .white)
+                Text(title)
+                    .font(.system(size: min(width, height) * (title.count > 3 ? 0.3 : 0.42), weight: .bold))
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                    .foregroundColor(tint ?? .white)
             } else if let symbol {
                 Image(systemName: UIImage(systemName: symbol) != nil ? symbol : (fallback ?? "circle"))
                     .font(.system(size: min(width, height) * 0.42, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(tint ?? .white)
             }
         }
         .frame(width: width, height: height)
@@ -272,16 +331,29 @@ private struct TriggerButton: View {
 private struct FaceButtons: View {
     @ObservedObject var pad: VirtualPadState
     let unit: CGFloat
+    var playStation = false
 
     var body: some View {
         let size = unit * 0.95
-        VStack(spacing: unit * 0.05) {
-            PadButton(title: "Y", tint: Color(red: 1.0, green: 0.82, blue: 0.2), bit: VirtualXboxController.y, pad: pad, width: size, height: size)
-            HStack(spacing: size * 0.9) {
-                PadButton(title: "X", tint: Color(red: 0.25, green: 0.55, blue: 1.0), bit: VirtualXboxController.x, pad: pad, width: size, height: size)
-                PadButton(title: "B", tint: Color(red: 1.0, green: 0.3, blue: 0.3), bit: VirtualXboxController.b, pad: pad, width: size, height: size)
+        if playStation {
+            // △ ○ ✕ □ in the PlayStation colours, on the Y B A X positions.
+            VStack(spacing: unit * 0.05) {
+                PadButton(symbol: "triangle", tint: Color(red: 0.25, green: 0.85, blue: 0.65), bit: VirtualXboxController.y, pad: pad, width: size, height: size)
+                HStack(spacing: size * 0.9) {
+                    PadButton(symbol: "square", tint: Color(red: 0.95, green: 0.5, blue: 0.8), bit: VirtualXboxController.x, pad: pad, width: size, height: size)
+                    PadButton(symbol: "circle", tint: Color(red: 1.0, green: 0.35, blue: 0.35), bit: VirtualXboxController.b, pad: pad, width: size, height: size)
+                }
+                PadButton(symbol: "xmark", tint: Color(red: 0.45, green: 0.65, blue: 1.0), bit: VirtualXboxController.a, pad: pad, width: size, height: size)
             }
-            PadButton(title: "A", tint: Color(red: 0.35, green: 0.85, blue: 0.35), bit: VirtualXboxController.a, pad: pad, width: size, height: size)
+        } else {
+            VStack(spacing: unit * 0.05) {
+                PadButton(title: "Y", tint: Color(red: 1.0, green: 0.82, blue: 0.2), bit: VirtualXboxController.y, pad: pad, width: size, height: size)
+                HStack(spacing: size * 0.9) {
+                    PadButton(title: "X", tint: Color(red: 0.25, green: 0.55, blue: 1.0), bit: VirtualXboxController.x, pad: pad, width: size, height: size)
+                    PadButton(title: "B", tint: Color(red: 1.0, green: 0.3, blue: 0.3), bit: VirtualXboxController.b, pad: pad, width: size, height: size)
+                }
+                PadButton(title: "A", tint: Color(red: 0.35, green: 0.85, blue: 0.35), bit: VirtualXboxController.a, pad: pad, width: size, height: size)
+            }
         }
     }
 }

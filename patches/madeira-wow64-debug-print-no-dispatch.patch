@@ -5,7 +5,7 @@ diff --git a/build/ntdll-unix/thread_ios.c b/build/ntdll-unix/thread_ios.c
                        rec->ExceptionAddress );
          return STATUS_SUCCESS;
      }
-+    /* iDeck 3.3.1: a debug print from a 32-bit thread is not dispatched either. Its
++    /* iDeck 3.3: a debug print from a 32-bit thread is not dispatched either. Its
 +     * context carries pc=0 like the thread-name raise above, so continuing at second
 +     * chance jumped to address 0 and the process died on an illegal instruction
 +     * (Sonic Adventure 2's Launcher.exe, OutputDebugStringA "The user dir is :",

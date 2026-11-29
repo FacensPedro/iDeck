@@ -368,7 +368,9 @@ struct WindowsWorkspaceView: View {
             allowedContentTypes: [UTType(filenameExtension: "exe") ?? .data, UTType(filenameExtension: "msi") ?? .data,
                                   UTType(filenameExtension: "iso") ?? .data, UTType(filenameExtension: "xiso") ?? .data,
                                   UTType(filenameExtension: "xex") ?? .data, UTType(filenameExtension: "zar") ?? .data, .zip,
-                                  UTType(filenameExtension: "7z") ?? .data, .data],
+                                  UTType(filenameExtension: "7z") ?? .data, .data,
+                                  // 3.3: a PS3 game folder (PS3_GAME, USRDIR).
+                                  .folder],
             allowsMultipleSelection: false
         ) { result in
             if case .success(let urls) = result, let url = urls.first, addPickedFile(url) { return }

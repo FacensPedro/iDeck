@@ -11,7 +11,7 @@ assert.ok(source.startsWith("// Madeira JIT Script for StikDebug"));
 for (const command of ["x16Num === 0n", "x16Num === 1n"]) {
     assert.ok(source.includes(command), command);
 }
-// 3.3.1: the page-zero write (command 3) and the legacy 0x69 answer are gone: nothing
+// 3.3: the page-zero write (command 3) and the legacy 0x69 answer are gone: nothing
 // sent them on iOS, and a script writing memory through the debugger is what Windows
 // Defender's Wacatac.B!ml heuristic flagged in the IPA.
 for (const command of ["x16Num === 3n", "brkImm === 0x69"]) {

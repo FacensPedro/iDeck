@@ -1,8 +1,9 @@
 // ConsoleBIOSSettingsView.swift
 // 3.3: Settings › Consoles › BIOS. Each console's own system files, which iDeck cannot
 // provide, are added here once; its emulator finds them when a game starts.
-// 3.3.1: one Install BIOS button. Several files, or a .zip or .7z with them, are
-// picked at once and each is recognised; the rows only say what is installed.
+// One Install BIOS button: several files, or a .zip or .7z with them, are picked at
+// once and each is recognised (Xbox, PS1, PS2, PS3); the rows only say what is
+// installed. The PS3 system software, which Sony publishes, downloads with a button.
 
 import SwiftUI
 import UniformTypeIdentifiers
@@ -14,33 +15,52 @@ struct ConsoleBIOSSettingsView: View {
     @State private var failed = false
     @State private var refresh = 0
 
+    private typealias SystemFile = ConsoleGames.SystemFile
+
     var body: some View {
         Form {
             Section {
-                ForEach(ConsoleGames.XboxFile.allCases, id: \.self) { file in
-                    let present = FileManager.default.fileExists(atPath: file.url.path)
-                    LabeledContent(tr(file.title)) {
-                        Text(present ? tr("Installed") : tr("Missing"))
-                            .foregroundColor(present ? .green : .secondary)
-                    }
-                    .id("\(file.rawValue)-\(refresh)")
-                }
                 Button {
                     picking = true
                 } label: {
-                    Label(consoles.missingXboxFiles.isEmpty ? tr("Replace BIOS") : tr("Install BIOS"),
-                          systemImage: "square.and.arrow.down")
+                    Label(tr("Install BIOS"), systemImage: "square.and.arrow.down")
                 }
                 .disabled(consoles.importing != nil)
-            } header: {
-                Text("Xbox")
             } footer: {
                 Text(tr("Pick the files together, or a .zip or .7z with them: iDeck recognises each one."))
             }
+            consoleSection(.xbox)
             Section {
                 LabeledContent("BIOS", value: tr("Included"))
             } header: {
                 Text("Xbox 360")
+            }
+            consoleSection(.ps1)
+            consoleSection(.ps2)
+            Section {
+                status(.ps3Firmware)
+                if !SystemFile.ps3FirmwareInstalled {
+                    Button {
+                        Task { @MainActor in
+                            do {
+                                try await consoles.downloadPS3Firmware()
+                                failed = false
+                                message = tr("Installed: %@", tr("System software"))
+                            } catch {
+                                failed = true
+                                message = error.localizedDescription
+                            }
+                            refresh += 1
+                        }
+                    } label: {
+                        Label(tr("Download from Sony"), systemImage: "arrow.down.circle")
+                    }
+                    .disabled(consoles.importing != nil)
+                }
+            } header: {
+                Text("PlayStation 3")
+            } footer: {
+                Text(tr("The PlayStation 3 system software comes from Sony's update server. RPCS3 installs it the first time a PS3 game starts."))
             }
             if let name = consoles.importing {
                 Section { HStack { ProgressView(); Text(tr("Importing %@...", name)) } }
@@ -54,9 +74,9 @@ struct ConsoleBIOSSettingsView: View {
             guard case .success(let urls) = result, !urls.isEmpty else { return }
             Task { @MainActor in
                 do {
-                    let installed = try await consoles.installXboxFiles(from: urls)
+                    let installed = try await consoles.installSystemFiles(from: urls)
                     failed = false
-                    message = tr("Installed: %@", installed.map { tr($0.title) }.joined(separator: ", "))
+                    message = tr("Installed: %@", installed.map { $0.console.title + " " + tr($0.title) }.joined(separator: ", "))
                 } catch {
                     failed = true
                     message = error.localizedDescription
@@ -64,5 +84,22 @@ struct ConsoleBIOSSettingsView: View {
                 refresh += 1
             }
         }
+    }
+
+    private func consoleSection(_ console: GameConsole) -> some View {
+        Section {
+            ForEach(SystemFile.of(console), id: \.self) { status($0) }
+        } header: {
+            Text(console.title)
+        }
+    }
+
+    private func status(_ file: SystemFile) -> some View {
+        let present = file.isPresent
+        return LabeledContent(tr(file.title)) {
+            Text(present ? tr("Installed") : tr("Missing"))
+                .foregroundColor(present ? .green : .secondary)
+        }
+        .id("\(file.rawValue)-\(refresh)")
     }
 }

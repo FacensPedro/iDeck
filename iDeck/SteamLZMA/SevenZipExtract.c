@@ -122,7 +122,7 @@ static void base_name_utf8(const UInt16 *s, char *out, size_t cap) {
 
 /* While a folder decodes into the file mapping, its dirty pages are written to
  * storage every half second: written pages become clean and iOS can drop them, so
- * a multi-GB image does not count as resident memory (3.3.1: the app was killed). */
+ * a multi-GB image does not count as resident memory (3.3: the app was killed). */
 typedef struct { void *map; size_t size; volatile int done; } Flusher;
 
 static void *flush_loop(void *arg) {
@@ -344,4 +344,13 @@ int ideck_7z_extract_all(const char *archive, const char *output_dir, char *erro
     free(utf16); free(relative); free(path);
     if (res != SZ_OK) { say(error, error_size, describe(res)); return -1; }
     return 0;
+}
+
+int ideck_7z_largest_name_sized(const char *archive, const char *extensions,
+                                unsigned long long min_size, unsigned long long max_size,
+                                char *name, size_t name_size, char *error, size_t error_size) {
+    g_min_size = min_size; g_max_size = max_size;
+    int result = ideck_7z_largest_name(archive, extensions, name, name_size, error, error_size);
+    g_min_size = 0; g_max_size = 0;
+    return result;
 }

@@ -32,7 +32,7 @@ class FEXJITGuardTests(unittest.TestCase):
         self.assertNotIn('dlsym(', FEX)
 
     def test_page_zero_debugger_command_never_returns_stale_address(self):
-        # 3.3.1: the page-zero write (command 3) and BRK #0x69 are gone; any
+        # 3.3: the page-zero write (command 3) and BRK #0x69 are gone; any
         # command but detach and prepare answers x0 = 0.
         self.assertNotIn("x16Num === 3n", JIT_SCRIPT)
         self.assertNotIn("0x69", JIT_SCRIPT)

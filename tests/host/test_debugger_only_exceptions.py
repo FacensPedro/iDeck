@@ -14,7 +14,7 @@ SERIES = (ROOT / "patches" / "series.txt").read_text()
 
 
 class WoW64DebugPrintTests(unittest.TestCase):
-    """3.3.1: a 32-bit debug print returns without dispatch (Sonic Adventure 2's launcher)."""
+    """3.3: a 32-bit debug print returns without dispatch (Sonic Adventure 2's launcher)."""
 
     def test_listed_after_the_thread_name_patch(self):
         line = "early     .      madeira-wow64-debug-print-no-dispatch.patch"

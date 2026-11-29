@@ -2,11 +2,29 @@
 ### Windows Defender
 - The JIT script bundled in the IPA (universal.jitscript) no longer carries two commands nothing sent: one read memory and wrote it at address zero through the debugger, the other answered a legacy protocol. The runtime never asked for them on iOS, and code that writes arbitrary memory through a debugger is what script heuristics such as Windows Defender's Wacatac.B!ml look for. Enabling JIT works as before: attach, prepare the JIT region, detach.
 
+### PlayStation
+- PlayStation, PlayStation 2 and PlayStation 3 games are supported. They are added from the same + tile as .exe files and Xbox games, and iDeck tells the console from the game itself (SYSTEM.CNF on a PS1 or PS2 disc, PS3_GAME on a PS3 one). Their emulators download from their projects on first use and run under Wine: DuckStation (PS1), PCSX2 (PS2) and RPCS3 (PS3).
+- Files: .chd, .iso, .bin, .img, .pbp, .cue, .m3u and .cso, a .zip or .7z with them (a .cue keeps its tracks beside it), and a PS3 game folder (picked as a folder, or inside a .zip or .7z).
+- Settings › Consoles › BIOS: the same Install BIOS button recognises a PS1 BIOS (512 KB) and a PS2 BIOS (4 MB). The PS3 system software downloads from Sony's update server with Download from Sony; RPCS3 installs it the first time a PS3 game starts.
+- PlayStation games show their box art (libretro's, by name) and open the same game page as other games, with the serial and the emulator.
+
+### Controller
+- The virtual controller matches the game: a DualShock with analog sticks for PS1 games (the emulator's pad starts in analog mode), a DualShock 2 for PS2 games and a DualShock 3 for PS3 games, with △ ○ ✕ □, L1/L2/R1/R2, SELECT, START and ANALOG or the PS button. Windows games (Steam, GOG, Epic Games, EA app, .exe) and Xbox games keep the Xbox controller.
+- Settings and the in-game settings call it Virtual controller.
+
+### Automatic saves
+- Console games keep their saves by themselves: every emulator runs portable, and its memory cards, save states and game saves stay when it is downloaded again. PS1 and PS2 games save their state when they close and continue from there at the next start.
+
+### Windows runtime
+- Missing DLLs: a DLL whose component is not downloaded yet is now downloaded before the game starts (up to three minutes), instead of the game failing once and getting it at the next start. A dropped download is tried again, three times in all.
+- On a jailbroken iPhone or iPad, iDeck needs neither StikDebug nor GetMoreRam: when the system already lets iDeck run generated code, Wine's JIT pool is made by iDeck itself, and Memory+ is read from the app's own signature (also on a TrollStore install). Settings shows Jailbreak detected.
+
 ### Consoles
 - Settings › Consoles › BIOS installs the Xbox system files with one button, Install BIOS: pick the files together, or a .zip or .7z with them, and iDeck recognises each one (the boot ROM by its 512 bytes, the BIOS by its size, the hard disk by its .qcow2 image) and puts it in its place. The rows only say Installed or Missing, and the boot ROM is called Boot ROM. Before, each file had its own + button, and the picked file was dropped, so the row stayed on Missing.
 - Downloading an emulator again no longer deletes the Xbox system files added in BIOS.
 - Importing an Xbox or Xbox 360 game from a .7z or .zip no longer closes iDeck: the game was unpacked on the app's main thread, the screen froze and iOS ended the app. It now unpacks in the background, Installed games says "Importing <file>..." meanwhile, the unpacked image's pages are written to storage as it is decoded so it does not fill memory, and the unpacked file is moved into place instead of copied.
 - An Xbox or Xbox 360 game in a non-solid .7z unpacks when it is not the archive's first file: the block's position was counted twice, and the unpacking failed.
+- Console games, BIOS files and emulator downloads in a .zip unpack fully: the .zip reader was the IPA installer's, which kept only an app's files and refused archives over 4 GB.
 - Xbox and Xbox 360 games show their box art again. Each game now has several sources, tried in order: for Xbox, MobCat's original Xbox list (covers found by the title ID on the disc), then libretro's box art by name; for Xbox 360, Microsoft's box art by title ID, then libretro's by name. Games already added look their covers up again; one with none found tries again a day later.
 - Xbox and Xbox 360 games open a page like a store game's: cover, title, size, Launch, Game settings (the same settings as other games) and Remove, plus the console, the title ID and the file. Before, a tap started the game at once.
 
@@ -24,4 +42,4 @@
 - On iPad, iDeck asks for full screen so it can stay in landscape: in a resizable window iPadOS did not allow it.
 
 ### Version
-- Updated the application version to 3.3.1 (build 134).
+- Updated the application version to 3.3 (build 134).

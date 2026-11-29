@@ -284,7 +284,7 @@ while (!detached) {
             send_command(`P0=${numberToLittleEndianHexString(addr)};thread:${tid};`);
 
         } else {
-            // 3.3.1: no other command. Command 3 (write the TEB at address 0
+            // 3.3: no other command. Command 3 (write the TEB at address 0
             // through the debugger) and the legacy BRK protocol were never
             // sent: the runtime skips page 0 on iOS
             // (madeira-ios-va-floor-page0-skip.patch). Anything else answers x0 = 0.

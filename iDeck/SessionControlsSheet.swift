@@ -31,7 +31,7 @@ struct SessionControlsSheet: View {
                 Section {
                     Toggle(tr("Show FPS"), isOn: $showFPS)
                     Toggle(tr("Touch screen"), isOn: $touch)
-                    Toggle(tr("Virtual Xbox controller"), isOn: $virtualPad)
+                    Toggle(tr("Virtual controller"), isOn: $virtualPad)
                     Toggle(tr("Auto Save"), isOn: $autoSave)
                 }
                 Section {

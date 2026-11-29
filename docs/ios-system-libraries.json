@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 142,
+      "files": 145,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -329,22 +329,24 @@
       "used_via": "none"
     },
     {
-      "api_symbols": 4,
+      "api_symbols": 5,
       "audit": "direct",
       "audit_note": "",
       "examples": [
+        "iDeck/MadeiraJIT/JailbreakEnvironment.swift",
         "iDeck/NativeRuntime/IOSCrashDiagnostics.swift"
       ],
-      "files": 1,
+      "files": 2,
       "framework": "MachO",
       "group": "Core System",
       "linked_by_madeira": false,
       "minimum_ios": "2.0",
       "status": "public (libSystem)",
       "top_api": [
+        "_dyld_image_count",
         "mach_header",
         "_dyld_get_image_header",
-        "_dyld_image_count",
+        "_dyld_get_image_name",
         "mach_header_64"
       ],
       "used": true,

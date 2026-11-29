@@ -341,7 +341,7 @@ extension SteamAchievementStore {
 }
 
 /// The achievements page of a Steam game: every achievement, with a trophy on the
-/// right of the ones this account unlocked (3.3.1). Only the highlighted ones, with
+/// right of the ones this account unlocked (3.3). Only the highlighted ones, with
 /// no unlocks, when Steam does not give the full list.
 struct SteamAchievementsCard: View {
     let appID: UInt32

@@ -46,6 +46,10 @@ struct iDeckApp: App {
         // iOS crash reports (MetricKit) for wineserver and loader crashes in-process.
         IOSCrashDiagnostics.shared.start()
         GameOrientationLock.install()
+        VirtualPadStyle.install()
+        if JailbreakEnvironment.isJailbroken || JailbreakEnvironment.isTrollStore {
+            AppLog.record("[jailbreak] \(JailbreakEnvironment.summary): StikDebug and GetMoreRam are not needed when the system grants them")
+        }
         NSLog("[iDeck startup] SwiftUI App initialized without native runtime setup")
     }
 
@@ -61,7 +65,7 @@ struct iDeckApp: App {
     }
 }
 
-/// 3.3.1: iDeck runs in landscape only, in the library as in a game: the library,
+/// 3.3: iDeck runs in landscape only, in the library as in a game: the library,
 /// the stores and the games are laid out for one shape.
 final class IDeckAppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,

@@ -28,7 +28,7 @@ class StabilityJITLifecycleTests(unittest.TestCase):
             self.assertIn(f'"patches/{name}"', kit)
 
     def test_opengl32_wow64_thunks_use_madeiras_patch(self):
-        # 3.3.1: Madeira's patch, not the ULongToPtr-only script (Bully, wglCreateContext).
+        # 3.3: Madeira's patch, not the ULongToPtr-only script (Bully, wglCreateContext).
         fetch = repo_text("scripts/fetch_madeira_sources.sh")
         kit = repo_text("scripts/madeira_native_kit.py")
         patch = (ROOT / "patches/wine-opengl-winios.patch").read_text()
