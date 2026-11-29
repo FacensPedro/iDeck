@@ -7,14 +7,14 @@ VIEW = repo_text("iDeck/MainView.swift")
 
 class GamePageCoverTests(unittest.TestCase):
     def test_cover_is_a_backdrop_that_does_nothing(self):
-        page = VIEW.split("private func gamePage(_ item: ShelfItem) -> some View {", 1)[1].split("var shelfBackdrop", 1)[0]
+        page = VIEW.split("func gamePage(_ item: ShelfItem) -> some View {", 1)[1].split("var shelfBackdrop", 1)[0]
         self.assertNotIn("onTapGesture", page)
         self.assertNotIn("onLongPressGesture", page)
         self.assertNotIn("gameHero(item)", page)
         backdrop = VIEW.split("var shelfBackdrop: some View {", 1)[1].split("\n    }\n", 1)[0]
         self.assertIn(".allowsHitTesting(false)", backdrop)
         self.assertIn(".blur(radius: 24)", backdrop)
-        self.assertIn("shelfBackdrop\n            VStack(spacing: 0) {", VIEW)
+        self.assertIn("shelfBackdrop\n            // 3.3: a sidebar", VIEW)
         self.assertNotIn("launchFromCover", VIEW)
 
     def test_game_tile_opens_details_with_launch(self):

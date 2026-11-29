@@ -121,6 +121,9 @@ struct WindowsWorkspaceView: View {
     /// library view is rebuilt when iDeck comes back from StikDebug, and an EA game's
     /// launch returned to the Steam tab.
     @State var shelf: ShelfItem = .store(ShelfItem.savedStore)
+    @AppStorage("library.section") var librarySection: LibrarySection = .stores
+    @AppStorage("library.sidebarCollapsed") var sidebarCollapsed = false
+    @AppStorage("library.sidebarOpenOnPhone") var sidebarOpenOnPhone = false
     /// The last store tab chosen, kept across view rebuilds and app restarts.
     @AppStorage("library.lastStore") var lastStore = "steam"
     @State var prefixPath: URL?
@@ -285,16 +288,12 @@ struct WindowsWorkspaceView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             shelfBackdrop
-            VStack(spacing: 0) {
-                topBar
+            // 3.3: a sidebar (iDeck, Installed, Install .exe, Stores, Settings) beside the page.
+            HStack(spacing: 0) {
+                sidebar
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
-                        HStack(alignment: .center, spacing: 14) {
-                            Spacer(minLength: 8)
-                            steamConnectButton
-                        }
-                        consoleShelf
-                        shelfContent
+                        sectionPage
                     }
                     .frame(maxWidth: 1000)
                     .padding(.horizontal, isCompact ? 14 : 28)

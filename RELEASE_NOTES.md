@@ -1,4 +1,7 @@
 ## What's Changed
+### Library
+- A sidebar beside the library, with iDeck at its top: Installed games (installed and installing, from every store), Install .exe (choose an installer or a Windows program, and the programs already added), Stores (Steam, GOG, Epic Games and EA app with their libraries) and Settings at the bottom. The sidebar button minimizes it to a rail of icons; on an iPhone it starts minimized.
+
 ### Games
 - Fallout: New Vegas, Fallout 3, Oblivion, Skyrim and Fallout 4 started without their launcher get the INI files the launcher writes on the first start (Documents\My Games\<game>), only when they are missing. Without them, Fallout: New Vegas closed at once from Steam with no window and no error.
 - Sonic Adventure 2 from Steam skips its Launcher.exe and starts the game itself, as from the other stores: Steam's launch went through that Launcher.exe, which crashed under Wine.

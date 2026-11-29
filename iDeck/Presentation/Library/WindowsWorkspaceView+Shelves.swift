@@ -41,17 +41,7 @@ extension WindowsWorkspaceView {
                     ForEach([GameStore.steam, .gog, .epic, .ea], id: \.self) { store in
                         shelfTile(.store(store))
                     }
-                    // 3.1: the stores and the games are two groups, with a quiet divider.
-                    if !shelfGames.isEmpty {
-                        Capsule()
-                            .fill(lineColor)
-                            .frame(width: 1.5, height: shelfTileHeight * 0.62)
-                            .frame(height: shelfTileHeight)
-                            .padding(.horizontal, isCompact ? 2 : 4)
-                    }
-                    ForEach(shelfGames, id: \.self) { item in
-                        shelfTile(item)
-                    }
+                    // 3.3: only the stores here; installed games have their own sidebar tab.
                 }
                 .padding(.vertical, 10)
                 // Room for the selected tile's 1.08 scale and border, which the
@@ -67,10 +57,10 @@ extension WindowsWorkspaceView {
 
     /// iPhone in portrait: 56 pt tiles, 8 pt apart, so five fit across a 6.1" (390 pt)
     /// or smaller (375 pt) screen: 10 + 5 × 56 + 4 × 8 + 10 = 332 pt.
-    private var shelfTileWidth: CGFloat { isCompact ? 56 : 78 }
-    private var shelfTileHeight: CGFloat { isCompact ? 76 : 104 }
+    var shelfTileWidth: CGFloat { isCompact ? 56 : 78 }
+    var shelfTileHeight: CGFloat { isCompact ? 76 : 104 }
 
-    private func shelfTile(_ item: ShelfItem) -> some View {
+    func shelfTile(_ item: ShelfItem) -> some View {
         let selected = currentShelf == item
         return Button {
             let wasSelected = selected
@@ -145,7 +135,7 @@ extension WindowsWorkspaceView {
         }
     }
 
-    private func shelfTitle(_ item: ShelfItem) -> String {
+    func shelfTitle(_ item: ShelfItem) -> String {
         switch item {
         case .store(.steam): return "Steam"
         case .store(.gog): return "GOG"
@@ -166,10 +156,13 @@ extension WindowsWorkspaceView {
 
     @ViewBuilder
     var shelfContent: some View {
-        switch currentShelf {
-        case .store(let store): storePage(store)
-        default: gamePage(currentShelf)
-        }
+        storePage(selectedStore)
+    }
+
+    /// The store whose library the Stores tab shows (the last one when a game is selected).
+    var selectedStore: GameStore {
+        if case .store(let store) = currentShelf { return store }
+        return ShelfItem.savedStore
     }
 
     private var searchField: some View {
@@ -308,7 +301,7 @@ extension WindowsWorkspaceView {
 
     /// The selected game's name. Its cover is the shelf backdrop
     /// (`shelfBackdrop`); its tile opens the details, where Launch starts it.
-    private func gamePage(_ item: ShelfItem) -> some View {
+    func gamePage(_ item: ShelfItem) -> some View {
         Text(shelfTitle(item))
             .font(.system(size: isCompact ? 22 : 28, weight: .semibold))
             .foregroundColor(textColor)
@@ -321,7 +314,9 @@ extension WindowsWorkspaceView {
     /// store and game tiles, blurred and darkened. It does nothing when touched.
     @ViewBuilder
     var shelfBackdrop: some View {
-        if case .store = currentShelf {
+        if librarySection != .installed {
+            EmptyView()
+        } else if case .store = currentShelf {
             EmptyView()
         } else {
             gameHero(currentShelf)
@@ -347,7 +342,7 @@ extension WindowsWorkspaceView {
         }
     }
 
-    private func openSettings(_ item: ShelfItem) {
+    func openSettings(_ item: ShelfItem) {
         switch item {
         case .steam(let id):
             if let game = steamLibrary.games.first(where: { $0.appID == id }) { selectedSteamGame = SelectedSteamGame(game: game) }
