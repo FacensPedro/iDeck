@@ -1,7 +1,13 @@
 ## What's Changed
 ### Library
-- A sidebar beside the library, with iDeck at its top and a symbol for each tab: Installed games (installed and installing, from every store), Install .exe (choose an installer or a Windows program, and the programs already added), Stores (Steam, GOG, Epic Games and EA app with their libraries) and Settings at the bottom. Its button minimizes it, leaving only that button on screen.
+- A sidebar beside the library, with iDeck at its top and a symbol for each tab: Installed games (installed and installing, from every store, and Windows programs) and Stores (Steam, GOG, Epic Games and EA app with their libraries), with Settings at the bottom. Its button minimizes it, leaving only that button on screen.
+- In Installed games, a tile like the games' with a plus, labelled ".exe and ROMs", adds a Windows program (.exe, .msi), an Xbox game or an Xbox 360 game.
 - The store icons are centred above their library.
+
+### Xbox and Xbox 360
+- Xbox and Xbox 360 games can be added from Files (disc images; .xex and .zar too for Xbox 360) and appear in Installed games. A tap starts the game in its emulator, run under Wine like a Windows program: xemu for Xbox, Xenia Canary for Xbox 360, each downloaded from its project's latest release on first use.
+- xemu needs the Xbox's own MCPX boot ROM, BIOS and a hard disk image, which iDeck cannot provide: + › Xbox system files adds them.
+- Xenia Canary starts with AVX translation on, which its code needs.
 
 ### Games
 - Fallout: New Vegas, Fallout 3, Oblivion, Skyrim and Fallout 4 started without their launcher get the INI files the launcher writes on the first start (Documents\My Games\<game>), only when they are missing. Without them, Fallout: New Vegas closed at once from Steam with no window and no error.

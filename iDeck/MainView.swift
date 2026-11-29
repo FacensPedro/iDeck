@@ -123,6 +123,11 @@ struct WindowsWorkspaceView: View {
     @State var shelf: ShelfItem = .store(ShelfItem.savedStore)
     @AppStorage("library.section") var librarySection: LibrarySection = .stores
     @AppStorage("library.sidebarCollapsed") var sidebarCollapsed = false
+    @ObservedObject var consoleGames = ConsoleGames.shared
+    @State var isAddMenuPresented = false
+    @State var isXboxFilesMenuPresented = false
+    @State var romImportConsole: GameConsole?
+    @State var xboxFileImport: ConsoleGames.XboxFile?
     /// The last store tab chosen, kept across view rebuilds and app restarts.
     @AppStorage("library.lastStore") var lastStore = "steam"
     @State var prefixPath: URL?
@@ -355,11 +360,29 @@ struct WindowsWorkspaceView: View {
             SteamProgramDetailsView(game: selection.game, prefixPath: prefixPath, library: windowsLibrary, steamLibrary: steamLibrary,
                                     coordinator: coordinator) { game in launchSteamGame(game) }
         }
+        // One importer for Windows programs, console games and Xbox system files
+        // (several .fileImporter modifiers in one view do not all present).
         .fileImporter(
-            isPresented: $isExecutablePickerPresented,
-            allowedContentTypes: [UTType(filenameExtension: "exe") ?? .data, UTType(filenameExtension: "msi") ?? .data, .data],
+            isPresented: Binding(get: { isExecutablePickerPresented || romImportConsole != nil || xboxFileImport != nil },
+                                 set: { if !$0 { isExecutablePickerPresented = false; romImportConsole = nil; xboxFileImport = nil } }),
+            allowedContentTypes: romImportConsole != nil || xboxFileImport != nil ? [.data]
+                : [UTType(filenameExtension: "exe") ?? .data, UTType(filenameExtension: "msi") ?? .data, .data],
             allowsMultipleSelection: false
         ) { result in
+            let console = romImportConsole, systemFile = xboxFileImport
+            romImportConsole = nil
+            xboxFileImport = nil
+            if console != nil || systemFile != nil {
+                guard case .success(let urls) = result, let url = urls.first else { return }
+                do {
+                    if let console { try consoleGames.importGame(from: url, console: console) }
+                    else if let systemFile { try consoleGames.importXboxFile(from: url, as: systemFile) }
+                } catch {
+                    installMessage = error.localizedDescription
+                    isShowingInstallResult = true
+                }
+                return
+            }
             guard case .success(let urls) = result, let url = urls.first, let prefixPath else { return }
             do {
                 let executable = try windowsLibrary.importExecutable(from: url, prefixPath: prefixPath)

@@ -6,12 +6,11 @@ import SwiftUI
 
 /// The sidebar's tabs. Settings is not a tab: it opens its own sheet.
 enum LibrarySection: String, CaseIterable {
-    case installed, installExe, stores
+    case installed, stores
 
     var title: String {
         switch self {
         case .installed: return "Installed games"
-        case .installExe: return "Install .exe"
         case .stores: return "Stores"
         }
     }
@@ -19,7 +18,6 @@ enum LibrarySection: String, CaseIterable {
     var symbol: String {
         switch self {
         case .installed: return "square.stack.3d.down.right.fill"
-        case .installExe: return "plus.app.fill"
         case .stores: return "bag.fill"
         }
     }
@@ -130,8 +128,6 @@ extension WindowsWorkspaceView {
             shelfContent
         case .installed:
             installedPage
-        case .installExe:
-            installExePage
         }
     }
 
@@ -143,75 +139,138 @@ extension WindowsWorkspaceView {
     private var installedPage: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(tr("Installed games")).font(.title2.weight(.bold)).foregroundColor(textColor)
-            if installedGames.isEmpty {
-                sectionEmpty(symbol: "square.stack.3d.down.right",
-                             text: tr("No games installed yet. Open Stores to install one."))
-            } else {
-                tileGrid(installedGames)
-            }
-        }
-    }
-
-    private var installExePage: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text(tr("Install .exe")).font(.title2.weight(.bold)).foregroundColor(textColor)
-            Button { isExecutablePickerPresented = true } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "doc.badge.plus")
-                        .font(.system(size: 26, weight: .semibold))
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(tr("Choose a .exe or .msi"))
-                            .font(.headline)
-                        Text(tr("Installers and Windows programs from Files. Visual C++ and .NET are set up when they need them."))
-                            .font(.subheadline)
-                            .foregroundColor(faintText)
-                            .multilineTextAlignment(.leading)
+            LazyVGrid(columns: tileColumns, alignment: .leading, spacing: 18) {
+                // 3.3: adding a game sits beside the games, as a tile of their size.
+                addTile
+                ForEach(installedGames + windowsLibrary.executableURLs.map { ShelfItem.exe($0.path) }, id: \.self) { item in
+                    VStack(spacing: 8) {
+                        shelfTile(item)
+                        tileCaption(shelfTitle(item))
                     }
-                    Spacer(minLength: 0)
                 }
-                .foregroundColor(textColor)
-                .padding(18)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(panelColor)
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(lineColor, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                ForEach(consoleGames.games) { game in
+                    consoleTile(game)
+                }
             }
-            .buttonStyle(.plain)
-            let programs = windowsLibrary.executableURLs.map { ShelfItem.exe($0.path) }
-            if !programs.isEmpty {
-                Text(tr("Windows programs").uppercased())
-                    .font(.system(size: 11, weight: .semibold))
-                    .tracking(0.8)
-                    .foregroundColor(faintText)
-                tileGrid(programs)
+        }
+        .onAppear { consoleGames.refresh() }
+        .confirmationDialog(tr("Add a game"), isPresented: $isAddMenuPresented) {
+            Button(tr("Windows program (.exe, .msi)")) { isExecutablePickerPresented = true }
+            Button(tr("Xbox game")) { romImportConsole = .xbox }
+            Button(tr("Xbox 360 game")) { romImportConsole = .xbox360 }
+            Button(tr("Xbox system files")) { isXboxFilesMenuPresented = true }
+        }
+        .confirmationDialog(tr("Xbox system files"), isPresented: $isXboxFilesMenuPresented) {
+            ForEach(ConsoleGames.XboxFile.allCases, id: \.self) { file in
+                Button(tr(file.title)) { xboxFileImport = file }
             }
+        } message: {
+            Text(tr("xemu needs your Xbox's MCPX boot ROM, its BIOS and a hard disk image. iDeck cannot provide them."))
         }
     }
 
-    private func tileGrid(_ items: [ShelfItem]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: shelfTileWidth + 22, maximum: shelfTileWidth + 60),
-                                     spacing: isCompact ? 12 : 18)],
-                  alignment: .leading, spacing: 18) {
-            ForEach(items, id: \.self) { item in
-                VStack(spacing: 8) {
-                    shelfTile(item)
-                    Text(shelfTitle(item))
-                        .font(.caption.weight(.medium))
+    private var tileColumns: [GridItem] {
+        [GridItem(.adaptive(minimum: shelfTileWidth + 22, maximum: shelfTileWidth + 60), spacing: isCompact ? 12 : 18)]
+    }
+
+    private func tileCaption(_ text: String) -> some View {
+        Text(text)
+            .font(.caption.weight(.medium))
+            .foregroundColor(textColor)
+            .lineLimit(2, reservesSpace: true)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: shelfTileWidth + 22)
+    }
+
+    /// A tile like the games', with a plus: Windows programs and console games.
+    private var addTile: some View {
+        VStack(spacing: 8) {
+            Button { isAddMenuPresented = true } label: {
+                ZStack {
+                    LinearGradient(colors: [panelColor.opacity(0.85), panelColor], startPoint: .top, endPoint: .bottom)
+                    Image(systemName: "plus")
+                        .font(.system(size: shelfTileWidth * 0.36, weight: .semibold))
                         .foregroundColor(textColor)
-                        .lineLimit(2, reservesSpace: true)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: shelfTileWidth + 22)
                 }
+                .frame(width: shelfTileWidth, height: shelfTileHeight)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(lineColor.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+            }
+            .buttonStyle(ShelfPressStyle())
+            .accessibilityLabel(tr("Add a game"))
+            Text(tr(".exe and ROMs"))
+                .font(.caption2.weight(.medium))
+                .foregroundColor(faintText)
+                .lineLimit(2, reservesSpace: true)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: shelfTileWidth + 22)
+        }
+    }
+
+    private func consoleTile(_ game: ConsoleGame) -> some View {
+        VStack(spacing: 8) {
+            Button { launchConsoleGame(game) } label: {
+                ZStack(alignment: .bottom) {
+                    LinearGradient(colors: game.console == .xbox
+                                   ? [Color(red: 0.10, green: 0.32, blue: 0.12), Color(red: 0.04, green: 0.12, blue: 0.05)]
+                                   : [Color(red: 0.36, green: 0.62, blue: 0.10), Color(red: 0.08, green: 0.20, blue: 0.04)],
+                                   startPoint: .top, endPoint: .bottom)
+                    Image(systemName: "gamecontroller.fill")
+                        .font(.system(size: shelfTileWidth * 0.34))
+                        .foregroundColor(.white.opacity(0.9))
+                        .frame(maxHeight: .infinity)
+                    Text(game.console.title)
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(.bottom, 6)
+                }
+                .frame(width: shelfTileWidth, height: shelfTileHeight)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(lineColor.opacity(0.7), lineWidth: 1))
+            }
+            .buttonStyle(ShelfPressStyle())
+            .contextMenu {
+                Button(role: .destructive) { consoleGames.remove(game) } label: {
+                    Label(tr("Remove"), systemImage: "trash")
+                }
+            }
+            .accessibilityLabel("\(game.title), \(game.console.title)")
+            tileCaption(game.title)
+        }
+    }
+
+    /// Downloads the console's emulator on first use, then starts it with the game.
+    func launchConsoleGame(_ game: ConsoleGame) {
+        let emulator = ConsoleEmulator.of(game.console)
+        if game.console == .xbox, !consoleGames.missingXboxFiles.isEmpty {
+            installMessage = tr("Add your Xbox's system files first (+ › Xbox system files): %@.",
+                                consoleGames.missingXboxFiles.map { tr($0.title) }.joined(separator: ", "))
+            isShowingInstallResult = true
+            return
+        }
+        coordinator.prewarmJITForLaunch()
+        Task { @MainActor in
+            do {
+                coordinator.setWindowsStatus(tr("Downloading %@...", emulator.name))
+                let exe = try await emulator.install()
+                var profile = windowsLibrary.profile(for: "console:" + game.id, title: game.title)
+                if game.console == .xbox {
+                    consoleGames.writeXemuConfig(beside: exe)
+                    profile.arguments = "-dvd_path \"\(game.windowsPath)\""
+                } else {
+                    profile.arguments = "\"\(game.windowsPath)\""
+                    // Xenia's code needs AVX, which the x86 translation then provides.
+                    profile.avxEnabled = true
+                }
+                coordinator.launchWindowsProgram(at: exe, profile: profile, detectInstaller: false)
+            } catch {
+                coordinator.setWindowsStatus("Windows Ready")
+                installMessage = error.localizedDescription
+                isShowingInstallResult = true
             }
         }
     }
 
-    private func sectionEmpty(symbol: String, text: String) -> some View {
-        VStack(spacing: 10) {
-            Image(systemName: symbol).font(.system(size: 30)).foregroundColor(faintText)
-            Text(text).font(.subheadline).foregroundColor(faintText).multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
-    }
+
 }

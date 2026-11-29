@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 140,
+      "files": 141,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,

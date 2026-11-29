@@ -49,6 +49,7 @@
 		999999999999999999999914 /* UpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 999999999999999999999906 /* UpdateChecker.swift */; };
 		F30000000000000000000021 /* WineLogClipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000021 /* WineLogClipboard.swift */; };
 		F3A000000000000000000013 /* BenchmarkSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A000000000000000000013 /* BenchmarkSession.swift */; };
+		F3B0000000000000C53AD50E /* ConsoleEmulators.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000C53AD50E /* ConsoleEmulators.swift */; };
 		F3B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */; };
 		F3B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift */; };
 		F3B0000000000000F9DE12D5 /* BethesdaINI.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000F9DE12D5 /* BethesdaINI.swift */; };
@@ -260,6 +261,7 @@
 		999999999999999999999906 /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
 		F40000000000000000000021 /* WineLogClipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WineLogClipboard.swift; sourceTree = "<group>"; };
 		F4A000000000000000000013 /* BenchmarkSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkSession.swift; sourceTree = "<group>"; };
+		F4B0000000000000C53AD50E /* ConsoleEmulators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ConsoleEmulators.swift; sourceTree = "<group>"; };
 		F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Presentation/Library/WindowsWorkspaceView+Sidebar.swift"; sourceTree = "<group>"; };
 		F4B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/VisualCRuntimeRegistry.swift; sourceTree = "<group>"; };
 		F4B0000000000000F9DE12D5 /* BethesdaINI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/BethesdaINI.swift; sourceTree = "<group>"; };
@@ -506,6 +508,7 @@
 				999999999999999999999914 /* UpdateChecker.swift in Sources */,
 				F30000000000000000000021 /* WineLogClipboard.swift in Sources */,
 				F3A000000000000000000013 /* BenchmarkSession.swift in Sources */,
+				F3B0000000000000C53AD50E /* ConsoleEmulators.swift in Sources */,
 				F3B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift in Sources */,
 				F3B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift in Sources */,
 				F3B0000000000000F9DE12D5 /* BethesdaINI.swift in Sources */,
@@ -741,6 +744,7 @@
 				999999999999999999999906 /* UpdateChecker.swift */,
 				F40000000000000000000021 /* WineLogClipboard.swift */,
 				F4A000000000000000000013 /* BenchmarkSession.swift */,
+				F4B0000000000000C53AD50E /* ConsoleEmulators.swift */,
 				F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */,
 				F4B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift */,
 				F4B0000000000000F9DE12D5 /* BethesdaINI.swift */,
