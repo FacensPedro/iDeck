@@ -6,7 +6,6 @@
 - Settings › Consoles › BIOS keeps the file you pick: the picker closed before handing over its result, and the file was dropped, so the row stayed on Missing.
 - Downloading an emulator again no longer deletes the Xbox system files added in BIOS.
 - Importing an Xbox or Xbox 360 game from a .7z or .zip no longer closes iDeck: the game was unpacked on the app's main thread, the screen froze and iOS ended the app. It now unpacks in the background, Installed games says "Importing <file>..." meanwhile, the unpacked image's pages are written to storage as it is decoded so it does not fill memory, and the unpacked file is moved into place instead of copied.
-
 - Xbox and Xbox 360 games show their box art again. Each game now has several sources, tried in order: for Xbox, MobCat's original Xbox list (covers found by the title ID on the disc), then libretro's box art by name; for Xbox 360, Microsoft's box art by title ID, then libretro's by name. Games already added look their covers up again; one with none found tries again a day later.
 - Xbox and Xbox 360 games open a page like a store game's: cover, title, size, Launch, Game settings (the same settings as other games) and Remove, plus the console, the title ID and the file. Before, a tap started the game at once.
 
