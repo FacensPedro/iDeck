@@ -10,5 +10,15 @@
 - Xbox and Xbox 360 games show their box art again. Each game now has several sources, tried in order: for Xbox, MobCat's original Xbox list (covers found by the title ID on the disc), then libretro's box art by name; for Xbox 360, Microsoft's box art by title ID, then libretro's by name. Games already added look their covers up again; one with none found tries again a day later.
 - Xbox and Xbox 360 games open a page like a store game's: cover, title, size, Launch, Game settings (the same settings as other games) and Remove, plus the console, the title ID and the file. Before, a tap started the game at once.
 
+### Library
+- iDeck runs in landscape only, in the library as in a game.
+- Installed games shows larger game tiles and larger game names.
+
+### Achievements
+- A Steam game's achievements page lists every achievement of the game, with its description, and a trophy on the right of the ones you unlocked; the ones you have not unlocked have none and show their grey icon. The unlocks are read with your Steam sign-in, and the page says how many of them you have.
+
+### Games
+- Bully: Scholarship Edition no longer stays on its loading screen. Besides Direct3D 9, the game opens DirectDraw to read the graphics card's memory, and Wine then created an OpenGL context for it; that failed in the 32-bit OpenGL bridge, at start and again on the loading screen, and the game waited forever. Its recommended settings now give DirectDraw what it asks without OpenGL; the game still draws with Direct3D 9 through Metal.
+
 ### Version
 - Updated the application version to 3.3.1 (build 134).

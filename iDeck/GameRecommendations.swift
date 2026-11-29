@@ -658,7 +658,24 @@ enum GameRecommendations {
         """,
         olderNvidia: true)
 
-    static let all = [rdr2Steam, rdr2Other, gta5EnhancedSteam, gta5EnhancedOther, ghostOfTsushima, godOfWar, horizonZeroDawn,
+    /// Bully: Scholarship Edition (12200, 32-bit), 2026-11-28: the game draws with
+    /// Direct3D 9 (DXMT), but it also opens DirectDraw to read the card's memory, and
+    /// Wine's DirectDraw then made a desktop OpenGL context through wined3d. That call
+    /// faulted twice in the 32-bit OpenGL bridge (wglCreateContext, at start and again
+    /// on the loading screen), and the game stayed on the loading screen with four
+    /// threads waiting on one lock. wined3d's no3d renderer gives DirectDraw what it
+    /// asks without any OpenGL; Direct3D 9 still goes through DXMT.
+    static let bully = GameRecommendation(
+        id: "bully", title: "Bully: Scholarship Edition", version: 1,
+        config: """
+        # Madeira's recommended settings for Bully: Scholarship Edition.
+        # Reset to Recommended, at the bottom of the game's settings, brings them back.
+        env.WINE_D3D_CONFIG = renderer=no3d
+        env.MADEIRA_EC_HOOK_TRACE = 0
+        \(sharedRuntime)
+        """)
+
+    static let all = [bully, rdr2Steam, rdr2Other, gta5EnhancedSteam, gta5EnhancedOther, ghostOfTsushima, godOfWar, horizonZeroDawn,
                       darkSoulsRemastered, darkSoulsIII, dragonAgeInquisition, falloutNewVegas, fallout3, blackOps2, blackFlag, crashBandicootNSane, bioshock, standard]
 
     // MARK: Recognising a game
@@ -671,6 +688,7 @@ enum GameRecommendations {
     static let blackOps2AppIDs: Set<Int> = [202970, 212910, 202990]
     static let crashBandicootNSaneAppID = 731490
     static let blackFlagAppID = 242050
+    static let bullyAppID = 12200
     /// BioShock, BioShock Remastered, BioShock 2, BioShock 2 Remastered.
     static let bioshockAppIDs: Set<Int> = [7670, 409710, 8850, 409720]
 
@@ -701,6 +719,7 @@ enum GameRecommendations {
                 || installFolder == "fallout 3 goty" { return fallout3 }
             if blackOps2AppIDs.contains(steamAppID ?? 0) || installFolder == "call of duty black ops ii" { return blackOps2 }
             if steamAppID == crashBandicootNSaneAppID || installFolder == "crash bandicoot - n sane trilogy" { return crashBandicootNSane }
+            if steamAppID == bullyAppID || installFolder == "bully scholarship edition" { return bully }
             if steamAppID == blackFlagAppID || installFolder == "assassin's creed iv black flag" { return blackFlag }
             if bioshockAppIDs.contains(steamAppID ?? 0) || ["bioshock", "bioshock remastered", "bioshock 2",
                 "bioshock 2 remastered"].contains(installFolder ?? "") { return bioshock }
@@ -740,6 +759,8 @@ enum GameRecommendations {
             return crashBandicootNSane
         case "ac4bfsp.exe":
             return blackFlag
+        case "bully.exe":
+            return bully
         case "bioshock.exe", "bioshockhd.exe", "bioshock2.exe", "bioshock2hd.exe":
             return bioshock
         default:

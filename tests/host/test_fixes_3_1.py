@@ -370,7 +370,7 @@ class Release32(unittest.TestCase):
 
     def test_landscape_hollow_knight_120hz(self):
         app = read("iDeck/iDeckApp.swift")
-        self.assertIn("GameOrientationLock.landscapeOnly ? .landscape : .all", app)
+        self.assertIn("supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {\n        .landscape", app)
         self.assertIn('static let automaticOnly: Set<String> = ["steam:367520", "gog:1308320804"]',
                       read("iDeck/SessionCompatibility.swift"))
         self.assertIn("isOn: promotion ? $coordinator.isMaxRefreshRateEnabled : .constant(false))",

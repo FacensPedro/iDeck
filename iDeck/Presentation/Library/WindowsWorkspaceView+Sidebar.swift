@@ -143,7 +143,7 @@ extension WindowsWorkspaceView {
                 addTile
                 ForEach(installedGames + windowsLibrary.executableURLs.map { ShelfItem.exe($0.path) }, id: \.self) { item in
                     VStack(spacing: 8) {
-                        shelfTile(item)
+                        shelfTile(item, large: true)
                         tileCaption(shelfTitle(item))
                     }
                 }
@@ -190,16 +190,16 @@ extension WindowsWorkspaceView {
     }
 
     private var tileColumns: [GridItem] {
-        [GridItem(.adaptive(minimum: shelfTileWidth + 22, maximum: shelfTileWidth + 60), spacing: isCompact ? 12 : 18)]
+        [GridItem(.adaptive(minimum: installedTileWidth + 22, maximum: installedTileWidth + 60), spacing: isCompact ? 12 : 18)]
     }
 
     private func tileCaption(_ text: String) -> some View {
         Text(text)
-            .font(.caption.weight(.medium))
+            .font((isCompact ? Font.footnote : Font.subheadline).weight(.semibold))
             .foregroundColor(textColor)
             .lineLimit(2, reservesSpace: true)
             .multilineTextAlignment(.center)
-            .frame(maxWidth: shelfTileWidth + 22)
+            .frame(maxWidth: installedTileWidth + 22)
     }
 
     /// A tile like the games', with a plus: Windows programs and console games.
@@ -209,10 +209,10 @@ extension WindowsWorkspaceView {
                 ZStack {
                     LinearGradient(colors: [panelColor.opacity(0.85), panelColor], startPoint: .top, endPoint: .bottom)
                     Image(systemName: "plus")
-                        .font(.system(size: shelfTileWidth * 0.36, weight: .semibold))
+                        .font(.system(size: installedTileWidth * 0.36, weight: .semibold))
                         .foregroundColor(textColor)
                 }
-                .frame(width: shelfTileWidth, height: shelfTileHeight)
+                .frame(width: installedTileWidth, height: installedTileHeight)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(lineColor.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
@@ -220,11 +220,11 @@ extension WindowsWorkspaceView {
             .buttonStyle(ShelfPressStyle())
             .accessibilityLabel(tr("Add a game"))
             Text(tr(".exe and ROMs"))
-                .font(.caption2.weight(.medium))
+                .font(.footnote.weight(.medium))
                 .foregroundColor(faintText)
                 .lineLimit(2, reservesSpace: true)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: shelfTileWidth + 22)
+                .frame(maxWidth: installedTileWidth + 22)
         }
     }
 
@@ -242,16 +242,16 @@ extension WindowsWorkspaceView {
                                    : [Color(red: 0.36, green: 0.62, blue: 0.10), Color(red: 0.08, green: 0.20, blue: 0.04)],
                                    startPoint: .top, endPoint: .bottom)
                     Image(systemName: "gamecontroller.fill")
-                        .font(.system(size: shelfTileWidth * 0.34))
+                        .font(.system(size: installedTileWidth * 0.34))
                         .foregroundColor(.white.opacity(0.9))
                         .frame(maxHeight: .infinity)
                     Text(game.console.title)
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.system(size: 12, weight: .bold))
                         .foregroundColor(.white)
                         .padding(.bottom, 6)
                     }
                 }
-                .frame(width: shelfTileWidth, height: shelfTileHeight)
+                .frame(width: installedTileWidth, height: installedTileHeight)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(lineColor.opacity(0.7), lineWidth: 1))
             }
