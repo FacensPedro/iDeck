@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage("controllerLeftSensitivity") var controllerLeftSensitivity = 1.0
     @AppStorage("controllerRightSensitivity") var controllerRightSensitivity = 1.0
     @AppStorage("controllerDeadzone") var controllerDeadzone = 0.10
+    @AppStorage(VirtualXboxController.enabledKey) var virtualXboxController = false
     @AppStorage(VirtualSwap.enabledKey) var virtualSwap = true
     @State var autoDLLNotice: String?
     @AppStorage("wineJITPoolMiB") var wineJITPoolMiB = 560
@@ -63,6 +64,9 @@ struct SettingsView: View {
                     NavigationLink { controlsPage } label: {
                         SettingsRow(icon: "gamecontroller", color: .indigo, title: tr("Controls"),
                                     value: inputManager.isControllerConnected ? inputManager.controllerName : nil)
+                    }
+                    NavigationLink { ConsoleBIOSSettingsView() } label: {
+                        SettingsRow(icon: "cpu", color: .green, title: tr("Console BIOS"))
                     }
                     NavigationLink { storagePage } label: {
                         SettingsRow(icon: "externaldrive.fill", color: .teal, title: tr("Storage & Downloads"),

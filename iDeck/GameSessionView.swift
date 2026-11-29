@@ -141,7 +141,7 @@ struct GameSessionView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @StateObject private var metrics = GameRuntimeMetrics()
-    @AppStorage("showGamePerformanceOverlay") private var showGamePerformanceOverlay = false
+    @AppStorage("showGamePerformanceOverlay") private var showGamePerformanceOverlay = true
     @ObservedObject private var inputManager = InputManager.shared
     @State private var recentWineLogFinding: String?
     @State private var logCopyMessage: String?
@@ -152,6 +152,7 @@ struct GameSessionView: View {
     /// expand kept them expanded in every later game).
     @State private var gameButtonsMinimized = true
     @AppStorage("touchMouseEnabled") private var touchMouseEnabled = true
+    @AppStorage(VirtualXboxController.enabledKey) private var virtualXboxController = false
     @State private var metalFXTurnedOff = false
 
     private var gameLoading: (progress: Double, stage: String)? {
@@ -285,6 +286,10 @@ struct GameSessionView: View {
                     }
             if touchMouseEnabled || WindowsRendererView.installerTouchMapping {
                 TouchMouseView().ignoresSafeArea()
+            }
+            // 3.3: the on-screen Xbox controller, while the game runs.
+            if virtualXboxController && coordinator.windowsStatus == "Running" && !coordinator.isClosingWindowsSession {
+                VirtualXboxControllerOverlay().ignoresSafeArea()
             }
 
             SessionWindowOverlay(interactive: true, compactTab: gameButtonsMinimized && metrics.receivedNewFrames && !showGamePerformanceOverlay && !coordinator.isClosingWindowsSession) {

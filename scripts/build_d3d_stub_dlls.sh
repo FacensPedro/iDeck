@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Direct3D companion DLLs Wine has no implementation of, as stand-ins that answer
 # "not available" (build/d3d-stubs): d3d11on12, d3dcsx_42 and d3dcsx_43; d3d9on12
-# hands out d3d9.dll's ordinary Direct3D 9 object. A
+# hands out d3d9.dll's ordinary Direct3D 9 object; gameinput, dstorage and
+# directml (GameInput, DirectStorage, DirectML) refuse their factories. A
 # program that imports one of them could not start; with the stand-in it starts and
 # takes its ordinary Direct3D path. Built for one architecture per call.
 #
@@ -25,7 +26,10 @@ build d3d11on12 d3d11on12
 build d3d9on12 d3d9on12
 build d3dcsx_42 d3dcsx
 build d3dcsx_43 d3dcsx
-for name in d3d11on12 d3d9on12 d3dcsx_42 d3dcsx_43; do
+build gameinput gameinput
+build dstorage dstorage
+build directml directml
+for name in d3d11on12 d3d9on12 d3dcsx_42 d3dcsx_43 gameinput dstorage directml; do
   python3 - "$OUT/$name.dll" "$MACHINE" <<'PY'
 import struct, sys
 data = open(sys.argv[1], "rb").read()

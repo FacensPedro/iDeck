@@ -42,6 +42,7 @@ struct GameSettingsPage<StoreSettings: View>: View {
                 }
                 storeSettings
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(22)
         }
         .background(Color.black.ignoresSafeArea())
@@ -71,6 +72,8 @@ struct GameTrophiesPage: View {
                     }
                 }
             }
+            // The full width: an empty column left a black stripe in the middle of the sheet.
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(22)
         }
         .background(Color.black.ignoresSafeArea())

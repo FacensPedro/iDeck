@@ -121,6 +121,10 @@ struct WindowsWorkspaceView: View {
     /// library view is rebuilt when iDeck comes back from StikDebug, and an EA game's
     /// launch returned to the Steam tab.
     @State var shelf: ShelfItem = .store(ShelfItem.savedStore)
+    @AppStorage("library.section") var librarySection: LibrarySection = .stores
+    @AppStorage("library.sidebarCollapsed") var sidebarCollapsed = false
+    @ObservedObject var consoleGames = ConsoleGames.shared
+    @State var pendingDiscImage: URL?
     /// The last store tab chosen, kept across view rebuilds and app restarts.
     @AppStorage("library.lastStore") var lastStore = "steam"
     @State var prefixPath: URL?
@@ -285,16 +289,12 @@ struct WindowsWorkspaceView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             shelfBackdrop
-            VStack(spacing: 0) {
-                topBar
+            // 3.3: a sidebar (iDeck, Installed, Install .exe, Stores, Settings) beside the page.
+            HStack(spacing: 0) {
+                sidebar
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
-                        HStack(alignment: .center, spacing: 14) {
-                            Spacer(minLength: 8)
-                            steamConnectButton
-                        }
-                        consoleShelf
-                        shelfContent
+                        sectionPage
                     }
                     .frame(maxWidth: 1000)
                     .padding(.horizontal, isCompact ? 14 : 28)
@@ -357,11 +357,15 @@ struct WindowsWorkspaceView: View {
             SteamProgramDetailsView(game: selection.game, prefixPath: prefixPath, library: windowsLibrary, steamLibrary: steamLibrary,
                                     coordinator: coordinator) { game in launchSteamGame(game) }
         }
+        // One picker for Windows programs and console games (3.3).
         .fileImporter(
             isPresented: $isExecutablePickerPresented,
-            allowedContentTypes: [UTType(filenameExtension: "exe") ?? .data, UTType(filenameExtension: "msi") ?? .data, .data],
+            allowedContentTypes: [UTType(filenameExtension: "exe") ?? .data, UTType(filenameExtension: "msi") ?? .data,
+                                  UTType(filenameExtension: "iso") ?? .data, UTType(filenameExtension: "xiso") ?? .data,
+                                  UTType(filenameExtension: "xex") ?? .data, UTType(filenameExtension: "zar") ?? .data, .data],
             allowsMultipleSelection: false
         ) { result in
+            if case .success(let urls) = result, let url = urls.first, addPickedFile(url) { return }
             guard case .success(let urls) = result, let url = urls.first, let prefixPath else { return }
             do {
                 let executable = try windowsLibrary.importExecutable(from: url, prefixPath: prefixPath)

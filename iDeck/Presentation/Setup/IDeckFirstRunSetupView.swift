@@ -415,6 +415,7 @@ struct IDeckFirstRunSetupView: View {
                     return
                 }
             }
+            VisualCRuntimeRegistry.write(prefix: MadeiraDock.prefix, documents: docs)
             installerStatus = vcReady ? "Visual C++ installed." : "Some components are missing. Tap Install to retry."
         }
     }

@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 138,
+      "files": 141,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -508,9 +508,9 @@
       "examples": [
         "iDeck/ExternalDrives.swift",
         "iDeck/MainView.swift",
-        "iDeck/SettingsView.swift"
+        "iDeck/Presentation/Settings/ConsoleBIOSSettingsView.swift"
       ],
-      "files": 4,
+      "files": 5,
       "framework": "UniformTypeIdentifiers",
       "group": "Files & storage",
       "linked_by_madeira": false,
@@ -538,7 +538,7 @@
       "used_via": "none"
     },
     {
-      "api_symbols": 3,
+      "api_symbols": 4,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -553,7 +553,8 @@
       "top_api": [
         "CGSize",
         "CGRect",
-        "CGPoint"
+        "CGPoint",
+        "CGFloat"
       ],
       "used": true,
       "used_via": "iDeck"
@@ -759,15 +760,15 @@
         "iDeck/BugReportView.swift",
         "iDeck/EASignIn.swift"
       ],
-      "files": 51,
+      "files": 54,
       "framework": "SwiftUI",
       "group": "Interface",
       "linked_by_madeira": false,
       "minimum_ios": "13.0",
       "status": "public",
       "top_api": [
-        "Text",
         "View",
+        "Text",
         "Button",
         "State",
         "VStack"
@@ -776,7 +777,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 17,
+      "api_symbols": 18,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -784,7 +785,7 @@
         "iDeck/Application/SystemCoordinator+JIT.swift",
         "iDeck/Application/SystemCoordinator+Launch.swift"
       ],
-      "files": 35,
+      "files": 36,
       "framework": "UIKit",
       "group": "Interface",
       "linked_by_madeira": false,

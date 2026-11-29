@@ -117,7 +117,7 @@ enum GameRecommendations {
         env.MADEIRA_POOL_LOW_IMAGES = 1
         env.MADEIRA_POOL_RECYCLE_IMAGES = 1
         env.MADEIRA_SC_PA_POOLS = 2
-        env.MADEIRA_SPAWN_BLOCK = RockstarErrorHandler;.be\\vc_redist
+        env.MADEIRA_SPAWN_BLOCK = RockstarErrorHandler;vc_redist;vcredist
         env.MADEIRA_TOUCH_MOUSE = 1
         env.MADEIRA_WOW_MIN_FREE_GB = 2
         env.MADEIRA_X64_GRAPHICS_ENTRY = 1
@@ -186,7 +186,7 @@ enum GameRecommendations {
         env.MADEIRA_POOL_LOW_IMAGES = 1
         env.MADEIRA_POOL_RECYCLE_IMAGES = 1
         env.MADEIRA_SC_PA_POOLS = 2
-        env.MADEIRA_SPAWN_BLOCK = RockstarErrorHandler;.be\\vc_redist
+        env.MADEIRA_SPAWN_BLOCK = RockstarErrorHandler;vc_redist;vcredist
         env.MADEIRA_TOUCH_MOUSE = 1
         env.MADEIRA_WOW_MIN_FREE_GB = 2
         env.MADEIRA_X64_GRAPHICS_ENTRY = 1
@@ -242,7 +242,7 @@ enum GameRecommendations {
         env.MADEIRA_POOL_LOW_IMAGES = 1
         env.MADEIRA_POOL_RECYCLE_IMAGES = 1
         env.MADEIRA_SC_PA_POOLS = 2
-        env.MADEIRA_SPAWN_BLOCK = RockstarErrorHandler;.be\\vc_redist
+        env.MADEIRA_SPAWN_BLOCK = RockstarErrorHandler;vc_redist;vcredist
         env.MADEIRA_TOUCH_MOUSE = 1
         env.MADEIRA_WOW_MIN_FREE_GB = 2
         env.MADEIRA_X64_GRAPHICS_ENTRY = 1
@@ -611,10 +611,14 @@ enum GameRecommendations {
     ///   allocations that come and go do not remap memory each time (FREE_DELAY);
     /// - processes: crash reporters and error-report helpers are not started: each
     ///   one was a full Windows process with its own DLL copies and code buffer.
+    ///   Nor are the Visual C++ installers games and launchers bring (vc_redist,
+    ///   vcredist): iDeck installs Visual C++ 2005-2022 in its setup, and under Wine
+    ///   they never finished (the Rockstar Games Launcher stayed on "Installing Visual
+    ///   C++ 2015-2019 Redistributables"). VisualCRuntimeRegistry also writes the keys they check.
     static let sharedRuntime = """
         env.MADEIRA_X64_IMAGE_NOCOPY = 1
         env.MADEIRA_FREE_DELAY_MS = 2000
-        env.MADEIRA_SPAWN_BLOCK = CrashReportClient;UnityCrashHandler;BsSndRpt;CrashSender;CrashReporter;BugSplat
+        env.MADEIRA_SPAWN_BLOCK = CrashReportClient;UnityCrashHandler;BsSndRpt;CrashSender;CrashReporter;BugSplat;vc_redist;vcredist
         """
 
     static let standard = GameRecommendation(

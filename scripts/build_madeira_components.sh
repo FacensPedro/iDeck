@@ -249,7 +249,8 @@ if [[ "$REBUILD" == "1" ]]; then
   else
     echo "ARM64EC extra modules built: $(grep -cv '^#\|^$' "$ROOT/scripts/arm64ec_extra_modules.txt")"
   fi
-  # Direct3D companion DLLs Wine does not implement (d3d11on12, d3d9on12, d3dcsx_42/43),
+  # Direct3D companion DLLs Wine does not implement (d3d11on12, d3d9on12, d3dcsx_42/43,
+  # gameinput, dstorage, directml),
   # as stand-ins that answer "not available" so a program importing one can start.
   # Plain x64 code, which the ARM64EC farm loads like a game's own DLLs.
   PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:$PATH" \

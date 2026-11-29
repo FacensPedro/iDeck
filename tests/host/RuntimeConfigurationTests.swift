@@ -34,9 +34,12 @@ struct WindowsGameProfile {
             guest: game, drawable: CGSize(width: 1024, height: 768),
             bounds: available, mode: .aspect)
         precondition(abs(fit.width - 400) < 0.001 && abs(fit.height - 225) < 0.001)
-        precondition(abs(fill.width - 533.333333) < 0.01 && abs(fill.height - 300) < 0.001)
-        precondition(stretch == available)
-        precondition(abs(aspect.width - 400) < 0.001 && abs(aspect.height - 300) < 0.001)
+        // 3.3: every mode leaves the 60 pt bar at the top (the picture gets 240 of 300).
+        let belowBar = CGRect(x: 10, y: 120, width: 400, height: 240)
+        precondition(abs(fill.width - 426.666667) < 0.01 && abs(fill.height - 240) < 0.001)
+        precondition(stretch == belowBar)
+        precondition(abs(aspect.width - 400) < 0.001 && abs(aspect.height - 240) < 0.001)
+        precondition(fit.minY >= belowBar.minY - 0.001 && aspect.minY >= belowBar.minY - 0.001)
         for mode in RuntimeConfiguration.SurfaceMode.allCases {
             let rect = RuntimeConfiguration.surfaceRect(
                 guest: game, drawable: CGSize(width: 1024, height: 768),

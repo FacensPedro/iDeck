@@ -19,8 +19,10 @@ class LibraryLayoutTests(unittest.TestCase):
 
     def test_shelf_row_leaves_room_for_the_selected_tile(self):
         start = VIEW.index("    var consoleShelf: some View")
-        shelf = VIEW[start:VIEW.index("    private var shelfTileWidth", start)]
-        self.assertIn(".padding(.horizontal, isCompact ? 10 : 14)", shelf)
+        shelf = VIEW[start:VIEW.index("    var shelfTileWidth", start)]
+        # 3.3: the four stores are centred; the selected tile keeps room above and below.
+        self.assertIn(".frame(maxWidth: .infinity, alignment: .center)", shelf)
+        self.assertIn(".padding(.vertical, 10)", shelf)
         self.assertNotIn(".padding(.horizontal, 2)", shelf)
 
 

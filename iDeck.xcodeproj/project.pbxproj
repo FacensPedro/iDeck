@@ -49,6 +49,12 @@
 		999999999999999999999914 /* UpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 999999999999999999999906 /* UpdateChecker.swift */; };
 		F30000000000000000000021 /* WineLogClipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000021 /* WineLogClipboard.swift */; };
 		F3A000000000000000000013 /* BenchmarkSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A000000000000000000013 /* BenchmarkSession.swift */; };
+		F3B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift */; };
+		F3B0000000000000CC46292F /* VirtualXboxController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000CC46292F /* VirtualXboxController.swift */; };
+		F3B0000000000000C53AD50E /* ConsoleEmulators.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000C53AD50E /* ConsoleEmulators.swift */; };
+		F3B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */; };
+		F3B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift */; };
+		F3B0000000000000F9DE12D5 /* BethesdaINI.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000F9DE12D5 /* BethesdaINI.swift */; };
 		F3B0000000000000F089010C /* FirefoxCompatibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000F089010C /* FirefoxCompatibility.swift */; };
 		F3B0000000000000D8935454 /* GameSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000D8935454 /* GameSettingsPage.swift */; };
 		F3B0000000000000D2F6FB7D /* WebSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000D2F6FB7D /* WebSignIn.swift */; };
@@ -257,6 +263,12 @@
 		999999999999999999999906 /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
 		F40000000000000000000021 /* WineLogClipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WineLogClipboard.swift; sourceTree = "<group>"; };
 		F4A000000000000000000013 /* BenchmarkSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkSession.swift; sourceTree = "<group>"; };
+		F4B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation/Settings/ConsoleBIOSSettingsView.swift; sourceTree = "<group>"; };
+		F4B0000000000000CC46292F /* VirtualXboxController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation/Session/VirtualXboxController.swift; sourceTree = "<group>"; };
+		F4B0000000000000C53AD50E /* ConsoleEmulators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ConsoleEmulators.swift; sourceTree = "<group>"; };
+		F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Presentation/Library/WindowsWorkspaceView+Sidebar.swift"; sourceTree = "<group>"; };
+		F4B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/VisualCRuntimeRegistry.swift; sourceTree = "<group>"; };
+		F4B0000000000000F9DE12D5 /* BethesdaINI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/BethesdaINI.swift; sourceTree = "<group>"; };
 		F4B0000000000000F089010C /* FirefoxCompatibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/FirefoxCompatibility.swift; sourceTree = "<group>"; };
 		F4B0000000000000D8935454 /* GameSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation/GameDetails/GameSettingsPage.swift; sourceTree = "<group>"; };
 		F4B0000000000000D2F6FB7D /* WebSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stores/WebSignIn.swift; sourceTree = "<group>"; };
@@ -500,6 +512,12 @@
 				999999999999999999999914 /* UpdateChecker.swift in Sources */,
 				F30000000000000000000021 /* WineLogClipboard.swift in Sources */,
 				F3A000000000000000000013 /* BenchmarkSession.swift in Sources */,
+				F3B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift in Sources */,
+				F3B0000000000000CC46292F /* VirtualXboxController.swift in Sources */,
+				F3B0000000000000C53AD50E /* ConsoleEmulators.swift in Sources */,
+				F3B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift in Sources */,
+				F3B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift in Sources */,
+				F3B0000000000000F9DE12D5 /* BethesdaINI.swift in Sources */,
 				F3B0000000000000F089010C /* FirefoxCompatibility.swift in Sources */,
 				F3B0000000000000D8935454 /* GameSettingsPage.swift in Sources */,
 				F3B0000000000000D2F6FB7D /* WebSignIn.swift in Sources */,
@@ -732,6 +750,12 @@
 				999999999999999999999906 /* UpdateChecker.swift */,
 				F40000000000000000000021 /* WineLogClipboard.swift */,
 				F4A000000000000000000013 /* BenchmarkSession.swift */,
+				F4B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift */,
+				F4B0000000000000CC46292F /* VirtualXboxController.swift */,
+				F4B0000000000000C53AD50E /* ConsoleEmulators.swift */,
+				F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */,
+				F4B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift */,
+				F4B0000000000000F9DE12D5 /* BethesdaINI.swift */,
 				F4B0000000000000F089010C /* FirefoxCompatibility.swift */,
 				F4B0000000000000D8935454 /* GameSettingsPage.swift */,
 				F4B0000000000000D2F6FB7D /* WebSignIn.swift */,
@@ -1063,7 +1087,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = VPNExtension/VPNExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 132;
+				CURRENT_PROJECT_VERSION = 133;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = VPNExtension/Info.plist;
@@ -1072,7 +1096,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 3.2;
+				MARKETING_VERSION = 3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ideck.ideck.VPNExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1088,7 +1112,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = VPNExtension/VPNExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 132;
+				CURRENT_PROJECT_VERSION = 133;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = VPNExtension/Info.plist;
@@ -1097,7 +1121,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 3.2;
+				MARKETING_VERSION = 3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ideck.ideck.VPNExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1191,7 +1215,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = iDeckJITHelper/iDeckJITHelper.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 132;
+				CURRENT_PROJECT_VERSION = 133;
 				DEVELOPMENT_TEAM = "";
 				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = "$(SRCROOT)/Frameworks/StikJIT.xcframework/ios-arm64";
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1200,7 +1224,7 @@
 					"$(inherited)",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 3.2;
+				MARKETING_VERSION = 3.3;
 				"OTHER_LDFLAGS[sdk=iphoneos*]" = (
 					"$(inherited)",
 					"-framework",
@@ -1221,7 +1245,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = iDeckJITHelper/iDeckJITHelper.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 132;
+				CURRENT_PROJECT_VERSION = 133;
 				DEVELOPMENT_TEAM = "";
 				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = "$(SRCROOT)/Frameworks/StikJIT.xcframework/ios-arm64";
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1230,7 +1254,7 @@
 					"$(inherited)",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 3.2;
+				MARKETING_VERSION = 3.3;
 				"OTHER_LDFLAGS[sdk=iphoneos*]" = (
 					"$(inherited)",
 					"-framework",
@@ -1312,7 +1336,7 @@
 				OTHER_LDFLAGS = "$(inherited) -lz -llzma $(IDECK_NATIVE_LINK_FLAGS)";
 				OTHER_CFLAGS = "$(inherited) $(IDECK_NATIVE_CFLAGS)";
 				OTHER_CPLUSPLUSFLAGS = "$(inherited) $(IDECK_NATIVE_CFLAGS)";
-				CURRENT_PROJECT_VERSION = 132;
+				CURRENT_PROJECT_VERSION = 133;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1325,7 +1349,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.2;
+				MARKETING_VERSION = 3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ideck.ideck;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1349,7 +1373,7 @@
 				OTHER_LDFLAGS = "$(inherited) -lz -llzma $(IDECK_NATIVE_LINK_FLAGS)";
 				OTHER_CFLAGS = "$(inherited) $(IDECK_NATIVE_CFLAGS)";
 				OTHER_CPLUSPLUSFLAGS = "$(inherited) $(IDECK_NATIVE_CFLAGS)";
-				CURRENT_PROJECT_VERSION = 132;
+				CURRENT_PROJECT_VERSION = 133;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1362,7 +1386,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.2;
+				MARKETING_VERSION = 3.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ideck.ideck;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

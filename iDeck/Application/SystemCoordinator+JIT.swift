@@ -240,6 +240,8 @@ extension SystemCoordinator {
                         return
                     }
                     self.windowsEnvironment.configureWine(prefix: mountPath)
+                    VisualCRuntimeRegistry.write(prefix: URL(fileURLWithPath: mountPath),
+                                                 documents: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first)
                     self.mountExternalDrives(prefix: mountPath)
                     let runtimeReady = self.windowsEnvironment.hasRuntime(in: mountPath)
                     self.setWindowsStatus(runtimeReady ? "Windows Runtime Ready" : "Madeira runtime components are missing")

@@ -115,6 +115,7 @@ class WindowsEnvironment {
         }
         if let game = bethesdaGame ?? (Self.bethesdaGames.contains(vulkanOrRequested.lastPathComponent.lowercased()) ? vulkanOrRequested : nil) {
             Self.keepSteamFromReopeningLauncher(game: game, appID: steamAppID)
+            BethesdaINI.ensure(game: game, prefix: MadeiraDock.prefix)
         }
         let binary = bethesdaGame ?? vulkanOrRequested
         FirefoxCompatibility.prepare(for: binary)

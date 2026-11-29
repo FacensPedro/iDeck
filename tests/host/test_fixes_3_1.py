@@ -343,7 +343,7 @@ class Release32(unittest.TestCase):
     def test_downloads_by_memory(self):
         speed = read("iDeck/DownloadSpeed.swift")
         self.assertIn("static let highMemory = ProcessInfo.processInfo.physicalMemory >= 7_500_000_000", speed)
-        self.assertIn("static let epicConnections = tier(96, 32)", speed)
+        self.assertIn("static let epicConnections = tier(128, 32)", speed)
         self.assertIn("config.httpMaximumConnectionsPerHost = DownloadSpeed.epicConnections", read("iDeck/EpicDownloader.swift"))
 
     def test_close_powers_down(self):

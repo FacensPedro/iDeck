@@ -20,12 +20,22 @@ enum RuntimeConfiguration {
 
     // Match Madeira's GameSurfaceLayout. The same geometric mapping is
     // used by the host Metal layer, the Win32 compositor and touch input.
+    /// Height of the black bar above every game (performance figures, X, settings).
+    static let topBarHeight: CGFloat = 60
+
     static func surfaceRect(guest: CGSize, drawable: CGSize = .zero,
                             bounds: CGRect, mode: SurfaceMode) -> CGRect {
         guard guest.width.isFinite, guest.height.isFinite,
               guest.width > 0, guest.height > 0,
               bounds.width.isFinite, bounds.height.isFinite,
               bounds.width > 0, bounds.height > 0 else { return bounds }
+        // 3.2: every game keeps a black bar at the top for the performance figures and
+        // the close/settings buttons (44 pt buttons + 8 pt above and below). The picture
+        // is laid out below it in every mode, so it never covers them.
+        let bar = topBarHeight
+        let bounds = bounds.height > bar * 3
+            ? CGRect(x: bounds.minX, y: bounds.minY + bar, width: bounds.width, height: bounds.height - bar)
+            : bounds
         if mode == .stretch { return bounds }
         let useDrawable = mode == .aspect && drawable.width.isFinite &&
             drawable.height.isFinite && drawable.width > 0 && drawable.height > 0

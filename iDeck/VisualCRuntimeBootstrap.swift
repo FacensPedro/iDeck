@@ -362,3 +362,4 @@ enum VisualCRuntimeLegacy {
         return failures
     }
 }
+

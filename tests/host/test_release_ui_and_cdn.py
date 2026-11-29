@@ -65,8 +65,8 @@ class ReleaseInterfaceCDNTests(unittest.TestCase):
         self.assertNotIn("Unlimited download speed", SETTINGS)
         self.assertNotIn("unlimitedDownloadSpeed", SETTINGS)
         self.assertNotIn("isUnlimited", DOWNLOAD_SPEED)
-        self.assertIn("static let steamChunks = tier(112, 40)", DOWNLOAD_SPEED)
-        self.assertIn("static let epicWindow = tier(96, 24)", DOWNLOAD_SPEED)
+        self.assertIn("static let steamChunks = tier(160, 40)", DOWNLOAD_SPEED)
+        self.assertIn("static let epicWindow = tier(144, 24)", DOWNLOAD_SPEED)
 
     def test_release_notes_contain_no_authors_or_pull_links(self):
         self.assertIn("--notes-file RELEASE_NOTES.md", WORKFLOW)

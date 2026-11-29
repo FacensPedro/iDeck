@@ -1,42 +1,35 @@
 ## What's Changed
-### Game details
-- A game's details now keep only: Game settings, Achievements, its cloud saves and its DLC, below the game's title and actions.
-- Game settings opens its own page inside the details, with a Back button at the top left: compatibility, performance, launch arguments, controls, graphics and display, then the game's language and what its store adds (version, update, repair, optional content).
-- Achievements opens its own page: Steam games show their achievements; the other stores do not share theirs with iDeck yet, and the page says so.
-- Tapping a game beside the stores opens its details at the first tap. Before, the first tap only selected it: the page under the shelf changed in the same moment and the details were dropped.
+### Library
+- A sidebar beside the library, with iDeck at its top and a symbol for each tab: Installed games (installed and installing, from every store, and Windows programs) and Stores (Steam, GOG, Epic Games and EA app with their libraries), with Settings at the bottom. Its button minimizes it, leaving only that button on screen.
+- In Installed games, a tile like the games' with a plus, labelled ".exe and ROMs", opens one picker for Windows programs (.exe, .msi) and Xbox and Xbox 360 games: the file's type says which it is, and for a disc image (.iso) iDeck asks which console it is for.
+- The store icons are centred above their library.
 
-### Controllers
-- The controller type is always chosen automatically, from the controller itself: the choice is gone from Settings and from each game. Settings and each game's settings keep only the controller's own settings (stick sensitivity and dead zone).
+### Virtual Xbox controller
+- An on-screen Xbox controller over the running game: two sticks, D-pad, A B X Y, LB/RB, LT/RT, L3/R3, View, Guide and Menu. Games read it as an Xbox (XInput) controller in the first free slot, beside any real controller. Touches outside its controls still reach the game. Turn it on in Settings › Controls or, while a game runs, in its settings sheet (the gear in the top bar).
 
-### Downloads
-- Faster downloads on devices with 8 GB of RAM or more, from Epic Games, GOG, Steam and the EA app: more files and chunks in parallel. Devices with less RAM download fewer at once, so installs take longer but stay within their memory.
-
-### Playing
-- While a game runs the screen stays in landscape; the library turns freely again when it ends.
-- The X (close) saves battery at once while the game is still exiting: the display is no longer held at its maximum rate, the game draws at most 30 frames a second and the screen may dim again.
-- No more bars at the sides of the game, in every game: the picture spans the screen's whole width. A picture shorter than the screen leaves its spare space only at the top, and one taller than the screen fits its height. Touch follows the same picture. Fill and Stretch keep working as before.
-- Hold Display at Maximum Rate is always listed: on iPads and iPhones with a 120 Hz (ProMotion) screen it can be chosen; on the others it stays off and locked.
+### Xbox and Xbox 360
+- Xbox and Xbox 360 games can be added from Files (disc images; .xex and .zar too for Xbox 360) and appear in Installed games. A tap starts the game in its emulator, run under Wine like a Windows program: xemu for Xbox, Xenia Canary for Xbox 360, each downloaded from its project's latest release on first use.
+- Settings › Console BIOS holds each console's own system files, which iDeck cannot provide: for Xbox, the MCPX boot ROM, the BIOS and a hard disk image, which xemu needs. Xbox 360 needs none.
+- Xenia Canary starts with AVX translation on, which its code needs.
 
 ### Games
-- Bethesda's launcher no longer shows: Fallout: New Vegas, Fallout 3, Fallout 4 (and VR), Skyrim (original, Special Edition and VR), Oblivion, Morrowind and Starfield start the game itself in every store. Epic's launch points at the game's executable, and a Steam copy gets steam_appid.txt beside the game, so Steam does not reopen the launcher.
-- Hollow Knight: the language stays Automatic and is not offered on its page; the game asks for it on its first start.
+- Fallout: New Vegas, Fallout 3, Oblivion, Skyrim and Fallout 4 started without their launcher get the INI files the launcher writes on the first start (Documents\My Games\<game>), only when they are missing. Without them, Fallout: New Vegas closed at once from Steam with no window and no error.
+- Sonic Adventure 2 from Steam skips its Launcher.exe and starts the game itself, as from the other stores: Steam's launch went through that Launcher.exe, which crashed under Wine.
 
-### Fixes
-- iDeck no longer crashes when it closes itself to reopen with the memory free after a game crashed: the benchmark recorder's thread made the exit abort.
-- Sonic Adventure 2, Tiny Tina's Assault on Dragon Keep, Borderlands 2 and The Pre-Sequel skip their Launcher.exe, which crashed under Wine before the game started, and start the game itself.
-- A program an installer opens as it finishes keeps running: Tor Browser's setup starts the browser at the end, and the session used to end with the installer and close the browser while it loaded.
-- Firefox and Tor Browser: JavaScript now runs in the browser's interpreters, and its sandbox is off. Its JavaScript compilers and sandbox stopped it while it loaded under Wine; iDeck sets this up for the browser and its installer, and leaves defaults beside firefox.exe that its own settings can still change.
-- iDeck no longer crashes when a launch fails and its Wine log is kept: the date at the top of madeira-log.failed.txt was written through a formatter that crashed inside the system's ICU library (MinecraftInstaller). The log is now copied off the main thread, with a plain date.
-- iDeck no longer crashes a moment after a session ends: the runtime's JIT pool warmer kept reading the freed pool, because iDeck could not find the function that stops it.
+### Rockstar Games Launcher
+- Rockstar games that need the Rockstar Games Launcher no longer stay on "Installing Visual C++ 2015-2019 Redistributables". iDeck now writes the registry entries Microsoft's Visual C++ 2015-2022 installer leaves (iDeck installs the runtime's files without that installer), so installers that check them go on; and the Visual C++ installers games and launchers bring (vc_redist, vcredist), which never finished under Wine, are not started.
 
-### Direct3D
-- d3d9on12.dll now hands out the ordinary Direct3D 9 object from d3d9.dll (rendered on Metal) instead of answering "not available": a game that creates Direct3D 9 only through the 9-on-12 path now gets it.
+### Windows libraries
+- GameInput (gameinput.dll), DirectStorage (dstorage.dll) and DirectML (directml.dll) are now present as stand-ins that refuse their factories, as on a PC without them: a game that only loads them starts and uses its ordinary path (XInput for controllers, plain file reads, no machine-learning effects). Before, the missing DLL stopped it at once. A game that requires one still stops, now with its own error.
 
-### Initial setup
-- The Madeira Dock is now installed in the Launchers step, with the EA app and Ubisoft Connect: one Install button sets up the Dock (Steam) first, then the two launchers. Its own step is gone, so setup has one step fewer.
+### Playing
+- Every game has a black bar at the top, which the picture never covers: it holds the FPS, CPU, RAM, GPU memory and frame time (now shown by default; Show FPS in the game's settings sheet hides them) and the close and settings buttons. The picture is laid out below it in every scaling mode, and touch follows.
 
-### Library
-- The stores and the installed games beside them look cleaner: one card style for every tile (rounded corners, a soft shadow, a clear selected state, a press effect), store icons on a soft gradient, and a quiet divider between the stores and the games.
+### Downloads
+- Faster downloads on devices with 8 GB of RAM or more: Steam fetches 160 chunks at once, Epic 144, the EA app 32 files and 48 parts of a large file, GOG 16 files with 12 chunks each, about half as many again as 3.2. Devices with less RAM are unchanged.
+
+### Game details
+- Achievements: while Steam answers, the page says it is loading; it used to stay blank with a black stripe down its middle. The Game settings page also spans the whole width.
 
 ### Version
-- Updated the application version to 3.2 (build 132).
+- Updated the application version to 3.3 (build 133).

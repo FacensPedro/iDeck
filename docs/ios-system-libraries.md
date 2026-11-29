@@ -21,7 +21,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Core System | Darwin | 2.0 | public (libSystem) | yes | 37 | iDeck | 44 | direct |
 | Core System | Dispatch | 4.0 | public | yes | 3 | iDeck | 21 | direct |
 | Core System | ExtensionFoundation | 26.0 | public (app extensions) | yes | 1 | iDeck | - | direct (dlopen) |
-| Core System | Foundation | 2.0 | public | yes | 138 | iDeck | 69 | direct |
+| Core System | Foundation | 2.0 | public | yes | 141 | iDeck | 69 | direct |
 | Core System | JavaScriptCore | 7.0 | public (no JIT in third-party apps) | no | 0 | none | - | not applicable |
 | Core System | MachO | 2.0 | public (libSystem) | yes | 1 | iDeck | 4 | direct |
 | Core System | SystemConfiguration | 2.0 | public | no | 0 | none | - | not applicable |
@@ -32,9 +32,9 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Files & storage | FileProvider | 11.0 | public | no | 0 | none | - | not applicable |
 | Files & storage | QuickLook | 4.0 | public | yes | 1 | iDeck | 1 | direct |
 | Files & storage | SQLite | 2.0 | public (libsqlite3) | yes | 1 | iDeck | 1 | direct |
-| Files & storage | UniformTypeIdentifiers | 14.0 | public | yes | 4 | iDeck | 1 | direct |
+| Files & storage | UniformTypeIdentifiers | 14.0 | public | yes | 5 | iDeck | 1 | direct |
 | Graphics | Accelerate | 4.0 | public | no | 0 | none | - | not applicable |
-| Graphics | CoreGraphics | 2.0 | public | yes | 1 | iDeck | 3 | direct |
+| Graphics | CoreGraphics | 2.0 | public | yes | 1 | iDeck | 4 | direct |
 | Graphics | CoreImage | 5.0 | public | yes | 1 | iDeck | 4 | direct |
 | Graphics | CoreText | 3.2 | public | no | 0 | none | - | not applicable |
 | Graphics | CoreVideo | 4.0 | public | no | 0 | Madeira | - | indirect |
@@ -46,8 +46,8 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Graphics | MetalPerformanceShaders | 9.0 | public | no | 0 | none | - | not applicable |
 | Graphics | OpenGLES | 2.0 | public, deprecated | no | 0 | Madeira | - | indirect |
 | Graphics | QuartzCore | 2.0 | public (Core Animation) | yes | 2 | iDeck + Madeira | 3 | direct |
-| Interface | SwiftUI | 13.0 | public | yes | 51 | iDeck | 20 | direct |
-| Interface | UIKit | 2.0 | public | yes | 35 | iDeck | 17 | direct |
+| Interface | SwiftUI | 13.0 | public | yes | 54 | iDeck | 20 | direct |
+| Interface | UIKit | 2.0 | public | yes | 36 | iDeck | 18 | direct |
 | Network | CFNetwork | 2.0 | public | no | 0 | none | - | not applicable |
 | Network | GameKit | 3.0 | public | no | 0 | none | - | not applicable |
 | Network | MultipeerConnectivity | 7.0 | public | no | 0 | none | - | not applicable |
@@ -124,13 +124,13 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | QuickLook | 1 | quickLookPreview |
 | SQLite | 1 | sqlite3_soft_heap_limit64 |
 | UniformTypeIdentifiers | 1 | UTType |
-| CoreGraphics | 3 | CGSize, CGRect, CGPoint |
+| CoreGraphics | 4 | CGSize, CGRect, CGPoint, CGFloat |
 | CoreImage | 4 | CIContext, CIFilter, CIImage, CIQRCodeGenerator |
 | ImageIO | 2 | CGImageSourceCreateImageAtIndex, CGImageSourceCreateWithData |
 | Metal | 3 | MTLCreateSystemDefaultDevice, MTLDevice, MTLGPUFamilyApple7 |
 | QuartzCore | 3 | CAMetalLayer, CADisplayLink, CAFrameRateRange |
-| SwiftUI | 20 | Text, View, Button, State, VStack |
-| UIKit | 17 | UIKit, UIApplication, UIImage, UIView, UITouch |
+| SwiftUI | 20 | View, Text, Button, State, VStack |
+| UIKit | 18 | UIKit, UIApplication, UIImage, UIView, UITouch |
 | Network | 6 | NWConnection, NWEndpoint, NWParameters, NWPathMonitor, NWProtocolIP |
 | AuthenticationServices | 4 | ASWebAuthenticationSession, ASPresentationAnchor, ASWebAuthenticationPresentationContextProviding, ASWebAuthenticationSessionError |
 | CommonCrypto | 9 | CC_LONG, CC_SHA1_DIGEST_LENGTH, CCCrypt, CC_SHA1, CC_SHA1_CTX |
