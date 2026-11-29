@@ -82,7 +82,8 @@ class BuildTests(unittest.TestCase):
                 for name, exports in EXPORTS.items():
                     found_machine, imports, found = pe_facts(out / name)
                     self.assertEqual(found_machine, machine, name)
-                    self.assertFalse(imports, name)
+                    # d3d9on12 imports d3d9.dll; the others import nothing.
+                    self.assertEqual(imports, name == "d3d9on12.dll", name)
                     self.assertEqual(found, exports, f"{arch} {name}")
 
 

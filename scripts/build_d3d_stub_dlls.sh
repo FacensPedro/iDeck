@@ -22,8 +22,20 @@ mkdir -p "$OUT"
 FLAGS=(-shared -nostdlib -O2 "-Wl,--entry=$ENTRY" -Wl,--subsystem,windows ${EXTRA[@]+"${EXTRA[@]}"})
 if [[ "$CC" != "$TRIPLE"-* ]]; then FLAGS+=("--target=${TRIPLE%-mingw32}-windows-gnu" -fuse-ld=lld); fi
 build() { "$CC" "${FLAGS[@]}" -o "$OUT/$1.dll" "$ROOT/build/compat-dlls/entry.c" "$SRC/$2.c" "${@:3}"; }
+# d3d9on12 imports d3d9.dll normally: its import library, made from a .def.
+DLLTOOL="$(command -v "$TRIPLE-dlltool" || command -v llvm-dlltool || true)"
+[[ -n "$DLLTOOL" ]] || { echo "ERROR: no dlltool for the d3d9 import library" >&2; exit 2; }
+IMPLIB_DIR="$(mktemp -d)"
+trap 'rm -rf "$IMPLIB_DIR"' EXIT
+if [[ "$ARCH" == i386 ]]; then
+  printf 'LIBRARY d3d9.dll\nEXPORTS\nDirect3DCreate9@4\nDirect3DCreate9Ex@8\n' > "$IMPLIB_DIR/d3d9.def"
+  "$DLLTOOL" -m i386 -k -d "$IMPLIB_DIR/d3d9.def" -l "$IMPLIB_DIR/libd3d9.a"
+else
+  printf 'LIBRARY d3d9.dll\nEXPORTS\nDirect3DCreate9\nDirect3DCreate9Ex\n' > "$IMPLIB_DIR/d3d9.def"
+  "$DLLTOOL" -m i386:x86-64 -d "$IMPLIB_DIR/d3d9.def" -l "$IMPLIB_DIR/libd3d9.a"
+fi
 build d3d11on12 d3d11on12
-build d3d9on12 d3d9on12
+build d3d9on12 d3d9on12 "$IMPLIB_DIR/libd3d9.a"
 build d3dcsx_42 d3dcsx
 build d3dcsx_43 d3dcsx
 build gameinput gameinput
