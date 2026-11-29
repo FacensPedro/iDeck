@@ -40,6 +40,10 @@ class SteamSession {
     private var reconnectAttempts = 0
     private let maxReconnectAttempts = 5
     private var idleDisconnectTask: Task<Void, Never>?
+    /// iDeck 3.3: the connection this session opened (SteamConnection.generation), and
+    /// when Steam last sent something or a send went through.
+    private var transportGeneration = 0
+    private var lastActivity = Date.distantPast
     /// How long to stay connected after the last activity before auto-disconnecting (seconds)
     /// iDeck: ten minutes (Madeira: 60 s), so actions after an idle minute
     /// do not pay a full reconnect and logon.
@@ -100,6 +104,7 @@ class SteamSession {
 
             // Connect via WebSocket (wss://) — TLS handles encryption, no ChannelEncrypt needed
             try await connection.connect()
+            transportGeneration = await connection.generation
             connectionState = .connected
 
             // Send ClientHello — required after channel encryption is established.
@@ -121,6 +126,7 @@ class SteamSession {
                         if attempt > 1 {
                             SteamLog.trace("Logon attempt \(attempt)/2 — reconnecting to different CM server")
                             try await connection.reconnect()
+                            transportGeneration = await connection.generation
                             connectionState = .connected
                             let helloRetry = SteamMessageCodec.encodeClientMessage(
                                 eMsg: .clientHello,
@@ -157,9 +163,15 @@ class SteamSession {
     /// Call this before any operation that needs the CM connection.
     func ensureConnected() async throws {
         guard !isSuspended else { throw SteamError.disconnected }
-        guard connectionState != .authenticated else {
-            resetIdleTimer()
-            return
+        if connectionState == .authenticated {
+            // 3.3: after a quiet while (the app was in the background) the socket may be
+            // gone without a word: it answers a ping, or the session connects again.
+            guard Date().timeIntervalSince(lastActivity) > 45, !(await connection.isAlive()) else {
+                resetIdleTimer()
+                return
+            }
+            SteamLog.event("[steam-session] the connection stopped answering while iDeck was quiet: connecting again")
+            await dropTransport()
         }
         guard connectionState != .connecting else {
             // Already connecting — wait briefly for it to finish
@@ -477,8 +489,9 @@ class SteamSession {
         }
         pendingPICSJobs.removeAll()
 
+        let generation = transportGeneration
         Task {
-            await connection.disconnect()
+            await connection.disconnect(generation: generation)
         }
 
         connectionState = .disconnected
@@ -487,6 +500,23 @@ class SteamSession {
         playingBlocked = false
         playingSessionStateSeen = false
         SteamLog.trace("Session disconnected")
+    }
+
+    /// Drops a dead connection at once (awaited), so the next connect starts clean.
+    private func dropTransport() async {
+        let generation = transportGeneration
+        disconnect()
+        await connection.disconnect(generation: generation)
+    }
+
+    /// Checks the connection when iDeck comes back to the front; a dead one is dropped,
+    /// and the next request connects again (3.3).
+    func checkAfterBackground() async {
+        guard !isSuspended, connectionState == .authenticated else { return }
+        if !(await connection.isAlive()) {
+            SteamLog.event("[steam-session] the connection closed while iDeck was in the background: it reconnects on the next request")
+            await dropTransport()
+        }
     }
 
     /// Log off and disconnect. The stored sign-in is left alone: signing out
@@ -706,6 +736,7 @@ class SteamSession {
             sessionID: sessionID
         )
         try await connection.send(data)
+        lastActivity = Date()
     }
 
     /// Register a handler for a specific message type
@@ -716,6 +747,7 @@ class SteamSession {
     // MARK: - Message Handling
 
     private func handleMessage(_ data: Data) {
+        lastActivity = Date()
         let message: SteamMessageCodec.IncomingMessage
         do {
             message = try SteamMessageCodec.decode(data)
@@ -862,7 +894,11 @@ class SteamSession {
                 do {
                     try await self?.sendMessage(eMsg: .clientHeartBeat, body: Data())
                 } catch {
+                    // 3.3: a failed heartbeat is a lost connection. It only stopped the
+                    // heartbeat before, and the session stayed "authenticated" on a dead
+                    // socket, so every later request failed until iDeck was reopened.
                     SteamLog.trace("Heartbeat failed: \(error)")
+                    self?.handleDisconnect(error: error)
                     break
                 }
             }
