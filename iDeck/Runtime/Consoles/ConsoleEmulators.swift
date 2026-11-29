@@ -100,8 +100,12 @@ struct ConsoleEmulator {
         let (temporary, _) = try await URLSession.shared.download(from: asset.browser_download_url)
         defer { try? FileManager.default.removeItem(at: temporary) }
         let fm = FileManager.default
-        try? fm.removeItem(at: folder)
+        // A new download replaces the emulator's files, never the console's own
+        // system files the user added (system/, see ConsoleGames.XboxFile).
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        for name in (try? fm.contentsOfDirectory(atPath: folder.path)) ?? [] where name != "system" {
+            try? fm.removeItem(at: folder.appendingPathComponent(name))
+        }
         let target = folder
         try await Task.detached(priority: .utility) {
             try ZipExtractor.extract(archive: temporary, to: target)

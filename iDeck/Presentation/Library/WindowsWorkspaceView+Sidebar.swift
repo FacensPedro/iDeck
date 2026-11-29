@@ -145,13 +145,13 @@ extension WindowsWorkspaceView {
         }
         .onAppear { consoleGames.refresh() }
         // 3.3: an Xbox disc image whose console the file cannot tell (.iso).
+        // The image is handed to the buttons (presenting:): read from the state in the
+        // action, it could already be cleared by the dialog closing.
         .confirmationDialog(tr("Which console is this game for?"), isPresented: Binding(
-            get: { pendingDiscImage != nil }, set: { if !$0 { pendingDiscImage = nil } })) {
+            get: { pendingDiscImage != nil }, set: { if !$0 { pendingDiscImage = nil } }),
+            presenting: pendingDiscImage) { url in
             ForEach(GameConsole.allCases) { console in
-                Button(console.title) {
-                    if let url = pendingDiscImage { importConsoleGame(url, console: console) }
-                    pendingDiscImage = nil
-                }
+                Button(console.title) { importConsoleGame(url, console: console) }
             }
         }
     }

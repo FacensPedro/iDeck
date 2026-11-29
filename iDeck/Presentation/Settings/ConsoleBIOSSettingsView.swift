@@ -8,6 +8,10 @@ import UniformTypeIdentifiers
 struct ConsoleBIOSSettingsView: View {
     @ObservedObject private var consoles = ConsoleGames.shared
     @State private var importing: ConsoleGames.XboxFile?
+    /// The file being picked, kept apart from `importing`: the picker sets its
+    /// presentation to false (clearing `importing`) before its result arrives, and
+    /// the picked file was then dropped without a word (3.3.1).
+    @State private var target: ConsoleGames.XboxFile?
     @State private var message: String?
     @State private var refresh = 0
 
@@ -15,7 +19,7 @@ struct ConsoleBIOSSettingsView: View {
         Form {
             Section {
                 ForEach(ConsoleGames.XboxFile.allCases, id: \.self) { file in
-                    Button { importing = file } label: {
+                    Button { target = file; importing = file } label: {
                         HStack {
                             Text(tr(file.title)).foregroundColor(.primary)
                             Spacer()
@@ -43,7 +47,8 @@ struct ConsoleBIOSSettingsView: View {
         .navigationTitle("BIOS")
         .fileImporter(isPresented: Binding(get: { importing != nil }, set: { if !$0 { importing = nil } }),
                       allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
-            guard let file = importing else { return }
+            guard let file = target else { return }
+            target = nil
             importing = nil
             guard case .success(let urls) = result, let url = urls.first else { return }
             do {
