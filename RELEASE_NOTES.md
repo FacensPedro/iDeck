@@ -1,6 +1,6 @@
 ## What's Changed
 ### Windows Defender
-- d3d9on12.dll, one of iDeck's own Windows libraries, now imports d3d9.dll the ordinary way. It used to find Windows functions by walking the loader's module list and export tables by hand, a technique malware uses, which antivirus heuristics such as Windows Defender can flag inside the IPA.
+- The JIT script bundled in the IPA (universal.jitscript) no longer carries two commands nothing sent: one read memory and wrote it at address zero through the debugger, the other answered a legacy protocol. The runtime never asked for them on iOS, and code that writes arbitrary memory through a debugger is what script heuristics such as Windows Defender's Wacatac.B!ml look for. Enabling JIT works as before: attach, prepare the JIT region, detach.
 
 ### Version
 - Updated the application version to 3.3.1 (build 134).
