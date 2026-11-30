@@ -125,8 +125,12 @@ extension WindowsEnvironment {
             let relative = windows.dropFirst(3).replacingOccurrences(of: "\\", with: "/")
             return FileManager.default.fileExists(atPath: drive + "/" + relative)
         }
-        if let steamAppID, let folder = steamInstallDirectory.flatMap(windowsPath),
-           let match = GameRecommendations.match(windowsPath: folder, steamAppID: Int(steamAppID), fileExists: exists) {
+        // 3.4: by the install folder even without an App ID. A Madeira Dock launch (Valve's
+        // client) passes the folder only, so Bully, Black Flag and the others got the
+        // standard settings there (Bully's no3d DirectDraw was missing: OpenGL context,
+        // threads stuck on the loading screen).
+        if let folder = steamInstallDirectory.flatMap(windowsPath),
+           let match = GameRecommendations.match(windowsPath: folder, steamAppID: steamAppID.map(Int.init), fileExists: exists) {
             return match
         }
         if let path = windowsPath(binary),

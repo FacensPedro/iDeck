@@ -29,6 +29,9 @@
 ### Steam
 - "Your Steam sign-in is no longer valid" no longer comes at Steam's first refusal: iDeck asks Steam for a renewed sign-in (as Valve's client does; its game sessions renew the account's token) and tries once more on another server, keeping the renewed token. The message stays only when Steam refuses the sign-in itself.
 
+### Recommended settings
+- A game started through Steam's own client (Madeira Dock) gets its recommended settings again: the launch passed only the game's folder, and the settings were looked up by folder only with an App ID, so every such game ran with the standard ones. Bully: Scholarship Edition stayed on its loading screen without its DirectDraw setting (no OpenGL); Assassin's Creed IV Black Flag and the others were affected too.
+
 ### Library
 - The library has a plain black background on every page: the selected game's cover no longer sits behind it.
 
