@@ -16,8 +16,11 @@ enum ConsoleLaunch {
     enum Failure: LocalizedError {
         case missing(GameConsole, [ConsoleGames.SystemFile])
         case firmware
+        case xeniaMemory
         var errorDescription: String? {
             switch self {
+            case .xeniaMemory:
+                return tr("Xenia could not place the Xbox 360's memory: it needs it at a fixed address (4, 8, 16 GB and so on) and iOS reserves all of those for itself on this device. Xbox 360 games cannot run with this version of Xenia.")
             case .missing(let console, let files):
                 return tr("Add your %@'s system files first in Settings › Consoles › BIOS: %@.",
                           console.title, files.map { tr($0.title) }.joined(separator: ", "))
@@ -29,7 +32,14 @@ enum ConsoleLaunch {
 
     /// The system files the game needs, or why it cannot start yet.
     @MainActor
+    /// 3.4: set once Xenia's memory was refused on this device (the session's end found it);
+    /// tried again after 30 days, when a newer Xenia build may place it elsewhere.
+    static let xeniaRefusedKey = "consoles.xeniaMemoryRefused.v1"
+
     static func check(_ console: GameConsole) throws {
+        // The same answer at once, instead of starting Xenia to fail again after 20 s.
+        if console == .xbox360, let refused = UserDefaults.standard.object(forKey: xeniaRefusedKey) as? Date,
+           Date().timeIntervalSince(refused) < 30 * 86_400 { throw Failure.xeniaMemory }
         let missing = ConsoleGames.shared.missingFiles(console)
         guard !missing.isEmpty else { return }
         if console == .ps3 { throw Failure.firmware }
