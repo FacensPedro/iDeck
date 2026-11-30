@@ -849,25 +849,41 @@ enum AntiCheatPolicy {
         386360,   // SMITE
         444090,   // Paladins
         594650,   // Hunt: Showdown
-        // 3.4: Capcom's PC games with the Enigma Protector DRM, which checks the machine
-        // and stops under Wine on iOS (RE Resistance: a wild read in its own unpacked code).
-        952070,   // RESIDENT EVIL RESISTANCE
-        883710,   // Resident Evil 2
-        952060,   // Resident Evil 3
-        418370,   // Resident Evil 7 Biohazard
-        1196590,  // Resident Evil Village
-        1446780,  // MONSTER HUNTER RISE
-        1277400,  // Monster Hunter Stories 2
     ]
     /// Normalized titles (lowercase letters and digits only).
     static let titles: Set<String> = [
         "fortnite", "rocketleague", "fallguys", "starwarssquadrons", "apexlegends",
         "deadbydaylight", "thefinals", "smite", "smite2", "paladins", "huntshowdown",
         "huntshowdown1896",
-        // 3.4: Enigma Protector DRM (Capcom).
-        "residentevilresistance", "residentevil2", "residentevil3", "residentevil7biohazard",
-        "residentevilvillage", "monsterhunterrise", "monsterhunterstories2wingsofruin",
     ]
+
+    /// 3.4: Capcom's games with the Enigma Protector DRM, matched on the whole title only:
+    /// "residentevil" alone must not catch Resident Evil 4 or Village. Store spellings
+    /// (with and without the year, the subtitle or "Remastered") are listed.
+    static let enigmaTitles: Set<String> = [
+        "residentevil1996", "residentevildirectorscut",
+        "residentevil21998", "residentevil2original",
+        "residentevil3nemesis", "residentevil3nemesis1999",
+        "residentevil5", "residentevil5goldedition",
+        "dinocrisis", "dinocrisis2",
+        "monsterhunterrise", "monsterhunterstories", "monsterhunterstories2", "monsterhunterstories2wingsofruin",
+        "ghosttrick", "ghosttrickphantomdetective",
+        "deadrisingdeluxeremaster",
+        "onimushawarlords", "onimusha2", "onimusha2samuraisdestiny",
+        "streetfighter30thanniversarycollection",
+        "megamanzerozxlegacycollection",
+        "megamanbattlenetworklegacycollectionvol1", "megamanbattlenetworklegacycollectionvol2",
+        "megamanstarforcelegacycollection",
+        "apollojusticeaceattorneytrilogy", "aceattorneyinvestigationscollection",
+        "marvelvscapcomfightingcollectionarcadeclassics",
+        "capcomarcadestadium", "capcomarcade2ndstadium", "capcomfightingcollection2",
+        "strider", "breathoffireiv", "breathoffire4",
+    ]
+
+    /// The classic Resident Evil 1, 2 and 3 are sold on GOG under the plain names that
+    /// Steam uses for the 2002 remaster and the 2019/2020 remakes (no Enigma): blocked
+    /// only for a GOG game.
+    static let enigmaGOGOnlyTitles: Set<String> = ["residentevil", "residentevil2", "residentevil3"]
 
     static func normalized(_ title: String) -> String {
         String(title.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) && $0.isASCII }.map(Character.init))
@@ -883,12 +899,13 @@ enum AntiCheatPolicy {
     /// A store title often carries an edition after the name ("Fall Guys: Ultimate
     /// Knockout", "Dead by Daylight - Deluxe"): a title that starts with a listed
     /// name is matched too.
-    static func isBlocked(title: String, steamAppID: UInt32? = nil, epicAppName: String? = nil) -> Bool {
+    static func isBlocked(title: String, steamAppID: UInt32? = nil, epicAppName: String? = nil, gog: Bool = false) -> Bool {
         if let steamAppID, steamAppIDs.contains(steamAppID) { return true }
         if let epicAppName, epicAppNames.contains(epicAppName.lowercased()) { return true }
         let name = normalized(title)
         guard !name.isEmpty else { return false }
-        if titles.contains(name) { return true }
+        if titles.contains(name) || enigmaTitles.contains(name) { return true }
+        if gog, enigmaGOGOnlyTitles.contains(name) { return true }
         // Short names (smite) only match exactly, so another game is not caught.
         return titles.contains { $0.count >= 8 && name.hasPrefix($0) }
     }
@@ -899,6 +916,7 @@ enum AntiCheatPolicy {
             return isBlocked(title: title, steamAppID: id)
         }
         if profileID.hasPrefix("epic:") { return isBlocked(title: title, epicAppName: String(profileID.dropFirst(5))) }
+        if profileID.hasPrefix("gog:") { return isBlocked(title: title, gog: true) }
         return isBlocked(title: title)
     }
 

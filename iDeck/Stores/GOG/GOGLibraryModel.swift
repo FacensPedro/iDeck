@@ -78,7 +78,7 @@ final class GOGLibraryModel: ObservableObject {
     /// Galaxy builds are installed; no offline installer is used.
     func install(_ game: GOGGame, prefixPath: URL, completion: @escaping (InstallOutcome) -> Void) {
         guard downloadTasks[game.id] == nil else { return }
-        if AntiCheatPolicy.isBlocked(title: game.title) {
+        if AntiCheatPolicy.isBlocked(title: game.title, gog: true) {
             downloadErrors[game.id] = AntiCheatPolicy.message
             completion(.failed)
             return
