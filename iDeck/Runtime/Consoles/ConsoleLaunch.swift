@@ -38,7 +38,7 @@ enum ConsoleLaunch {
     static let xeniaRefusedKey = "consoles.xeniaMemoryRefused.v1"
     /// 3.4: set once xemu stopped for want of geometry shaders on this device; tried again
     /// after 30 days, as with Xenia.
-    static let xemuRefusedKey = "consoles.xemuGeometryShaders.v1"
+    static let xemuRefusedKey = "consoles.xemuGeometryShaders.v2"
 
     /// Whether xemu's log says it stopped on a geometry shader the GPU cannot run (its
     /// OpenGL renderer probes one at start even when Vulkan is chosen, and the Vulkan

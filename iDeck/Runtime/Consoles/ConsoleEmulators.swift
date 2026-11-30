@@ -69,10 +69,19 @@ struct ConsoleEmulator {
     /// emulator is downloaded again (3.3, automatic saves).
     var kept: Set<String> = ["system"]
 
+    /// 3.4: iDeck's own xemu build (.github/workflows/xemu.yml, release "xemu-ideck"):
+    /// upstream xemu with patches/xemu, which draws without geometry shaders (the GPU on
+    /// iOS has none, and the official build stopped on its first shader) and targets
+    /// x86-64-v2, without the AVX the official build needs.
     static let xemu = ConsoleEmulator(
-        console: .xbox, name: "xemu", repository: "xemu-project/xemu",
-        assetMatches: { $0.lowercased().contains("win-x86_64-release") && $0.lowercased().hasSuffix(".zip") },
+        console: .xbox, name: "xemu", repository: "FacensPedro/iDeck", tag: "xemu-ideck",
+        assetMatches: { $0.lowercased() == "xemu-ideck-windows-x86_64.zip" },
         executable: "xemu.exe", stem: "xemu")
+
+    /// Marks an emulator folder that holds iDeck's own build (xemu): an official xemu
+    /// installed before is replaced at the next start.
+    static let ownBuildMarker = ".ideck-build"
+    var needsOwnBuild: Bool { repository == "FacensPedro/iDeck" }
 
     static let xenia = ConsoleEmulator(
         console: .xbox360, name: "Xenia Canary", repository: "xenia-canary/xenia-canary-releases",
@@ -157,7 +166,9 @@ struct ConsoleEmulator {
 
     /// Downloads and unpacks the latest Windows release into C:\iDeck\Emulators.
     func install() async throws -> URL {
-        if let existing = installedExecutable { return existing }
+        let marker = folder.appendingPathComponent(Self.ownBuildMarker)
+        if let existing = installedExecutable,
+           !needsOwnBuild || FileManager.default.fileExists(atPath: marker.path) { return existing }
         let release = tag.map { "tags/" + $0 } ?? "latest"
         var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/releases/\(release)")!)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
@@ -198,6 +209,7 @@ struct ConsoleEmulator {
             }
         }.value
         guard let exe = installedExecutable else { throw InstallError.missingExecutable(name) }
+        if needsOwnBuild { FileManager.default.createFile(atPath: marker.path, contents: Data(asset.name.utf8)) }
         AppLog.record("[consoles] \(name) installed from \(asset.name)")
         return exe
     }

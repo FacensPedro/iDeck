@@ -1,0 +1,528 @@
+diff --git a/hw/xbox/nv2a/pgraph/gl/gpuprops.c b/hw/xbox/nv2a/pgraph/gl/gpuprops.c
+index 67da52c..cc39cb4 100644
+--- a/hw/xbox/nv2a/pgraph/gl/gpuprops.c
++++ b/hw/xbox/nv2a/pgraph/gl/gpuprops.c
+@@ -109,7 +109,8 @@ static GLuint compile_shader(GLenum type, const char *source)
+         log[sizeof(log) - 1] = '\0';
+         fprintf(stderr, "GL shader type %d compilation failed: %s\n", type,
+                 log);
+-        assert(!"GL shader compilation failed");
++        glDeleteShader(shader);
++        return 0;
+     }
+ 
+     return shader;
+@@ -121,6 +122,13 @@ static GLuint create_program(const char *vert_source, const char *geom_source,
+     GLuint vert_shader = compile_shader(GL_VERTEX_SHADER, vert_source);
+     GLuint geom_shader = compile_shader(GL_GEOMETRY_SHADER, geom_source);
+     GLuint frag_shader = compile_shader(GL_FRAGMENT_SHADER, frag_source);
++    if (!vert_shader || !geom_shader || !frag_shader) {
++        /* iDeck: no geometry shaders on this GPU (zink on MoltenVK). */
++        if (vert_shader) glDeleteShader(vert_shader);
++        if (geom_shader) glDeleteShader(geom_shader);
++        if (frag_shader) glDeleteShader(frag_shader);
++        return 0;
++    }
+ 
+     GLuint shader_prog = glCreateProgram();
+     glAttachShader(shader_prog, vert_shader);
+@@ -181,7 +189,13 @@ static uint8_t *render_geom_shader_triangles(int width, int height)
+ 
+     GLuint shader_prog = create_program(
+         vertex_shader_source, geometry_shader_source, fragment_shader_source);
+-    assert(shader_prog != 0);
++    if (shader_prog == 0) {
++        glBindFramebuffer(GL_FRAMEBUFFER, 0);
++        glDeleteFramebuffers(1, &fbo);
++        glBindRenderbuffer(GL_RENDERBUFFER, 0);
++        glDeleteRenderbuffers(1, &rbo);
++        return NULL;
++    }
+ 
+     glUseProgram(shader_prog);
+     check_gl_error("glUseProgram");
+@@ -339,6 +353,10 @@ void pgraph_gl_determine_gpu_properties(void)
+     const int height = 480;
+ 
+     uint8_t *pixels = render_geom_shader_triangles(width, height);
++    if (!pixels) {
++        fprintf(stderr, "GL geometry shaders unavailable; winding not measured\n");
++        return;
++    }
+     determine_triangle_winding_order(pixels, width, height,
+                                      &pgraph_gl_gpu_properties);
+     g_free(pixels);
+diff --git a/hw/xbox/nv2a/pgraph/glsl/common.c b/hw/xbox/nv2a/pgraph/glsl/common.c
+index 887d2a2..7d20fa2 100644
+--- a/hw/xbox/nv2a/pgraph/glsl/common.c
++++ b/hw/xbox/nv2a/pgraph/glsl/common.c
+@@ -19,6 +19,7 @@
+ 
+ #include "common.h"
+ #include "hw/xbox/nv2a/pgraph/pgraph.h"
++#include "geom.h"
+ 
+ #define DECL_UNIFORM_ELEMENT_NAME(type) #type,
+ const char *uniform_element_type_to_str[] = {
+@@ -63,6 +64,18 @@ MString *pgraph_glsl_get_vtx_header(MString *out, bool location, bool smooth,
+                            suffix_s);
+     }
+ 
++    if (pgraph_glsl_no_geometry_shader) {
++        static const char *const extra[] = { "vtxInvW", "vtxZ" };
++        for (int i = 0; i < ARRAY_SIZE(extra); i++) {
++            if (location) {
++                mstring_append_fmt(out, "layout(location = %d) ",
++                                   (int)ARRAY_SIZE(attr) + i);
++            }
++            mstring_append_fmt(out, "noperspective %s float %s%s%s;\n",
++                               in_out_s, prefix_s, extra[i], suffix_s);
++        }
++    }
++
+     return out;
+ }
+ 
+diff --git a/hw/xbox/nv2a/pgraph/glsl/geom.c b/hw/xbox/nv2a/pgraph/glsl/geom.c
+index df933fb..e97050b 100644
+--- a/hw/xbox/nv2a/pgraph/glsl/geom.c
++++ b/hw/xbox/nv2a/pgraph/glsl/geom.c
+@@ -80,8 +80,14 @@ static const char *get_vertex_order(int rot)
+     }
+ }
+ 
++bool pgraph_glsl_no_geometry_shader;
++
+ bool pgraph_glsl_need_geom(const GeomState *state)
+ {
++    if (pgraph_glsl_no_geometry_shader) {
++        return false;
++    }
++
+     /* FIXME: Missing support for 2-sided-poly mode */
+     assert(state->polygon_front_mode == state->polygon_back_mode);
+     enum ShaderPolygonMode polygon_mode = state->polygon_front_mode;
+diff --git a/hw/xbox/nv2a/pgraph/glsl/geom.h b/hw/xbox/nv2a/pgraph/glsl/geom.h
+index a00302f..22ef6fa 100644
+--- a/hw/xbox/nv2a/pgraph/glsl/geom.h
++++ b/hw/xbox/nv2a/pgraph/glsl/geom.h
+@@ -42,6 +42,12 @@ typedef struct GenGeomGlslOptions {
+ 
+ void pgraph_glsl_set_geom_state(PGRAPHState *pg, GeomState *geom);
+ 
++/* iDeck: set when the GPU has no geometry shaders (Metal through MoltenVK on iOS).
++ * Every primitive is then drawn without one: quads, quad strips, polygons and
++ * fans are split into triangles on the CPU, and the fragment shader takes depth
++ * and its slope from noperspective vertex outputs (vtxInvW, vtxZ). */
++extern bool pgraph_glsl_no_geometry_shader;
++
+ bool pgraph_glsl_need_geom(const GeomState *state);
+ 
+ MString *pgraph_glsl_gen_geom(const GeomState *state, GenGeomGlslOptions opts);
+diff --git a/hw/xbox/nv2a/pgraph/glsl/psh.c b/hw/xbox/nv2a/pgraph/glsl/psh.c
+index 9ac8809..de8022c 100644
+--- a/hw/xbox/nv2a/pgraph/glsl/psh.c
++++ b/hw/xbox/nv2a/pgraph/glsl/psh.c
+@@ -30,6 +30,7 @@
+ #include "hw/xbox/nv2a/debug.h"
+ #include "hw/xbox/nv2a/pgraph/pgraph.h"
+ #include "psh.h"
++#include "geom.h"
+ 
+ DEF_UNIFORM_INFO_ARR(PshUniform, PSH_UNIFORM_DECL_X)
+ 
+@@ -997,6 +998,12 @@ static MString* psh_convert(struct PixelShader *ps)
+         );
+ 
+     MString *clip = mstring_new();
++    if (pgraph_glsl_no_geometry_shader) {
++        /* Derivatives before any discard: the depth slope in unscaled pixels. */
++        mstring_append(clip,
++            "float nogsSlopeW = max(abs(dFdx(vtxInvW)) * surfaceScale.x, abs(dFdy(vtxInvW)) * surfaceScale.y);\n"
++            "float nogsSlopeZ = max(abs(dFdx(vtxZ)) * surfaceScale.x, abs(dFdy(vtxZ)) * surfaceScale.y);\n");
++    }
+     mstring_append_fmt(clip, "/*  Window-clip (%slusive) */\n",
+                        ps->state->window_clip_exclusive ? "Exc" : "Inc");
+     if (!ps->state->window_clip_exclusive) {
+@@ -1022,7 +1029,27 @@ static MString* psh_convert(struct PixelShader *ps)
+                              "}\n");
+     }
+ 
+-    if (ps->state->z_perspective) {
++    if (pgraph_glsl_no_geometry_shader && ps->state->z_perspective) {
++        mstring_append(
++            clip,
++            "precise float zvalue = 1.0 / vtxInvW;\n"
++            "if (zvalue > 0.0 && !isinf(zvalue)) {\n"
++            "  float zslopeofs = depthFactor*nogsSlopeW*zvalue*zvalue;\n"
++            "  zvalue += depthOffset;\n"
++            "  zvalue += zslopeofs;\n"
++            "} else {\n"
++            "  zvalue = uintBitsToFloat(0x7F7FFFFFu);\n"
++            "}\n"
++            "if (isnan(zvalue)) {\n"
++            "  zvalue = uintBitsToFloat(0x7F7FFFFFu);\n"
++            "}\n");
++    } else if (pgraph_glsl_no_geometry_shader) {
++        mstring_append(
++            clip,
++            "precise float zvalue = vtxZ;\n"
++            "zvalue += depthOffset;\n"
++            "zvalue += depthFactor*nogsSlopeZ;\n");
++    } else if (ps->state->z_perspective) {
+         mstring_append(
+             clip,
+             "vec2 unscaled_xy = gl_FragCoord.xy / surfaceScale;\n"
+diff --git a/hw/xbox/nv2a/pgraph/glsl/vsh.c b/hw/xbox/nv2a/pgraph/glsl/vsh.c
+index 99aec56..5545681 100644
+--- a/hw/xbox/nv2a/pgraph/glsl/vsh.c
++++ b/hw/xbox/nv2a/pgraph/glsl/vsh.c
+@@ -24,6 +24,7 @@
+ #include "vsh.h"
+ #include "vsh-ff.h"
+ #include "vsh-prog.h"
++#include "geom.h"
+ 
+ DEF_UNIFORM_INFO_ARR(VshUniform, VSH_UNIFORM_DECL_X)
+ 
+@@ -415,6 +416,10 @@ MString *pgraph_glsl_gen_vsh(const VshState *state, GenVshGlslOptions opts)
+                    "  triMZ = 0.0;\n"
+                    "  gl_PointSize = oPts.x;\n"
+     );
++    if (pgraph_glsl_no_geometry_shader) {
++        mstring_append(body, "  vtxInvW = 1.0 / vtxPos.w;\n"
++                             "  vtxZ = vtxPos.z;\n");
++    }
+ 
+     if (state->specular_enable) {
+         mstring_append(body,
+diff --git a/hw/xbox/nv2a/pgraph/vk/draw.c b/hw/xbox/nv2a/pgraph/vk/draw.c
+index bf535b4..f4b39ac 100644
+--- a/hw/xbox/nv2a/pgraph/vk/draw.c
++++ b/hw/xbox/nv2a/pgraph/vk/draw.c
+@@ -54,6 +54,16 @@ static VkPrimitiveTopology get_primitive_topology(PGRAPHState *pg)
+     int polygon_mode = r->shader_binding->state.geom.polygon_front_mode;
+     int primitive_mode = r->shader_binding->state.geom.primitive_mode;
+ 
++    /* iDeck: without geometry shaders these are split into triangles on the CPU
++     * (nogs_triangulate) and drawn as a triangle list. */
++    if (pgraph_glsl_no_geometry_shader &&
++        (primitive_mode == PRIM_TYPE_QUADS ||
++         primitive_mode == PRIM_TYPE_QUAD_STRIP ||
++         primitive_mode == PRIM_TYPE_TRIANGLE_FAN ||
++         (primitive_mode == PRIM_TYPE_POLYGON && polygon_mode == POLY_MODE_FILL))) {
++        return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
++    }
++
+     // FIXME: Replace with LUT
+     switch (primitive_mode) {
+     case PRIM_TYPE_POINTS:
+@@ -2019,6 +2029,73 @@ static void copy_remapped_attributes_to_inline_buffer(PGRAPHState *pg,
+     buffer->buffer_offset += remap.buffer_space_required;
+ }
+ 
++/* iDeck: whether this draw's primitives are split into triangles on the CPU. */
++static bool nogs_needs_triangulation(PGRAPHState *pg)
++{
++    PGRAPHVkState *r = pg->vk_renderer_state;
++    if (!pgraph_glsl_no_geometry_shader) {
++        return false;
++    }
++    int primitive_mode = r->shader_binding->state.geom.primitive_mode;
++    int polygon_mode = r->shader_binding->state.geom.polygon_front_mode;
++    return primitive_mode == PRIM_TYPE_QUADS ||
++           primitive_mode == PRIM_TYPE_QUAD_STRIP ||
++           primitive_mode == PRIM_TYPE_TRIANGLE_FAN ||
++           (primitive_mode == PRIM_TYPE_POLYGON && polygon_mode == POLY_MODE_FILL);
++}
++
++/* Most indices nogs_triangulate writes for n vertices. */
++static size_t nogs_max_indices(size_t n)
++{
++    return n * 3 + 6;
++}
++
++/* Appends the triangle list of one run of n vertices: the vertex numbers in
++ * `in`, or first, first + 1, ... when `in` is NULL. Quads (0,1,2,3) become
++ * (0,1,2) (0,2,3), as the geometry shader split them; quad strips (0,1,2,3)
++ * become (0,1,2) (2,1,3); polygons and fans (0,i,i+1). Returns the count. */
++static size_t nogs_triangulate(int mode, const uint32_t *in, uint32_t first,
++                               size_t n, uint32_t *out)
++{
++#define V(i) (in ? in[(i)] : first + (uint32_t)(i))
++    size_t k = 0;
++    switch (mode) {
++    case PRIM_TYPE_QUADS:
++        for (size_t i = 0; i + 3 < n; i += 4) {
++            out[k++] = V(i); out[k++] = V(i + 1); out[k++] = V(i + 2);
++            out[k++] = V(i); out[k++] = V(i + 2); out[k++] = V(i + 3);
++        }
++        break;
++    case PRIM_TYPE_QUAD_STRIP:
++        for (size_t i = 0; i + 3 < n; i += 2) {
++            out[k++] = V(i); out[k++] = V(i + 1); out[k++] = V(i + 2);
++            out[k++] = V(i + 2); out[k++] = V(i + 1); out[k++] = V(i + 3);
++        }
++        break;
++    default: /* PRIM_TYPE_POLYGON, PRIM_TYPE_TRIANGLE_FAN */
++        for (size_t i = 1; i + 1 < n; i++) {
++            out[k++] = V(0); out[k++] = V(i); out[k++] = V(i + 1);
++        }
++        break;
++    }
++#undef V
++    return k;
++}
++
++/* Draws `count` indices from `indices` (already triangulated) with the bound
++ * vertex buffer. */
++static void nogs_draw_indexed(PGRAPHState *pg, VkDeviceSize index_offset,
++                              size_t count)
++{
++    PGRAPHVkState *r = pg->vk_renderer_state;
++    vkCmdBindIndexBuffer(r->command_buffer,
++                         r->storage_buffers[BUFFER_INDEX].buffer,
++                         index_offset, VK_INDEX_TYPE_UINT32);
++    if (count) {
++        vkCmdDrawIndexed(r->command_buffer, count, 1, 0, 0, 0);
++    }
++}
++
+ void pgraph_vk_flush_draw(NV2AState *d)
+ {
+     PGRAPHState *pg = &d->pgraph;
+@@ -2051,18 +2128,47 @@ void pgraph_vk_flush_draw(NV2AState *d)
+         sync_vertex_ram_buffer(pg);
+         VertexBufferRemap remap = remap_unaligned_attributes(pg, max_element);
+ 
++        /* iDeck: quads, polygons and fans as a triangle list (no geometry shader). */
++        uint32_t *nogs_indices = NULL;
++        size_t nogs_count = 0;
++        if (nogs_needs_triangulation(pg)) {
++            size_t total = 0;
++            for (int i = 0; i < pg->draw_arrays_length; i++) {
++                total += nogs_max_indices(pg->draw_arrays_count[i]);
++            }
++            nogs_indices = g_malloc(total * sizeof(uint32_t));
++            for (int i = 0; i < pg->draw_arrays_length; i++) {
++                nogs_count += nogs_triangulate(
++                    r->shader_binding->state.geom.primitive_mode, NULL,
++                    pg->draw_arrays_start[i], pg->draw_arrays_count[i],
++                    nogs_indices + nogs_count);
++            }
++            ensure_buffer_space(pg, BUFFER_INDEX_STAGING,
++                                MAX(nogs_count, 1) * sizeof(uint32_t));
++        }
++
+         begin_pre_draw(pg);
+         copy_remapped_attributes_to_inline_buffer(pg, remap, 0, max_element);
++        VkDeviceSize nogs_offset = 0;
++        if (nogs_indices) {
++            nogs_offset = pgraph_vk_update_index_buffer(
++                pg, nogs_indices, MAX(nogs_count, 1) * sizeof(uint32_t));
++        }
+         pgraph_vk_begin_debug_marker(r, r->command_buffer, RGBA_BLUE,
+                                      "Draw Arrays");
+         begin_draw(pg);
+         bind_vertex_buffer(pg, remap.attributes, 0);
+-        for (int i = 0; i < pg->draw_arrays_length; i++) {
+-            uint32_t start = pg->draw_arrays_start[i],
+-                     count = pg->draw_arrays_count[i];
+-            NV2A_VK_DPRINTF("- [%d] Start:%d Count:%d", i, start, count);
+-            vkCmdDraw(r->command_buffer, count, 1, start, 0);
++        if (nogs_indices) {
++            nogs_draw_indexed(pg, nogs_offset, nogs_count);
++        } else {
++            for (int i = 0; i < pg->draw_arrays_length; i++) {
++                uint32_t start = pg->draw_arrays_start[i],
++                         count = pg->draw_arrays_count[i];
++                NV2A_VK_DPRINTF("- [%d] Start:%d Count:%d", i, start, count);
++                vkCmdDraw(r->command_buffer, count, 1, start, 0);
++            }
+         }
++        g_free(nogs_indices);
+         end_draw(pg);
+         pgraph_vk_end_debug_marker(r, r->command_buffer);
+ 
+@@ -2077,6 +2183,18 @@ void pgraph_vk_flush_draw(NV2AState *d)
+         size_t index_data_size =
+             pg->inline_elements_length * sizeof(pg->inline_elements[0]);
+ 
++        /* iDeck: quads, polygons and fans as a triangle list (no geometry shader). */
++        uint32_t *nogs_indices = NULL;
++        size_t nogs_count = 0;
++        if (nogs_needs_triangulation(pg)) {
++            nogs_indices = g_malloc(nogs_max_indices(pg->inline_elements_length) *
++                                    sizeof(uint32_t));
++            nogs_count = nogs_triangulate(
++                r->shader_binding->state.geom.primitive_mode,
++                pg->inline_elements, 0, pg->inline_elements_length, nogs_indices);
++            index_data_size = MAX(nogs_count, 1) * sizeof(uint32_t);
++        }
++
+         ensure_buffer_space(pg, BUFFER_INDEX_STAGING, index_data_size);
+ 
+         uint32_t min_element = (uint32_t)-1;
+@@ -2094,16 +2212,21 @@ void pgraph_vk_flush_draw(NV2AState *d)
+         begin_pre_draw(pg);
+         copy_remapped_attributes_to_inline_buffer(pg, remap, 0, max_element + 1);
+         VkDeviceSize buffer_offset = pgraph_vk_update_index_buffer(
+-            pg, pg->inline_elements, index_data_size);
++            pg, nogs_indices ? nogs_indices : pg->inline_elements, index_data_size);
+         pgraph_vk_begin_debug_marker(r, r->command_buffer, RGBA_BLUE,
+                                      "Inline Elements");
+         begin_draw(pg);
+         bind_vertex_buffer(pg, remap.attributes, 0);
+-        vkCmdBindIndexBuffer(r->command_buffer,
+-                             r->storage_buffers[BUFFER_INDEX].buffer,
+-                             buffer_offset, VK_INDEX_TYPE_UINT32);
+-        vkCmdDrawIndexed(r->command_buffer, pg->inline_elements_length, 1, 0, 0,
+-                         0);
++        if (nogs_indices) {
++            nogs_draw_indexed(pg, buffer_offset, nogs_count);
++        } else {
++            vkCmdBindIndexBuffer(r->command_buffer,
++                                 r->storage_buffers[BUFFER_INDEX].buffer,
++                                 buffer_offset, VK_INDEX_TYPE_UINT32);
++            vkCmdDrawIndexed(r->command_buffer, pg->inline_elements_length, 1, 0,
++                             0, 0);
++        }
++        g_free(nogs_indices);
+         end_draw(pg);
+         pgraph_vk_end_debug_marker(r, r->command_buffer);
+ 
+@@ -2133,14 +2256,37 @@ void pgraph_vk_flush_draw(NV2AState *d)
+         }
+         ensure_buffer_space(pg, BUFFER_VERTEX_INLINE_STAGING, offset);
+ 
++        /* iDeck: quads, polygons and fans as a triangle list (no geometry shader). */
++        uint32_t *nogs_indices = NULL;
++        size_t nogs_count = 0;
++        if (nogs_needs_triangulation(pg)) {
++            nogs_indices = g_malloc(nogs_max_indices(pg->inline_buffer_length) *
++                                    sizeof(uint32_t));
++            nogs_count = nogs_triangulate(
++                r->shader_binding->state.geom.primitive_mode, NULL, 0,
++                pg->inline_buffer_length, nogs_indices);
++            ensure_buffer_space(pg, BUFFER_INDEX_STAGING,
++                                MAX(nogs_count, 1) * sizeof(uint32_t));
++        }
++
+         begin_pre_draw(pg);
+         VkDeviceSize buffer_offset = pgraph_vk_update_vertex_inline_buffer(
+             pg, data, sizes, r->num_active_vertex_attribute_descriptions);
++        VkDeviceSize nogs_offset = 0;
++        if (nogs_indices) {
++            nogs_offset = pgraph_vk_update_index_buffer(
++                pg, nogs_indices, MAX(nogs_count, 1) * sizeof(uint32_t));
++        }
+         pgraph_vk_begin_debug_marker(r, r->command_buffer, RGBA_BLUE,
+                                      "Inline Buffer");
+         begin_draw(pg);
+         bind_inline_vertex_buffer(pg, buffer_offset);
+-        vkCmdDraw(r->command_buffer, pg->inline_buffer_length, 1, 0, 0);
++        if (nogs_indices) {
++            nogs_draw_indexed(pg, nogs_offset, nogs_count);
++        } else {
++            vkCmdDraw(r->command_buffer, pg->inline_buffer_length, 1, 0, 0);
++        }
++        g_free(nogs_indices);
+         end_draw(pg);
+         pgraph_vk_end_debug_marker(r, r->command_buffer);
+ 
+@@ -2176,15 +2322,37 @@ void pgraph_vk_flush_draw(NV2AState *d)
+         pgraph_vk_bind_vertex_attributes(d, 0, index_count - 1, true,
+                                          vertex_size, index_count - 1);
+ 
++        /* iDeck: quads, polygons and fans as a triangle list (no geometry shader). */
++        uint32_t *nogs_indices = NULL;
++        size_t nogs_count = 0;
++        if (nogs_needs_triangulation(pg)) {
++            nogs_indices = g_malloc(nogs_max_indices(index_count) * sizeof(uint32_t));
++            nogs_count = nogs_triangulate(
++                r->shader_binding->state.geom.primitive_mode, NULL, 0,
++                index_count, nogs_indices);
++            ensure_buffer_space(pg, BUFFER_INDEX_STAGING,
++                                MAX(nogs_count, 1) * sizeof(uint32_t));
++        }
++
+         begin_pre_draw(pg);
+         void *inline_array_data = pg->inline_array;
+         VkDeviceSize buffer_offset = pgraph_vk_update_vertex_inline_buffer(
+             pg, &inline_array_data, &inline_array_data_size, 1);
++        VkDeviceSize nogs_offset = 0;
++        if (nogs_indices) {
++            nogs_offset = pgraph_vk_update_index_buffer(
++                pg, nogs_indices, MAX(nogs_count, 1) * sizeof(uint32_t));
++        }
+         pgraph_vk_begin_debug_marker(r, r->command_buffer, RGBA_BLUE,
+                                      "Inline Array");
+         begin_draw(pg);
+         bind_inline_vertex_buffer(pg, buffer_offset);
+-        vkCmdDraw(r->command_buffer, index_count, 1, 0, 0);
++        if (nogs_indices) {
++            nogs_draw_indexed(pg, nogs_offset, nogs_count);
++        } else {
++            vkCmdDraw(r->command_buffer, index_count, 1, 0, 0);
++        }
++        g_free(nogs_indices);
+         end_draw(pg);
+         pgraph_vk_end_debug_marker(r, r->command_buffer);
+         NV2A_VK_DGROUP_END();
+diff --git a/hw/xbox/nv2a/pgraph/vk/gpuprops.c b/hw/xbox/nv2a/pgraph/vk/gpuprops.c
+index ecc8bb3..53894cb 100644
+--- a/hw/xbox/nv2a/pgraph/vk/gpuprops.c
++++ b/hw/xbox/nv2a/pgraph/vk/gpuprops.c
+@@ -590,6 +590,13 @@ void pgraph_vk_determine_gpu_properties(NV2AState *d)
+     const int width = 640;
+     const int height = 480;
+ 
++    if (pgraph_glsl_no_geometry_shader) {
++        /* No geometry shader runs, so its winding does not matter. */
++        memset(&pgraph_vk_gpu_properties.geom_shader_winding, 0,
++               sizeof(pgraph_vk_gpu_properties.geom_shader_winding));
++        return;
++    }
++
+     uint8_t *pixels = render_geom_shader_triangles(d, width, height);
+     determine_triangle_winding_order(pixels, width, height,
+                                      &pgraph_vk_gpu_properties);
+diff --git a/hw/xbox/nv2a/pgraph/vk/instance.c b/hw/xbox/nv2a/pgraph/vk/instance.c
+index 7044a7e..7628009 100644
+--- a/hw/xbox/nv2a/pgraph/vk/instance.c
++++ b/hw/xbox/nv2a/pgraph/vk/instance.c
+@@ -590,11 +590,11 @@ static bool create_logical_device(PGRAPHState *pg, Error **errp)
+         }
+         F(depthClamp, true),
+         F(fillModeNonSolid, true),
+-        F(geometryShader, true),
++        F(geometryShader, false),
+         F(occlusionQueryPrecise, true),
+         F(samplerAnisotropy, false),
+         F(shaderClipDistance, true),
+-        F(shaderTessellationAndGeometryPointSize, true),
++        F(shaderTessellationAndGeometryPointSize, false),
+         F(wideLines, false),
+         #undef F
+         // clang-format on
+@@ -617,6 +617,20 @@ static bool create_logical_device(PGRAPHState *pg, Error **errp)
+         return false;
+     }
+ 
++    /* iDeck: draw without geometry shaders when the GPU has none (MoltenVK),
++     * or when XEMU_NO_GEOMETRY_SHADER=1 asks for it. */
++    pgraph_glsl_no_geometry_shader =
++        r->enabled_physical_device_features.geometryShader != VK_TRUE ||
++        (getenv("XEMU_NO_GEOMETRY_SHADER") &&
++         atoi(getenv("XEMU_NO_GEOMETRY_SHADER")) != 0);
++    if (pgraph_glsl_no_geometry_shader) {
++        r->enabled_physical_device_features.geometryShader = VK_FALSE;
++        r->enabled_physical_device_features.shaderTessellationAndGeometryPointSize = VK_FALSE;
++        fprintf(stderr, "No geometry shaders: primitives are split into "
++                        "triangles on the CPU and depth comes from the "
++                        "fragment shader\n");
++    }
++
+     void *next_struct = NULL;
+ 
+     VkPhysicalDeviceCustomBorderColorFeaturesEXT custom_border_features;
