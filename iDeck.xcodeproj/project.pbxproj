@@ -66,6 +66,7 @@
 		F3A000000000000000000013 /* BenchmarkSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A000000000000000000013 /* BenchmarkSession.swift */; };
 		F3B000000000000015748B5D /* GuestCodeDump.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B000000000000015748B5D /* GuestCodeDump.swift */; };
 		F3B0000000000000DDD86B7E /* ICUForwarders.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000DDD86B7E /* ICUForwarders.swift */; };
+		F3B0000000000000DDD86B7F /* PS3Decrypt.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000DDD86B7F /* PS3Decrypt.swift */; };
 		F3B00000000000004794F4DE /* UbisoftConnectSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000004794F4DE /* UbisoftConnectSetup.swift */; };
 		F3B0000000000000B11CCC59 /* EASteamBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000B11CCC59 /* EASteamBridge.swift */; };
 		F3B0000000000000960A73E1 /* JailbreakEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000960A73E1 /* JailbreakEnvironment.swift */; };
@@ -287,6 +288,7 @@
 		F4A000000000000000000013 /* BenchmarkSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkSession.swift; sourceTree = "<group>"; };
 		F4B000000000000015748B5D /* GuestCodeDump.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/GuestCodeDump.swift; sourceTree = "<group>"; };
 		F4B0000000000000DDD86B7E /* ICUForwarders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ICUForwarders.swift; sourceTree = "<group>"; };
+		F4B0000000000000DDD86B7F /* PS3Decrypt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/PS3Decrypt.swift; sourceTree = "<group>"; };
 		F4B00000000000004794F4DE /* UbisoftConnectSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stores/Ubisoft/UbisoftConnectSetup.swift; sourceTree = "<group>"; };
 		F4B0000000000000B11CCC59 /* EASteamBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stores/EA/EASteamBridge.swift; sourceTree = "<group>"; };
 		F4B0000000000000960A73E1 /* JailbreakEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MadeiraJIT/JailbreakEnvironment.swift; sourceTree = "<group>"; };
@@ -572,6 +574,7 @@
 				F3A000000000000000000013 /* BenchmarkSession.swift in Sources */,
 				F3B000000000000015748B5D /* GuestCodeDump.swift in Sources */,
 				F3B0000000000000DDD86B7E /* ICUForwarders.swift in Sources */,
+				F3B0000000000000DDD86B7F /* PS3Decrypt.swift in Sources */,
 				F3B00000000000004794F4DE /* UbisoftConnectSetup.swift in Sources */,
 				F3B0000000000000B11CCC59 /* EASteamBridge.swift in Sources */,
 				F3B0000000000000960A73E1 /* JailbreakEnvironment.swift in Sources */,
@@ -833,6 +836,7 @@
 				F4A000000000000000000013 /* BenchmarkSession.swift */,
 				F4B000000000000015748B5D /* GuestCodeDump.swift */,
 				F4B0000000000000DDD86B7E /* ICUForwarders.swift */,
+				F4B0000000000000DDD86B7F /* PS3Decrypt.swift */,
 				F4B00000000000004794F4DE /* UbisoftConnectSetup.swift */,
 				F4B0000000000000B11CCC59 /* EASteamBridge.swift */,
 				F4B0000000000000960A73E1 /* JailbreakEnvironment.swift */,

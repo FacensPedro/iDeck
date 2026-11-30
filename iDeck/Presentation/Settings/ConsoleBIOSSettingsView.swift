@@ -24,7 +24,7 @@ struct ConsoleBIOSSettingsView: View {
                 } label: {
                     Label(tr("Install BIOS"), systemImage: "square.and.arrow.down")
                 }
-                .disabled(consoles.importing != nil)
+                .disabled(consoles.installingSystem != nil)
             } footer: {
                 Text(tr("Pick the files together, or a .zip or .7z with them: iDeck recognises each one."))
             }
@@ -57,7 +57,7 @@ struct ConsoleBIOSSettingsView: View {
                                 .font(.title3)
                         }
                         .buttonStyle(.borderless)
-                        .disabled(consoles.importing != nil)
+                        .disabled(consoles.installingSystem != nil)
                         .accessibilityLabel(tr("Download"))
                     }
                 }
@@ -67,7 +67,7 @@ struct ConsoleBIOSSettingsView: View {
             } footer: {
                 Text(tr("The PlayStation 3 system software comes from Sony's update server."))
             }
-            if let name = consoles.importing {
+            if let name = consoles.installingSystem {
                 Section { HStack { ProgressView(); Text(tr("Importing %@...", name)) } }
             }
             if let message {

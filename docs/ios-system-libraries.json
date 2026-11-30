@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 148,
+      "files": 149,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -916,9 +916,9 @@
       "examples": [
         "iDeck/NativeRuntime/Bridges/EpicChunkCodec.cpp",
         "iDeck/NativeRuntime/Bridges/SteamNativeCore.c",
-        "iDeck/SwiftSteam/Content/ContentDecryptor.swift"
+        "iDeck/Runtime/Consoles/PS3Decrypt.swift"
       ],
-      "files": 4,
+      "files": 5,
       "framework": "CommonCrypto",
       "group": "Security",
       "linked_by_madeira": false,

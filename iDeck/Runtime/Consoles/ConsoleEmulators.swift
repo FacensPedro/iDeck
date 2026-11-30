@@ -333,7 +333,8 @@ final class ConsoleGames: ObservableObject {
             let folder = Self.folder(console)
             let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
             for name in names where !name.hasPrefix(".") && !name.hasSuffix(".ideck.json") && !name.hasSuffix(".folder")
-                && !name.hasSuffix(Self.iconSuffix) {
+                && !name.hasSuffix(Self.iconSuffix)
+                && !name.lowercased().hasSuffix(".dkey") && !name.hasSuffix(".ideck-decrypting") {
                 var game = ConsoleGame(console: console, fileName: name)
                 if let data = try? Data(contentsOf: Self.sidecarURL(game.url)),
                    let sidecar = try? JSONDecoder().decode(Sidecar.self, from: data), sidecar.version == 3,
@@ -489,6 +490,9 @@ final class ConsoleGames: ObservableObject {
 
     /// What is being imported, for the Installed page ("Importing Halo.7z...").
     @Published var importing: String?
+    /// 3.3.1: what system files are being installed, apart from games: a game being
+    /// imported no longer turns off the Install BIOS button.
+    @Published var installingSystem: String?
 
     /// Off the main thread (3.3): unpacking a multi-GB .7z on it froze the app, and
     /// iOS killed it (SIGKILL in LzmaDec under addPickedFile).
@@ -516,6 +520,11 @@ final class ConsoleGames: ObservableObject {
         if fm.fileExists(atPath: picked.path, isDirectory: &isFolder), isFolder.boolValue {
             guard let console = known ?? detect(picked) else { return picked }
             try store(picked, name: picked.lastPathComponent, console: console, move: false)
+            return nil
+        }
+        // 3.3.1: a PS3 disc key (.dkey) goes beside the PS3 games, where PS3Decrypt finds it.
+        if picked.pathExtension.lowercased() == "dkey" {
+            try store(picked, name: picked.lastPathComponent, console: .ps3, move: false)
             return nil
         }
         if let folder = try unpackedGameFolder(picked) {
@@ -582,7 +591,7 @@ final class ConsoleGames: ObservableObject {
             var name = [CChar](repeating: 0, count: 1024)
             var message = [CChar](repeating: 0, count: 512)
             // No .cue, .m3u or .sfo inside: a single-image archive, unpacked as before.
-            guard ideck_7z_largest_name(picked.path, "cue,m3u,sfo", &name, name.count, &message, message.count) == 0 else { return nil }
+            guard ideck_7z_largest_name(picked.path, "cue,m3u,sfo,dkey", &name, name.count, &message, message.count) == 0 else { return nil }
             guard ideck_7z_extract_all(picked.path, folder.path, &message, message.count) == 0 else {
                 try? fm.removeItem(at: folder)
                 throw SevenZipError(message: String(cString: message))
@@ -592,7 +601,7 @@ final class ConsoleGames: ObservableObject {
         try GameZip.extract(archive: picked, to: folder)
         var several = false
         if let walker = fm.enumerator(at: folder, includingPropertiesForKeys: nil) {
-            for case let url as URL in walker where ["cue", "m3u", "sfo"].contains(url.pathExtension.lowercased()) {
+            for case let url as URL in walker where ["cue", "m3u", "sfo", "dkey"].contains(url.pathExtension.lowercased()) {
                 several = true
                 break
             }
@@ -609,8 +618,8 @@ final class ConsoleGames: ObservableObject {
     @discardableResult
     func installSystemFiles(from chosen: [URL]) async throws -> [SystemFile] {
         guard let first = chosen.first else { return [] }
-        importing = chosen.count == 1 ? first.lastPathComponent : tr("BIOS files")
-        defer { importing = nil }
+        installingSystem = chosen.count == 1 ? first.lastPathComponent : tr("BIOS files")
+        defer { installingSystem = nil }
         let (installed, used) = try await Task.detached(priority: .userInitiated) { () throws -> ([SystemFile], [URL]) in
             let fm = FileManager.default
             var done: [SystemFile] = []
@@ -687,11 +696,18 @@ final class ConsoleGames: ObservableObject {
         }
     }
 
+    /// 3.3.1: the game leaves the list at once and its files are deleted off the main
+    /// thread. Deleting a big game folder on it (a PS1 .cue with its tracks) blocked the
+    /// app while the details page closed, and iOS stopped it.
     func remove(_ game: ConsoleGame) {
-        try? FileManager.default.removeItem(at: game.url)
-        try? FileManager.default.removeItem(at: Self.sidecarURL(game.url))
-        try? FileManager.default.removeItem(at: Self.iconURL(game.url))
-        refresh()
+        games.removeAll { $0.id == game.id }
+        let urls = [game.url, Self.sidecarURL(game.url), Self.iconURL(game.url)]
+        Task {
+            await Task.detached(priority: .userInitiated) {
+                for url in urls { try? FileManager.default.removeItem(at: url) }
+            }.value
+            refresh()
+        }
     }
 
     /// The system files a console's games cannot start without.

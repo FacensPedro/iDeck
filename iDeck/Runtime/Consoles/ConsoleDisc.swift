@@ -44,6 +44,18 @@ enum ConsoleDisc {
         }
     }
 
+    /// 3.3.1: the sector of PS3_GAME/PARAM.SFO in a PS3 disc image (PS3Decrypt checks
+    /// the disc key on it).
+    static func ps3ParamSector(_ url: URL) -> UInt32? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let (iso, pvd) = iso9660(handle), iso.sectorSize == 2048, iso.dataOffset == 0,
+              let rootLBA = le32(pvd, 156 + 2), let rootSize = le32(pvd, 156 + 10),
+              let game = iso.entries(rootLBA, rootSize).first(where: { $0.folder && $0.name == "PS3_GAME" }),
+              let param = iso.entries(game.lba, game.size).first(where: { $0.name == "PARAM.SFO" }) else { return nil }
+        return param.lba
+    }
+
     /// A game folder: a PS3 game (PS3_GAME/PARAM.SFO, or PARAM.SFO beside USRDIR), or
     /// a PlayStation disc's .cue with its tracks (read from the first image beside it).
     static func inspectFolder(_ folder: URL) -> ConsoleDiscInfo? {

@@ -225,8 +225,8 @@ extension ConsoleGames {
     /// offers on playstation.com) into RPCS3's folder; RPCS3 installs it on the next
     /// PS3 start.
     func downloadPS3Firmware() async throws {
-        importing = "PS3UPDAT.PUP"
-        defer { importing = nil }
+        installingSystem = "PS3UPDAT.PUP"
+        defer { installingSystem = nil }
         var url: URL?
         for scheme in ["https", "http"] {
             guard let list = URL(string: "\(scheme)://fus01.ps3.update.playstation.net/update/ps3/list/us/ps3-updatelist.txt"),
