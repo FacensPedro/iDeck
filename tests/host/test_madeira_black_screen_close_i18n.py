@@ -64,7 +64,6 @@ class MadeiraBlackScreenCloseAndLocalizationTests(unittest.TestCase):
             "Retry Close",
             "Keep Waiting",
             "Return to Game",
-            "Keep helper processes running",
         ):
             with self.subTest(key=key):
                 pos = source.index('"' + key)
@@ -87,7 +86,7 @@ class MadeiraBlackScreenCloseAndLocalizationTests(unittest.TestCase):
         self.assertIn('Text(tr("Closing Wine and wineserver..."))', session)
         self.assertIn('.alert(tr("Wine did not close")', session)
         self.assertIn("Text(tr(coordinator.windowsCloseWarning ?? \"\"))", session)
-        self.assertIn('DetailToggleRow(title: tr("Keep helper processes running")', main)
+        self.assertNotIn('Keep helper processes running', main)
 
 
 if __name__ == "__main__":

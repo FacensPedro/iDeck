@@ -57,12 +57,10 @@ class WineStartupSessionTests(unittest.TestCase):
         self.assertIn("MADEIRA_WORKDIR", NATIVE)
         self.assertNotIn('setenv("MADEIRA_WORKDIR", windowsFolder.UTF8String, 1)', NATIVE)
 
-    def test_opt_in_child_process_compatibility(self):
-        self.assertIn("var keepChildProcessesRunning: Bool = false", PROFILES)
-        self.assertIn("decodeIfPresent(Bool.self, forKey: .keepChildProcessesRunning) ?? false", PROFILES)
+    def test_helper_processes_always_kept(self):
         self.assertIn('setenv("MADEIRA_WAIT_CHILDREN", "1", 1)', ENVIRONMENT)
-        self.assertIn('unsetenv("MADEIRA_WAIT_CHILDREN")', ENVIRONMENT)
-        self.assertIn("isOn: $profile.keepChildProcessesRunning", UI)
+        self.assertNotIn('unsetenv("MADEIRA_WAIT_CHILDREN")', ENVIRONMENT)
+        self.assertNotIn("isOn: $profile.keepChildProcessesRunning", UI)
 
     def test_memory_entitlement_is_requested(self):
         self.assertIn("com.apple.developer.kernel.increased-memory-limit", ENTITLEMENTS)

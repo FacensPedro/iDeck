@@ -39,6 +39,7 @@
 - A game started through Steam's own client (Madeira Dock) gets its recommended settings again: the launch passed only the game's folder, and the settings were looked up by folder only with an App ID, so every such game ran with the standard ones. Bully: Scholarship Edition stayed on its loading screen without its DirectDraw setting (no OpenGL); Assassin's Creed IV Black Flag and the others were affected too.
 
 ### Library
+- Every game starts with its helper processes kept running (a launcher, the game it starts, a program it waits for), as installers already did; the game's "Keep helper processes running" switch is gone.
 - The library has a plain black background on every page: the selected game's cover no longer sits behind it.
 
 ### Diagnostics

@@ -129,7 +129,6 @@ enum Translations {
         "Retry Close": ["pt": "Tentar encerrar novamente", "es": "Reintentar el cierre"],
         "Keep Waiting": ["pt": "Continuar aguardando", "es": "Seguir esperando"],
         "Return to Game": ["pt": "Voltar ao jogo", "es": "Volver al juego"],
-        "Keep helper processes running": ["pt": "Manter processos auxiliares em execução", "es": "Mantener procesos auxiliares en ejecución"],
 
         "Share Wine log": ["pt": "Compartilhar log do Wine", "es": "Compartir registro de Wine"],
         "Wine started, but no game frame was detected. The selected executable may require Steam, a different working folder or missing runtime DLLs.": ["pt": "O Wine iniciou, mas nenhum quadro do jogo foi detectado. O executável pode precisar do cliente Steam, de outra pasta de trabalho ou de DLLs ausentes.", "es": "Wine se inició, pero no se detectaron fotogramas del juego. El ejecutable puede necesitar Steam, otra carpeta de trabajo o DLL faltantes."],

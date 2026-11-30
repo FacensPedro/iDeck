@@ -20,9 +20,6 @@ struct WindowsGameProfileForm: View {
                 DetailPickerRow(title: tr("Code checks"), selection: $profile.codeChecks,
                                 choices: WindowsGameProfile.codeCheckModes,
                                 icon: "checkmark.shield.fill", iconColor: .orange)
-                DetailToggleRow(title: tr("Keep helper processes running"),
-                                isOn: $profile.keepChildProcessesRunning,
-                                icon: "square.stack.3d.up.fill", iconColor: .gray)
                 DetailButtonRow(title: tr("Reset to Recommended"), systemImage: "arrow.counterclockwise",
                                 showsDivider: false) {
                     GameRecommendations.applySwitches(for: profile.id, to: &profile)
