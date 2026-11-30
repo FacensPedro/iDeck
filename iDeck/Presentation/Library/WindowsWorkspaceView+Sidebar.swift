@@ -358,7 +358,9 @@ extension WindowsWorkspaceView {
                 let firmware = ConsoleLaunch.installsPS3Firmware(game.console)
                 profile.arguments = ConsoleLaunch.prepare(game, exe: exe)
                 // Xenia's code needs AVX, which the x86 translation then provides.
-                if game.console == .xbox360 { profile.avxEnabled = true }
+                // 3.3.1: xemu's Windows build is compiled for AVX too (vmovaps in its function
+                // prologues: c000001d at once without it).
+                if game.console == .xbox360 || game.console == .xbox { profile.avxEnabled = true }
                 // 3.3: the console's own controller on screen (a DualShock for PlayStation games).
                 VirtualPadStyle.current = game.console.padStyle
                 coordinator.launchWindowsProgram(at: exe, profile: profile, detectInstaller: false)
