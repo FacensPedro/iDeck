@@ -154,9 +154,11 @@ extension WindowsEnvironment {
             lines += recommendation.config.split(separator: "\n").map(String.init)
                 .filter { !$0.hasPrefix("#") && !$0.trimmingCharacters(in: .whitespaces).isEmpty }
             SteamLog.event("[wine-launch] recommended settings: \(recommendation.id) v\(recommendation.version)")
+            AutoDLLManager.nativeXACTProgram = recommendation.nativeXACTProgram
             Self.setD3D9OlderNvidia(recommendation.olderNvidia == true)
         } else {
             Self.setD3D9OlderNvidia(false)
+            AutoDLLManager.nativeXACTProgram = nil
         }
         lines += VirtualSwap.configLines(existing: lines)
         let runtime = Self.hasGLVulkanRuntime

@@ -265,8 +265,8 @@
         "DispatchQueue",
         "dispatch_get_main_queue",
         "dispatch_async",
-        "DispatchSource",
-        "DispatchSemaphore"
+        "DispatchSemaphore",
+        "DispatchSource"
       ],
       "used": true,
       "used_via": "iDeck"

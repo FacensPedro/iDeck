@@ -115,7 +115,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | AVFoundation | 3 | AVAudioSession, AVFoundation, AVAudioSessionPortDescription |
 | Combine | 3 | Published, sink, ObservableObject |
 | Darwin | 46 | vm_address_t, setenv, mach_task_self_, vm_size_t, unsetenv |
-| Dispatch | 21 | DispatchQueue, dispatch_get_main_queue, dispatch_async, DispatchSource, DispatchSemaphore |
+| Dispatch | 21 | DispatchQueue, dispatch_get_main_queue, dispatch_async, DispatchSemaphore, DispatchSource |
 | Foundation | 69 | URL, Data, FileManager, Date, UserDefaults |
 | MachO | 5 | _dyld_image_count, mach_header, _dyld_get_image_header, _dyld_get_image_name, mach_header_64 |
 | os | 2 | os_proc_available_memory, os_log_with_type |

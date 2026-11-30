@@ -191,6 +191,10 @@ class WindowsEnvironment {
               // downloaded and put in place before this start (it waited for the next one).
               AutoDLLManager.resolve(check, program: binary, prefix: MadeiraDock.prefix, waitForDownloads: true)
           }
+          // 3.4: Microsoft's XACT for a game whose recommendation asks for it (Bully).
+          if let program = AutoDLLManager.nativeXACTProgram {
+              SteamLog.event("[xact] " + AutoDLLManager.provideNativeXACT(program: program, prefix: MadeiraDock.prefix))
+          }
           // As Madeira's Dock launch (ContentView): measure the game's own fixed-base
           // exe first, so the pool is placed above it. iDeck never did, so a 64-bit
           // exe without relocations that is larger than the 128MB executable window

@@ -157,4 +157,59 @@ extension AutoDLLManager {
         AppLog.record("[auto-dll] undo: \(removed) DLL(s) removed from game folders")
         return removed
     }
+
+    // MARK: Microsoft's XACT (3.4)
+
+    /// The program of this launch that gets Microsoft's XACT (its recommendation's
+    /// nativeXACTProgram), set while the session's config is written.
+    nonisolated(unsafe) static var nativeXACTProgram: String?
+
+    /// XACT 3.1 and the XAudio2 it plays through (32-bit; XACT 3.1's games are).
+    static let nativeXACTModules = ["xactengine3_1", "xaudio2_1"]
+
+    /// Puts Microsoft's XACT 3.1 and XAudio2 2.1, from the cached DirectX runtime, in the
+    /// prefix's 32-bit system folder, where their COM classes point, and makes Wine
+    /// prefer them for `program` only (AppDefaults; every other program keeps Wine's).
+    /// Off the main thread the runtime is downloaded first, for up to three minutes.
+    /// Returns a line for the log.
+    static func provideNativeXACT(program: String, prefix: URL) -> String {
+        if !isCached(directX), !Thread.isMainThread {
+            let done = DispatchSemaphore(value: 0)
+            Task.detached(priority: .userInitiated) {
+                do { try await prepare(directX) } catch {
+                    AppLog.record("[auto-dll] \(directX.title): download failed: \(error.localizedDescription)")
+                }
+                done.signal()
+            }
+            _ = done.wait(timeout: .now() + 180)
+        }
+        guard isCached(directX) else {
+            prefetch(directX)
+            return "\(program): Microsoft's DirectX runtime is still downloading; Wine's XACT is used this time"
+        }
+        let fm = FileManager.default
+        let system = prefix.appendingPathComponent("drive_c/windows/syswow64", isDirectory: true)
+        var placed: [String] = []
+        for module in nativeXACTModules {
+            let source = cacheFolder(directX, machine: 0x014C).appendingPathComponent(module + ".dll")
+            let target = system.appendingPathComponent(module + ".dll")
+            guard isValidDLL(source, machine: 0x014C) else { continue }
+            if let a = try? Data(contentsOf: source), let b = try? Data(contentsOf: target), a == b {
+                placed.append(module)
+                continue
+            }
+            try? fm.removeItem(at: target)
+            if (try? fm.copyItem(at: source, to: target)) != nil { placed.append(module) }
+        }
+        guard !placed.isEmpty else { return "\(program): Microsoft's XACT is not in the DirectX runtime cache" }
+        guard wine_process_is_running() == 0, wineserver_is_running() == 0 else {
+            return "\(program): Microsoft's XACT placed, but a Windows session is running; Wine prefers it from the next start"
+        }
+        let key = "Software\\Wine\\AppDefaults\\" + program + "\\DllOverrides"
+        let values = placed.map { SteamInstallValue(hive: .user, key: key, name: $0, data: .string("native,builtin"), followsInstall: true) }
+        do { _ = try EARegistry.write(values, prefix: prefix) } catch {
+            return "\(program): Microsoft's XACT placed, but its DLL overrides were not written (\(error.localizedDescription))"
+        }
+        return "\(program): Microsoft's \(placed.joined(separator: ", ")) in use (Wine's XACT left the sound silent)"
+    }
 }
