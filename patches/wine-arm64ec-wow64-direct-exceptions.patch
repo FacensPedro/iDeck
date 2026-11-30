@@ -35,19 +35,20 @@ diff --git a/dlls/ntdll/signal_arm64ec.c b/dlls/ntdll/signal_arm64ec.c
 index 9ed09f7e4d..0536791e7b 100644
 --- a/dlls/ntdll/signal_arm64ec.c
 +++ b/dlls/ntdll/signal_arm64ec.c
-@@ -3569,9 +3569,75 @@ static void dispatch_syscall( ARM64_NT_CONTEXT *context )
+@@ -3569,9 +3569,76 @@ static void dispatch_syscall( ARM64_NT_CONTEXT *context )
  }
  
  
 +/* iDeck 3.4: wow64.dll and the 32-bit FEX are native ARM64 (not ARM64EC) modules. Their
 + * functions are called with a plain branch, as signal_arm64.c's KiUserExceptionDispatcher
 + * does, so the ARM64EC call checker never takes them for x64 code. */
-+extern void ios_call_native_arm64( void *func, void *arg0, void *arg1 );
-+__ASM_GLOBAL_FUNC( "#ios_call_native_arm64",
-+                   "mov x16, x0\n\t"
-+                   "mov x0, x1\n\t"
-+                   "mov x1, x2\n\t"
-+                   "br x16" )
++static void __attribute__((naked)) ios_call_native_arm64( void *func, void *arg0, void *arg1 )
++{
++    asm( "mov x16, x0\n\t"
++         "mov x0, x1\n\t"
++         "mov x1, x2\n\t"
++         "br x16" );
++}
 +
 +/* iDeck 3.4: a 32-bit program's exception never reached it.
 + *

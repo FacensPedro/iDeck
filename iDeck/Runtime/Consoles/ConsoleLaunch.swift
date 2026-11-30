@@ -30,12 +30,12 @@ enum ConsoleLaunch {
         }
     }
 
-    /// The system files the game needs, or why it cannot start yet.
-    @MainActor
     /// 3.4: set once Xenia's memory was refused on this device (the session's end found it);
     /// tried again after 30 days, when a newer Xenia build may place it elsewhere.
     static let xeniaRefusedKey = "consoles.xeniaMemoryRefused.v1"
 
+    /// The system files the game needs, or why it cannot start yet.
+    @MainActor
     static func check(_ console: GameConsole) throws {
         // The same answer at once, instead of starting Xenia to fail again after 20 s.
         if console == .xbox360, let refused = UserDefaults.standard.object(forKey: xeniaRefusedKey) as? Date,
