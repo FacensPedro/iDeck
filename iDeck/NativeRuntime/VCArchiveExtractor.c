@@ -118,7 +118,7 @@ static int name_match(const char *filename, const char *wanted) {
     return 0;
 }
 
-#define MAX_WANTED 64
+#define MAX_WANTED 128 /* 3.4: the DirectX runtime list has 91 names; 64 refused it whole */
 
 typedef struct {
     const char *const *wanted;
