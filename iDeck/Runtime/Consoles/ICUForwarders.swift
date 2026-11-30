@@ -29,19 +29,39 @@ enum ICUForwarders {
     }
 
     /// Downloads ICU and writes the forwarders beside the program, once.
+    /// 3.3.1: the newest release with a Windows x64 build (the latest release can be one
+    /// without it), and the files are checked afterwards: before, a launch could go on
+    /// with no icuuc.dll and stop at once on c0000135.
     static func ensure(in folder: URL) async throws {
         guard needed(in: folder) else { return }
-        var request = URLRequest(url: URL(string: "https://api.github.com/repos/unicode-org/icu/releases/latest")!)
+        var request = URLRequest(url: URL(string: "https://api.github.com/repos/unicode-org/icu/releases?per_page=10")!)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("iDeck", forHTTPHeaderField: "User-Agent")
         struct Release: Decodable { struct Asset: Decodable { let name: String; let browser_download_url: URL }; let assets: [Asset] }
         guard let (data, _) = try? await URLSession.shared.data(for: request),
-              let release = try? JSONDecoder().decode(Release.self, from: data),
-              let asset = release.assets.first(where: { $0.name.contains("Win64-MSVC") && $0.name.hasSuffix(".zip") }),
-              let (zip, _) = try? await URLSession.shared.download(from: asset.browser_download_url) else { throw Failure.download }
+              let releases = try? JSONDecoder().decode([Release].self, from: data),
+              let asset = releases.lazy.compactMap({ $0.assets.first(where: { isWindowsBuild($0.name) }) }).first,
+              let (zip, _) = try? await URLSession.shared.download(from: asset.browser_download_url) else {
+            AppLog.record("[icu] no Windows x64 build of ICU could be downloaded")
+            throw Failure.download
+        }
         defer { try? FileManager.default.removeItem(at: zip) }
-        try await Task.detached(priority: .utility) { try install(zip: zip, into: folder) }.value
+        do {
+            try await Task.detached(priority: .utility) { try install(zip: zip, into: folder) }.value
+        } catch {
+            AppLog.record("[icu] \(asset.name): \(error.localizedDescription)")
+            throw error
+        }
+        let fm = FileManager.default
+        guard ["icuuc.dll", "icuin.dll"].allSatisfy({ fm.fileExists(atPath: folder.appendingPathComponent($0).path) }) else {
+            throw Failure.files
+        }
         AppLog.record("[icu] \(asset.name): icuuc.dll and icuin.dll forward to it beside \(folder.lastPathComponent)'s Qt 6")
+    }
+
+    static func isWindowsBuild(_ name: String) -> Bool {
+        let lower = name.lowercased()
+        return lower.contains("win64") && lower.hasSuffix(".zip") && !lower.contains("pdb")
     }
 
     static func install(zip: URL, into folder: URL) throws {
@@ -49,6 +69,13 @@ enum ICUForwarders {
         let temp = fm.temporaryDirectory.appendingPathComponent("ideck-icu-" + UUID().uuidString, isDirectory: true)
         defer { try? fm.removeItem(at: temp) }
         try GameZip.extract(archive: zip, to: temp)
+        // Some ICU releases put the Windows files in a second .zip inside the download.
+        if let walker = fm.enumerator(at: temp, includingPropertiesForKeys: nil) {
+            let inner = walker.compactMap { $0 as? URL }.filter { $0.pathExtension.lowercased() == "zip" }
+            for (index, file) in inner.enumerated() {
+                try GameZip.extract(archive: file, to: temp.appendingPathComponent("inner-\(index)", isDirectory: true))
+            }
+        }
         var found: [String: URL] = [:]       // "uc", "in", "dt" -> file
         var version = ""
         if let walker = fm.enumerator(at: temp, includingPropertiesForKeys: nil) {
