@@ -45,9 +45,17 @@ enum EASteamBridge {
         }
         if library.owned.isEmpty, let games = try? await EAAPI.shared.ownedGames() { library.owned = games }
         let contentIDs = Set(EAInstallerData.contentIDs(folder: gameFolder) + [launch.contentID].compactMap { $0 })
-        guard let offer = library.owned.first(where: { $0.contentID.map(contentIDs.contains) == true }) else {
+        var offer = library.owned.first(where: { $0.contentID.map(contentIDs.contains) == true })
+        // 3.4: a Steam purchase linked to the EA account is listed under EA's STEAM storefront,
+        // not under EA (the library above), with its own offer per edition; look there too.
+        var linkedRead = false
+        if offer == nil, let linked = try? await EAAPI.shared.ownedGames(storefronts: ["EA", "STEAM", "EPIC"], everyOffer: true) {
+            linkedRead = true
+            offer = linked.first(where: { $0.contentID.map(contentIDs.contains) == true })
+        }
+        guard let offer else {
             // Only when the account's library was read: a failed read is not "not owned".
-            if !library.owned.isEmpty { blocker = tr("This Steam game needs the EA app, and the EA account signed in to iDeck does not have it. Link that EA account to your Steam account (EA app › Settings › Connections, or ea.com › Account › Connections), then start the game again.") }
+            if !library.owned.isEmpty || linkedRead { blocker = tr("This Steam game needs the EA app, and the EA account signed in to iDeck does not have it. Link that EA account to your Steam account (EA app › Settings › Connections, or ea.com › Account › Connections), then start the game again.") }
             return note(steamAppID, "no offer with content id \(contentIDs.sorted().joined(separator: ",")) in the EA account "
                         + "(link the EA account to Steam); Steam's own path")
         }

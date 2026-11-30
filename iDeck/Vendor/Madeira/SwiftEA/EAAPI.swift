@@ -577,11 +577,15 @@ final class EAAPI: @unchecked Sendable {
 
     /// The account's PC games (base games only, every page), with what the catalog says
     /// about installing and starting each.
-    func ownedGames() async throws -> [EAOwnedGame] {
+    /// iDeck 3.4: `storefronts` adds the games bought on Steam (or Epic) and linked to the EA
+    /// account, which EA lists under those storefronts and not under EA's own; and
+    /// `everyOffer` keeps each edition's offer, since a Steam copy's content id is its own.
+    func ownedGames(storefronts: [String] = ["EA"], everyOffer: Bool = false) async throws -> [EAOwnedGame] {
+        let stores = storefronts.joined(separator: ", ")
         let query = """
         query MadeiraOwnedGames($next: String, $limit: Int) {
           me {
-            ownedGameProducts(storefronts: [EA], locale: "en", paging: {limit: $limit, next: $next}, productFound: true,
+            ownedGameProducts(storefronts: [\(stores)], locale: "en", paging: {limit: $limit, next: $next}, productFound: true,
                               orderBy: {field: NAME, direction: ASC}, type: [DIGITAL_FULL_GAME, PACKAGED_FULL_GAME],
                               downloadableOnly: false, entitlementEnabled: true, platforms: [PC]) {
               next
@@ -591,7 +595,7 @@ final class EAAPI: @unchecked Sendable {
                   id name downloadable gameSlug
                   trialDetails { trialType }
                   baseItem(availabilities: [VISIBLE]) { title id baseGameSlug gameType }
-                  gameProductUser(storefronts: [EA]) { status gameProductUserTrial { trialTimeRemainingSeconds } }
+                  gameProductUser(storefronts: [\(stores)]) { status gameProductUserTrial { trialTimeRemainingSeconds } }
                 }
               }
             }
@@ -624,7 +628,7 @@ final class EAAPI: @unchecked Sendable {
         } while next != nil && !(next ?? "").isEmpty && pages < 50
         // One offer per game: the first (EA lists an offer per edition).
         var seen = Set<String>()
-        games = games.filter { seen.insert($0.slug.isEmpty ? $0.id : $0.slug).inserted }
+        games = games.filter { seen.insert(everyOffer ? $0.id : ($0.slug.isEmpty ? $0.id : $0.slug)).inserted }
         await fillCatalog(&games)
         return games
     }
