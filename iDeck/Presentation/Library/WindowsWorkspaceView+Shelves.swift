@@ -316,6 +316,10 @@ extension WindowsWorkspaceView {
     var shelfBackdrop: some View {
         if librarySection != .installed {
             EmptyView()
+        } else if true {
+            // 3.3.1: the Installed page is plain black: the blurred cover of the selected
+            // game behind the tiles made it look washed out.
+            Color.black.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
         } else if case .store = currentShelf {
             EmptyView()
         } else {

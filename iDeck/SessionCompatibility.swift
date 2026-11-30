@@ -314,7 +314,11 @@ enum DependencyCheck {
     /// without a file (API sets): never reported missing.
     static let providedPrefixes = ["api-ms-", "ext-ms-", "msvcp", "msvcr", "vcruntime", "vcomp", "concrt", "ucrtbase",
                                    "mfc", "d3dx", "d3dcompiler", "xinput", "xaudio", "x3daudio", "xapofx", "steam_api",
-                                   "openal", "physxloader", "nvcuda", "nvapi", "amd_ags", "galaxy"]
+                                   "openal", "physxloader", "nvcuda", "nvapi", "amd_ags", "galaxy",
+                                   // 3.3.1: AMD's Mantle (Dragon Age: Inquisition, Battlefield 4) is
+                                   // loaded only when present, as on any non-AMD PC; wldap32 ships in
+                                   // the runtime (arm64ec_extra_modules) but not as a file the check sees.
+                                   "mantle", "wldap32"]
 
     /// Plain DirectX libraries (no COM registration, no device access) that Wine may or
     /// may not carry under every name: looked up in the system folders like any other
