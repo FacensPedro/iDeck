@@ -148,6 +148,13 @@ extension WindowsEnvironment {
     func writeSessionGraphicsConfig(binary: URL, is32Bit: Bool,
                                             steamAppID: UInt32? = nil, steamInstallDirectory: URL? = nil) {
         var lines = ["# Written by iDeck for this launch: \(binary.lastPathComponent)"]
+        // 3.4: a game built for AVX/AVX2 gets AVX translation from its first start.
+        if getenv("MADEIRA_FEX_AVX") == nil,
+           let program = AVXDetect.program(binary: binary, installDirectory: steamInstallDirectory),
+           AVXDetect.requiresAVX(program) {
+            setenv("MADEIRA_FEX_AVX", "1", 1)
+            SteamLog.event("[avx] \(program.lastPathComponent) is built for AVX/AVX2: AVX translation on for this start")
+        }
         if sessionUseRecommended {
             let recommendation = Self.recommendation(binary: binary, steamAppID: steamAppID,
                                                      steamInstallDirectory: steamInstallDirectory)
