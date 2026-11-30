@@ -335,6 +335,10 @@ enum ConsoleCovers {
             }
             for name in names { if let url = await libretro(libretroXbox, name: name) { urls.append(url); break } }
         case .xbox360:
+            // 3.3.1: XboxUnity's covers by title ID first, the source the Xbox 360's own
+            // Aurora dashboard uses; Microsoft's marketplace art after it (http needed the
+            // ATS exception it now has); libretro has almost no Xbox 360 box art.
+            if let id = info?.titleID { urls += await xboxUnityCovers(titleID: id) }
             if let id = info?.titleID?.lowercased() {
                 for scheme in ["https", "http"] {
                     if let url = URL(string: "\(scheme)://download.xbox.com/content/images/66acd000-77fe-1000-9115-d802\(id)/1033/boxartlg.jpg") {
@@ -349,6 +353,34 @@ enum ConsoleCovers {
             for name in names { if let url = await libretro(repository, name: name) { urls.append(url); break } }
         }
         return urls
+    }
+
+    /// XboxUnity's cover list for a title (CoverInfo.php), best rated first, as large covers.
+    /// The JSON is read for any "CoverID" field, wherever it sits.
+    private static func xboxUnityCovers(titleID: String) async -> [URL] {
+        guard let list = URL(string: "http://xboxunity.net/Resources/Lib/CoverInfo.php?titleid=\(titleID.uppercased())") else { return [] }
+        var request = URLRequest(url: list, timeoutInterval: 15)
+        request.setValue("iDeck", forHTTPHeaderField: "User-Agent")
+        guard let (data, _) = try? await URLSession.shared.data(for: request),
+              let json = try? JSONSerialization.jsonObject(with: data) else { return [] }
+        var found: [(id: String, rank: Double)] = []
+        func walk(_ value: Any) {
+            if let dict = value as? [String: Any] {
+                if let key = dict.keys.first(where: { $0.lowercased() == "coverid" }), let raw = dict[key] {
+                    let id = "\(raw)"
+                    let rating = dict.first(where: { $0.key.lowercased() == "rating" }).map { Double("\($0.value)") ?? 0 } ?? 0
+                    let official = dict.first(where: { $0.key.lowercased() == "official" }).map { "\($0.value)" == "1" } ?? false
+                    if id.allSatisfy(\.isNumber), !id.isEmpty { found.append((id, rating + (official ? 1000 : 0))) }
+                }
+                dict.values.forEach(walk)
+            } else if let array = value as? [Any] {
+                array.forEach(walk)
+            }
+        }
+        walk(json)
+        return found.sorted { $0.rank > $1.rank }.prefix(3).compactMap {
+            URL(string: "http://xboxunity.net/Resources/Lib/Cover.php?size=large&cid=\($0.id)")
+        }
     }
 
     /// The XMID prefix of an Xbox title ID: 0x4D530004 is "MS" and serial 004.

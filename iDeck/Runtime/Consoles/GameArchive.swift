@@ -52,14 +52,19 @@ enum GameZip {
         let data = try Data(contentsOf: coordinated, options: .alwaysMapped)
         let fm = FileManager.default
         try fm.createDirectory(at: destination, withIntermediateDirectories: true)
-        let root = destination.standardizedFileURL.path
+        // 3.3.1: compared as built, not standardised. On iOS standardizedFileURL drops
+        // "/private" from a path that exists (the folder) but not from one that does not
+        // yet (the file), so every file of a .zip unpacked in the temporary folder looked
+        // outside it ("unsafe path: APIChangeReport.html" for ICU). safeComponents already
+        // refuses absolute paths and "..", so a target built from them stays inside.
+        let root = destination.path.hasSuffix("/") ? String(destination.path.dropLast()) : destination.path
         try data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             var jobs: [(entry: Entry, target: URL)] = []
             for entry in try entries(raw) {
                 guard let parts = safeComponents(entry.name) else { throw Failure.unsafe(String(entry.name.prefix(160))) }
                 if parts.isEmpty { continue }
                 let target = parts.reduce(destination) { $0.appendingPathComponent($1) }
-                guard target.standardizedFileURL.path.hasPrefix(root + "/") else { throw Failure.unsafe(entry.name) }
+                guard target.path.hasPrefix(root + "/") else { throw Failure.unsafe(entry.name) }
                 if entry.name.hasSuffix("/") || entry.name.hasSuffix("\\") {
                     try fm.createDirectory(at: target, withIntermediateDirectories: true)
                     continue

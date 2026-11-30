@@ -337,7 +337,7 @@ final class ConsoleGames: ObservableObject {
                 && !name.lowercased().hasSuffix(".dkey") && !name.hasSuffix(".ideck-decrypting") {
                 var game = ConsoleGame(console: console, fileName: name)
                 if let data = try? Data(contentsOf: Self.sidecarURL(game.url)),
-                   let sidecar = try? JSONDecoder().decode(Sidecar.self, from: data), sidecar.version == 3,
+                   let sidecar = try? JSONDecoder().decode(Sidecar.self, from: data), sidecar.version == 4,
                    !(sidecar.covers ?? []).isEmpty || Self.recent(Self.sidecarURL(game.url)) {
                     game.titleID = sidecar.info?.titleID
                     game.titleName = sidecar.info?.titleName
@@ -375,7 +375,7 @@ final class ConsoleGames: ObservableObject {
                 }
             }
             let covers = await ConsoleCovers.candidates(console: game.console, info: info, fileName: game.fileName)
-            if let data = try? JSONEncoder().encode(Sidecar(version: 3, info: info, covers: covers)) {
+            if let data = try? JSONEncoder().encode(Sidecar(version: 4, info: info, covers: covers)) {
                 try? data.write(to: Self.sidecarURL(url))
             }
         }
