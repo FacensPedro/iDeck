@@ -849,12 +849,24 @@ enum AntiCheatPolicy {
         386360,   // SMITE
         444090,   // Paladins
         594650,   // Hunt: Showdown
+        // 3.4: Capcom's PC games with the Enigma Protector DRM, which checks the machine
+        // and stops under Wine on iOS (RE Resistance: a wild read in its own unpacked code).
+        952070,   // RESIDENT EVIL RESISTANCE
+        883710,   // Resident Evil 2
+        952060,   // Resident Evil 3
+        418370,   // Resident Evil 7 Biohazard
+        1196590,  // Resident Evil Village
+        1446780,  // MONSTER HUNTER RISE
+        1277400,  // Monster Hunter Stories 2
     ]
     /// Normalized titles (lowercase letters and digits only).
     static let titles: Set<String> = [
         "fortnite", "rocketleague", "fallguys", "starwarssquadrons", "apexlegends",
         "deadbydaylight", "thefinals", "smite", "smite2", "paladins", "huntshowdown",
         "huntshowdown1896",
+        // 3.4: Enigma Protector DRM (Capcom).
+        "residentevilresistance", "residentevil2", "residentevil3", "residentevil7biohazard",
+        "residentevilvillage", "monsterhunterrise", "monsterhunterstories2wingsofruin",
     ]
 
     static func normalized(_ title: String) -> String {
@@ -890,6 +902,6 @@ enum AntiCheatPolicy {
         return isBlocked(title: title)
     }
 
-    static let message = "This game needs Easy Anti-Cheat, which does not run on iDeck. It cannot be installed."
-    static let shortMessage = "Easy Anti-Cheat: cannot be installed"
+    static let message = "This game needs Easy Anti-Cheat or the Enigma Protector DRM, which do not run on iDeck. It cannot be installed."
+    static let shortMessage = "Anti-cheat or DRM: cannot be installed"
 }
