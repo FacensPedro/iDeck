@@ -310,40 +310,9 @@ extension WindowsWorkspaceView {
             .frame(maxWidth: .infinity, alignment: .center)
     }
 
-    /// Game backdrop: the selected game's cover fills the screen behind the
-    /// store and game tiles, blurred and darkened. It does nothing when touched.
-    @ViewBuilder
+    /// 3.3.1: no game cover behind the library any more, on any page: plain black.
     var shelfBackdrop: some View {
-        if librarySection != .installed {
-            EmptyView()
-        } else if true {
-            // 3.3.1: the Installed page is plain black: the blurred cover of the selected
-            // game behind the tiles made it look washed out.
-            Color.black.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
-        } else if case .store = currentShelf {
-            EmptyView()
-        } else {
-            gameHero(currentShelf)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
-                .blur(radius: 24)
-                .overlay(Color.black.opacity(0.55))
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-    }
-
-    @ViewBuilder
-    private func gameHero(_ item: ShelfItem) -> some View {
-        switch item {
-        case .steam(let id):
-            if let game = steamLibrary.games.first(where: { $0.appID == id }) {
-                SteamGameBannerView(game: game)
-            } else { panelColor }
-        default:
-            shelfArtwork(item)
-        }
+        Color.black.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
     }
 
     func openSettings(_ item: ShelfItem) {
