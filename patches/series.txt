@@ -34,6 +34,8 @@ wine      wine   wine-wow64-callback-return-no-unwind.patch
 wine      wine   wine-opengl-winios.patch
 # iDeck 3.4: a 32-bit program gets its own exceptions (Wow64PrepareForException called directly).
 wine      wine   wine-arm64ec-wow64-direct-exceptions.patch
+# iDeck 3.4: WcsCreateIccProfile (Qt 6's window plugin calls it; a stub killed DuckStation).
+wine      wine   wine-mscms-wcs-create-icc-profile.patch
 
 # DXMT's iOS cache/sync work, then the upstream backports (before the VC++ overlay,
 # which edits the same bridge file)
