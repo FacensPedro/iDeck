@@ -1,9 +1,11 @@
 ## What's Changed
 ### PlayStation 3
-- RPCS3 starts: its Qt 6 imports Windows' own ICU (icuuc.dll), which Wine lacks, and it stopped at once (c0000135). The first time a Qt 6 emulator (RPCS3, PCSX2, DuckStation) starts, iDeck downloads the Unicode project's ICU for Windows and writes icuuc.dll and icuin.dll beside it, which forward each function to that ICU. RPCS3's LDAP library (wldap32.dll), which Wine has but the 64-bit runtime did not carry, is built in.
+- RPCS3 starts: its Qt 6 imports Windows' own ICU (icuuc.dll), which Wine lacks, and it stopped at once (c0000135). The first time a Qt 6 emulator (RPCS3, PCSX2, DuckStation) starts, iDeck downloads the Unicode project's ICU for Windows and writes icuuc.dll and icuin.dll beside it, which forward each function to that ICU. ICU comes from the newest Unicode release that has a Windows x64 build, and the start waits until icuuc.dll and icuin.dll are in place (before, a game could start without them and stop on c0000135). RPCS3's LDAP library (wldap32.dll), which Wine has but the 64-bit runtime did not carry, is built in.
 - A PS3 game's cover is its own picture first, PS3_GAME/ICON0.PNG from the disc image or the game folder, as RPCS3 shows it (RPCS3 looks nothing up online); libretro's box art comes after it. Games added before read theirs once.
 
 ### Consoles
+- Xbox: covers come first from xemu's own list (the covers xemu.app shows), by the title ID in the game's default.xbe; Xbox games added before are looked up again.
+- Settings › Consoles › BIOS, Xbox: the boot ROM is called MCPX and the hard disk image HDD.
 - Nothing is written on a console game's cover any more: no title over a picture that did not load, no console name on the plain tile; the name stays under the tile.
 - Settings › Consoles › BIOS: no line after an install (the rows say what is installed), only a failure; the PS3 note says only where the system software comes from.
 - When a console game's session ends, the emulator's own log (xenia.log and the others) goes into iDeck's log, so Bugs & logs says why an emulator stopped ("Unhandled Exception in Xenia" names no cause on screen).
