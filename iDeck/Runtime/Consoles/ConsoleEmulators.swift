@@ -215,7 +215,17 @@ struct ConsoleGame: Codable, Hashable, Identifiable {
     /// The disc's name, written as people write it: " - " between a series and its
     /// subtitle becomes a space ("Guitar Hero III Legends of Rock").
     var title: String {
-        (titleName ?? (fileName as NSString).deletingPathExtension).replacingOccurrences(of: " - ", with: " ")
+        var name = (titleName ?? (fileName as NSString).deletingPathExtension).replacingOccurrences(of: " - ", with: " ")
+        // 3.3.1: an Xbox or Xbox 360 game shows its name only: the region, languages,
+        // version and dump tags of the file's name ("(USA, Europe) (En,Fr,De)", "[!]") go.
+        if console == .xbox || console == .xbox360 {
+            name = name.replacingOccurrences(of: #"\s*[\(\[][^\)\]]*[\)\]]"#, with: "", options: .regularExpression)
+                .replacingOccurrences(of: "_", with: " ")
+                .replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+                .trimmingCharacters(in: .whitespaces)
+            if name.isEmpty { name = (fileName as NSString).deletingPathExtension }
+        }
+        return name
     }
     var url: URL { ConsoleGames.folder(console).appendingPathComponent(fileName) }
 
@@ -337,7 +347,7 @@ final class ConsoleGames: ObservableObject {
                 && !name.lowercased().hasSuffix(".dkey") && !name.hasSuffix(".ideck-decrypting") {
                 var game = ConsoleGame(console: console, fileName: name)
                 if let data = try? Data(contentsOf: Self.sidecarURL(game.url)),
-                   let sidecar = try? JSONDecoder().decode(Sidecar.self, from: data), sidecar.version == 4,
+                   let sidecar = try? JSONDecoder().decode(Sidecar.self, from: data), sidecar.version == 5,
                    !(sidecar.covers ?? []).isEmpty || Self.recent(Self.sidecarURL(game.url)) {
                     game.titleID = sidecar.info?.titleID
                     game.titleName = sidecar.info?.titleName
@@ -375,7 +385,7 @@ final class ConsoleGames: ObservableObject {
                 }
             }
             let covers = await ConsoleCovers.candidates(console: game.console, info: info, fileName: game.fileName)
-            if let data = try? JSONEncoder().encode(Sidecar(version: 4, info: info, covers: covers)) {
+            if let data = try? JSONEncoder().encode(Sidecar(version: 5, info: info, covers: covers)) {
                 try? data.write(to: Self.sidecarURL(url))
             }
         }
@@ -540,7 +550,6 @@ final class ConsoleGames: ObservableObject {
             guard let console = known ?? detect(root) else { return picked }
             let name = root == folder ? picked.deletingPathExtension().lastPathComponent : root.lastPathComponent
             try store(root, name: name, console: console, move: true)
-            removeArchive(picked)
             return nil
         }
         let extensions = known?.extensions ?? Array(Set(GameConsole.allCases.flatMap(\.extensions)))
@@ -548,25 +557,11 @@ final class ConsoleGames: ObservableObject {
         defer { if let cleanup { try? fm.removeItem(at: cleanup) } }
         guard let console = known ?? detect(file) else { return picked }
         try store(file, name: file.lastPathComponent, console: console, move: cleanup != nil)
-        if cleanup != nil { removeArchive(picked) }
         return nil
     }
 
-    /// 3.3: a .zip or .7z is deleted once its game or system files are in place: what
-    /// it held is now under C:\iDeck, and the archive only took the space twice. A file
-    /// iOS does not let iDeck delete (read-only, or in a provider that refuses) stays.
-    nonisolated static func removeArchive(_ url: URL) {
-        let kind = url.pathExtension.lowercased()
-        guard kind == "zip" || kind == "7z" else { return }
-        let access = url.startAccessingSecurityScopedResource()
-        defer { if access { url.stopAccessingSecurityScopedResource() } }
-        do {
-            try FileManager.default.removeItem(at: url)
-            AppLog.record("[consoles] \(url.lastPathComponent) unpacked and deleted")
-        } catch {
-            AppLog.record("[consoles] \(url.lastPathComponent) unpacked; it could not be deleted (\(error.localizedDescription))")
-        }
-    }
+    // 3.3.1: a picked .zip or .7z is never deleted after it is unpacked (3.3 deleted it to
+    // save space); the file stays where the player keeps it.
 
     /// Puts a game file or folder under C:\iDeck\ROMs\<console>. An unpacked one is
     /// moved, not copied: a disc image is not held twice.
@@ -626,7 +621,7 @@ final class ConsoleGames: ObservableObject {
         guard let first = chosen.first else { return [] }
         installingSystem = chosen.count == 1 ? first.lastPathComponent : tr("BIOS files")
         defer { installingSystem = nil }
-        let (installed, used) = try await Task.detached(priority: .userInitiated) { () throws -> ([SystemFile], [URL]) in
+        let (installed, _) = try await Task.detached(priority: .userInitiated) { () throws -> ([SystemFile], [URL]) in
             let fm = FileManager.default
             var done: [SystemFile] = []
             var used: [URL] = []
@@ -690,8 +685,6 @@ final class ConsoleGames: ObservableObject {
         }.value
         objectWillChange.send()
         guard !installed.isEmpty else { throw BIOSError.notRecognised }
-        // The archives the files came out of go (3.3); one that held none stays.
-        for url in used { Self.removeArchive(url) }
         return installed
     }
 

@@ -350,7 +350,10 @@ enum ConsoleCovers {
         case .ps1, .ps2, .ps3:
             // libretro's box art by name: the PS3 disc's own title, else the file's name.
             let repository = libretroPS[console == .ps1 ? 0 : console == .ps2 ? 1 : 2]
-            for name in names { if let url = await libretro(repository, name: name) { urls.append(url); break } }
+            // 3.3.1: the picture by its exact name first, straight from the repository (no
+            // GitHub API: its 60 requests an hour ran out and PS1 games got no cover).
+            if let url = await libretroDirect(repository, names: names) { urls.append(url) }
+            for name in names { if let url = await libretro(repository, name: name), !urls.contains(url) { urls.append(url); break } }
         }
         return urls
     }
@@ -409,6 +412,47 @@ enum ConsoleCovers {
             $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
                 .flatMap { URL(string: "https://raw.githubusercontent.com/\(mobcat)/main/\($0)") }
         }
+    }
+
+    /// libretro's box art addressed by name, without the GitHub API: the file's own name
+    /// (Redump's, which libretro uses), then without its language tag, then with only its
+    /// first tag. A multi-disc game's "(Disc 1)" picture is a link whose text names the real
+    /// picture; that one is returned.
+    static func libretroDirect(_ repository: String, names: [String]) async -> URL? {
+        func candidates(_ name: String) -> [String] {
+            var list = [name]
+            let languages = name.replacingOccurrences(of: #"\s*\((?:[A-Z][a-z](?:-[A-Z][a-z])?)(?:,[A-Z][a-z](?:-[A-Z][a-z])?)*\)"#,
+                                                      with: "", options: .regularExpression)
+            list.append(languages)
+            if let first = name.range(of: #"^[^(]*\([^)]*\)"#, options: .regularExpression) { list.append(String(name[first])) }
+            var seen = Set<String>()
+            return list.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && seen.insert($0).inserted }
+        }
+        let base = "https://raw.githubusercontent.com/\(repository)/master/Named_Boxarts/"
+        func address(_ name: String) -> URL? {
+            // libretro writes these characters as "_" in its file names.
+            let safe = String(name.map { "&*/:`<>?\\|\"".contains($0) ? "_" : $0 })
+            return safe.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed).flatMap { URL(string: base + $0 + ".png") }
+        }
+        var tried = 0
+        for name in names {
+            for candidate in candidates(name) {
+                guard tried < 6, let url = address(candidate) else { return nil }
+                tried += 1
+                var request = URLRequest(url: url, timeoutInterval: 15)
+                request.setValue("iDeck", forHTTPHeaderField: "User-Agent")
+                guard let (data, response) = try? await URLSession.shared.data(for: request),
+                      (response as? HTTPURLResponse)?.statusCode == 200 else { continue }
+                if data.starts(with: [0x89, 0x50, 0x4E, 0x47]) { return url }
+                // A link: its text is the picture's file name in the same folder.
+                if data.count < 512, let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   text.hasSuffix(".png"), !text.contains("/"),
+                   let target = text.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed).flatMap({ URL(string: base + $0) }) {
+                    return target
+                }
+            }
+        }
+        return nil
     }
 
     private static func normalized(_ text: String) -> String {

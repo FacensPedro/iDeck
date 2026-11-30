@@ -769,8 +769,8 @@
       "minimum_ios": "13.0",
       "status": "public",
       "top_api": [
-        "View",
         "Text",
+        "View",
         "Button",
         "State",
         "VStack"
