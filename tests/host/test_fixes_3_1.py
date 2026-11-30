@@ -65,7 +65,10 @@ class BethesdaDirectLaunch(unittest.TestCase):
 class FailedSessionWineLog(unittest.TestCase):
     def test_failed_launch_log_kept_and_copyable(self):
         diag = read("iDeck/Application/SystemCoordinator+Diagnostics.swift")
-        self.assertIn('appendingPathComponent("madeira-log.failed.txt", isDirectory: false)', diag)
+        # 3.3: inside the app (Application Support), not in Documents where Files showed it.
+        self.assertIn('appendingPathComponent("failed-launch-wine-log.txt", isDirectory: false)', diag)
+        self.assertIn("for: .applicationSupportDirectory", diag)
+        self.assertNotIn('documentDirectory, in: .userDomainMask).first?\n            .appendingPathComponent("madeira-log.failed.txt"', diag)
         end = read("iDeck/Application/SystemCoordinator+SessionEnd.swift")
         self.assertIn("Self.keepFailedSessionLog(game: endedGame ?? \"unknown\", since: wineLogStartOffset)", end)
         screen = read("iDeck/Presentation/BugReport/BugReportScreen.swift")
@@ -370,7 +373,7 @@ class Release32(unittest.TestCase):
 
     def test_landscape_hollow_knight_120hz(self):
         app = read("iDeck/iDeckApp.swift")
-        self.assertIn("GameOrientationLock.landscapeOnly ? .landscape : .all", app)
+        self.assertIn("supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {\n        .landscape", app)
         self.assertIn('static let automaticOnly: Set<String> = ["steam:367520", "gog:1308320804"]',
                       read("iDeck/SessionCompatibility.swift"))
         self.assertIn("isOn: promotion ? $coordinator.isMaxRefreshRateEnabled : .constant(false))",

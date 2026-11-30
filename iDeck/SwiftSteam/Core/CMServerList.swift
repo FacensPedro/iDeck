@@ -63,31 +63,6 @@ actor CMServerList {
 
     // MARK: - Public API
 
-    /// Get the best available CM server to connect to
-    func getServer(excluding: Set<String> = []) async throws -> CMServer {
-        if servers.isEmpty || isListStale {
-            try await refreshServerList()
-        }
-
-        let available = servers.filter { !excluding.contains($0.endpoint) }
-        guard !available.isEmpty else { throw SteamError.noServersAvailable }
-        guard let server = available
-            .filter({ $0.isHealthy })
-            .sorted(by: { ($0.lastAttempt ?? .distantPast) < ($1.lastAttempt ?? .distantPast) })
-            .first
-        else {
-            for i in servers.indices where !excluding.contains(servers[i].endpoint) {
-                servers[i].failCount = 0
-            }
-            guard let server = servers.first(where: { !excluding.contains($0.endpoint) }) else {
-                throw SteamError.noServersAvailable
-            }
-            return server
-        }
-
-        return server
-    }
-
     func markFailed(endpoint: String) {
         if let index = servers.firstIndex(where: { $0.endpoint == endpoint }) {
             servers[index].failCount += 1

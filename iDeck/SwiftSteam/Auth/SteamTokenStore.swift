@@ -85,11 +85,6 @@ class SteamTokenStore {
         SteamLog.trace("Tokens cleared from Keychain")
     }
 
-    /// Check if we have stored tokens
-    var hasTokens: Bool {
-        loadTokens() != nil
-    }
-
     // MARK: - Private
 
     private func deleteKeychainItem() {

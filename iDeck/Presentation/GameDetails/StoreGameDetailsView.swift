@@ -33,6 +33,8 @@ struct StoreGameDetailsView<Extra: View, SettingsExtra: View>: View {
     let onUninstall: (() -> Bool)?
     @ObservedObject var library: WindowsLibraryStore
     @ObservedObject var coordinator: SystemCoordinator
+    /// Consoles (3.3): no Achievements button.
+    var showsAchievements = true
     @ViewBuilder var extra: Extra
     @ViewBuilder var settingsExtra: SettingsExtra
     @Environment(\.dismiss) var dismiss
@@ -98,7 +100,8 @@ struct StoreGameDetailsView<Extra: View, SettingsExtra: View>: View {
                             .foregroundColor(.red)
                             .font(.caption)
                     }
-                    GameDetailsPageLinks(profile: $profile, profileID: profileID, store: store) { settingsExtra }
+                    GameDetailsPageLinks(profile: $profile, profileID: profileID, store: store,
+                                         showsAchievements: showsAchievements) { settingsExtra }
                     extra
                 }
                 .padding(22)

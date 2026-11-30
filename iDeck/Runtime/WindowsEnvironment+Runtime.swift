@@ -211,7 +211,7 @@ extension WindowsEnvironment {
         }
     }
 
-    func installAndRunSteam(jitEnabler: JITEnabler, completion: @escaping (Bool) -> Void) {
+    func installAndRunSteam(completion: @escaping (Bool) -> Void) {
         let steamSetupURL = URL(string: "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe")!
         let fileManager = FileManager.default
         let wineRoot = URL(fileURLWithPath: winePrefixPath, isDirectory: true)
@@ -240,7 +240,7 @@ extension WindowsEnvironment {
                     completion(false)
                     return
                 }
-                self.execute(binary: downloadPath, is32Bit: Self.isPE32WindowsExecutable(downloadPath), isSteam: true, jitEnabler: jitEnabler) { status in
+                self.execute(binary: downloadPath, is32Bit: Self.isPE32WindowsExecutable(downloadPath), isSteam: true) { status in
                     completion(status == 0)
                 }
             } catch {

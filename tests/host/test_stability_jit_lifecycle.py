@@ -26,20 +26,19 @@ class StabilityJITLifecycleTests(unittest.TestCase):
         for name in ("madeira-arm64-getprocaddress-native.patch", "madeira-jit-alias-lifecycle.patch"):
             self.assertEqual(patch_group(name), "native")
             self.assertIn(f'"patches/{name}"', kit)
-        self.assertIn('python3 "$ROOT/scripts/apply_madeira_opengl32_wow_ptrs.py" "$DEST"', fetch)
-        self.assertIn('"scripts/apply_madeira_opengl32_wow_ptrs.py"', kit)
 
-    def test_opengl32_script_keeps_integers_and_handles(self):
-        sys.path.insert(0, str(ROOT / "scripts"))
-        import apply_madeira_opengl32_wow_ptrs as m
-        src = ("f( ULongToPtr(params->pixels), (GLintptr)ULongToPtr(params->offset), "
-               "ULongToPtr(params->hdc), *(PTR32 *)UlongToPtr(params->params) );")
-        out, n = m.convert(src)
-        self.assertEqual(n, 2)
-        self.assertIn("IOS_WOW_GUEST_PTR(params->pixels)", out)
-        self.assertIn("(GLintptr)ULongToPtr(params->offset)", out)
-        self.assertIn("ULongToPtr(params->hdc)", out)
-        self.assertIn("*(PTR32 *)IOS_WOW_GUEST_PTR(params->params)", out)
+    def test_opengl32_wow64_thunks_use_madeiras_patch(self):
+        # 3.3: Madeira's patch, not the ULongToPtr-only script (Bully, wglCreateContext).
+        fetch = repo_text("scripts/fetch_madeira_sources.sh")
+        kit = repo_text("scripts/madeira_native_kit.py")
+        patch = (ROOT / "patches/wine-opengl-winios.patch").read_text()
+        self.assertEqual(patch_group("wine-opengl-winios.patch"), "wine")
+        self.assertIn('"patches/wine-opengl-winios.patch"', kit)
+        self.assertNotIn("apply_madeira_opengl32_wow_ptrs", fetch + kit)
+        self.assertIn("grep -Fq 'ios_wow_host_ptr( params->ret )'", fetch)
+        self.assertIn("+    params->ret = (UINT_PTR)wrap_wglCreateContext( teb, ULongToPtr(params->hDc), "
+                      "ios_wow_host_ptr( params->ret ) );", patch)
+        self.assertIn("+    TEB32 *teb32_ptr = ios_wow_host_ptr( teb32 );", patch)
 
     def test_session_cleanup_is_awaited_and_pool_defaults_to_560(self):
         coordinator = repo_text("iDeck/SystemCoordinator.swift")

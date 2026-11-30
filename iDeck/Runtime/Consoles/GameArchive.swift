@@ -1,0 +1,173 @@
+// GameArchive.swift
+// 3.3: .zip files of console games, BIOS files and emulator downloads. ZipExtractor is
+// the IPA installer's: it keeps only Payload/<app>.app entries, skips files at the top
+// and has no ZIP64, so a game's .zip came out empty and one over 4 GB was refused.
+// This one takes every entry, with ZIP64 sizes and offsets, under the same path
+// checks (no absolute paths, no "..", nothing outside the destination).
+
+import Foundation
+
+enum GameZip {
+    enum Failure: LocalizedError {
+        case invalid, unsupported, unsafe(String)
+        var errorDescription: String? {
+            switch self {
+            case .invalid: return tr("The .zip file is damaged.")
+            case .unsupported: return tr("This .zip uses a method iDeck cannot unpack (encrypted, or not Deflate).")
+            case .unsafe(let name): return tr("The .zip file has an unsafe path: %@", name)
+            }
+        }
+    }
+
+    /// Unpacks every file of `archive` into `destination`, keeping its folders.
+    /// 3.3: the files are written in parallel (one per core, up to 4): folders are made
+    /// first, then each entry inflates on its own thread straight from the mapping.
+    static func extract(archive: URL, to destination: URL) throws {
+        let data = try Data(contentsOf: archive, options: .alwaysMapped)
+        let fm = FileManager.default
+        try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+        let root = destination.standardizedFileURL.path
+        try data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            var jobs: [(entry: Entry, target: URL)] = []
+            for entry in try entries(raw) {
+                guard let parts = safeComponents(entry.name) else { throw Failure.unsafe(String(entry.name.prefix(160))) }
+                if parts.isEmpty { continue }
+                let target = parts.reduce(destination) { $0.appendingPathComponent($1) }
+                guard target.standardizedFileURL.path.hasPrefix(root + "/") else { throw Failure.unsafe(entry.name) }
+                if entry.name.hasSuffix("/") || entry.name.hasSuffix("\\") {
+                    try fm.createDirectory(at: target, withIntermediateDirectories: true)
+                    continue
+                }
+                // macOS metadata is not part of a game.
+                if parts.contains(where: { $0 == "__MACOSX" || $0 == ".DS_Store" || $0.hasPrefix("._") }) { continue }
+                guard entry.flags & 1 == 0, entry.method == 0 || entry.method == 8 else { throw Failure.unsupported }
+                try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
+                jobs.append((entry, target))
+            }
+            let lock = NSLock()
+            var failure: Error?
+            let workers = max(1, min(4, ProcessInfo.processInfo.activeProcessorCount - 1, jobs.count))
+            let next = UnsafeMutablePointer<Int>.allocate(capacity: 1)
+            next.initialize(to: 0)
+            defer { next.deallocate() }
+            DispatchQueue.concurrentPerform(iterations: workers) { _ in
+                while true {
+                    lock.lock()
+                    let index = next.pointee
+                    next.pointee += 1
+                    let stop = failure != nil
+                    lock.unlock()
+                    guard !stop, index < jobs.count else { return }
+                    do { try write(jobs[index].entry, to: jobs[index].target, from: raw) } catch {
+                        lock.lock(); if failure == nil { failure = error }; lock.unlock()
+                    }
+                }
+            }
+            if let failure { throw failure }
+        }
+    }
+
+    private static func write(_ entry: Entry, to target: URL, from raw: UnsafeRawBufferPointer) throws {
+        let local = entry.localOffset
+        guard try u32(raw, local) == 0x0403_4b50 else { throw Failure.invalid }
+        let start = local + 30 + (try u16(raw, local + 26)) + (try u16(raw, local + 28))
+        guard start >= 0, entry.compressed >= 0, start + entry.compressed <= raw.count else { throw Failure.invalid }
+        let fd = open(target.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o644)
+        guard fd >= 0 else { throw Failure.invalid }
+        let base = raw.baseAddress!.advanced(by: start).assumingMemoryBound(to: UInt8.self)
+        let status = entry.method == 0
+            ? ideck_zip_write_to_fd(base, entry.compressed, fd)
+            : ideck_zip_inflate_to_fd(base, entry.compressed, fd, UInt64(entry.size))
+        close(fd)
+        guard status == Int32(IDECK_ZIP_OK), entry.method == 8 || entry.compressed == entry.size else {
+            try? FileManager.default.removeItem(at: target)
+            throw Failure.invalid
+        }
+    }
+
+    struct Entry { let name: String; let flags: Int; let method: Int; let compressed: Int; let size: Int; let localOffset: Int }
+
+    /// The central directory, with ZIP64 values where a field says 0xFFFFFFFF.
+    static func entries(_ data: UnsafeRawBufferPointer) throws -> [Entry] {
+        guard data.count >= 22 else { throw Failure.invalid }
+        var eocd = -1
+        var index = data.count - 22
+        let lowest = max(0, data.count - 22 - 0xFFFF)
+        while index >= lowest {
+            if try u32(data, index) == 0x0605_4b50 { eocd = index; break }
+            index -= 1
+        }
+        guard eocd >= 0 else { throw Failure.invalid }
+        var count = try u16(data, eocd + 10)
+        var directory = try u32(data, eocd + 16)
+        // ZIP64 end of central directory, through its locator just before the EOCD.
+        if (count == 0xFFFF || directory == 0xFFFF_FFFF), eocd >= 20, try u32(data, eocd - 20) == 0x0706_4b50 {
+            let record = try u64(data, eocd - 12)
+            guard try u32(data, record) == 0x0606_4b50 else { throw Failure.invalid }
+            count = try u64(data, record + 32)
+            directory = try u64(data, record + 48)
+        }
+        var list: [Entry] = []
+        var cursor = directory
+        for _ in 0..<count {
+            guard try u32(data, cursor) == 0x0201_4b50 else { throw Failure.invalid }
+            let flags = try u16(data, cursor + 8), method = try u16(data, cursor + 10)
+            var compressed = try u32(data, cursor + 20), size = try u32(data, cursor + 24)
+            let nameLength = try u16(data, cursor + 28), extraLength = try u16(data, cursor + 30)
+            let commentLength = try u16(data, cursor + 32)
+            var local = try u32(data, cursor + 42)
+            let nameStart = cursor + 46
+            guard nameStart + nameLength + extraLength <= data.count else { throw Failure.invalid }
+            let nameBytes = UnsafeRawBufferPointer(rebasing: data[nameStart..<(nameStart + nameLength)])
+            let name = String(bytes: nameBytes, encoding: .utf8) ?? String(decoding: nameBytes, as: UTF8.self)
+            // ZIP64 extra field (0x0001): the 64-bit values, in order, for the fields that overflowed.
+            var extra = nameStart + nameLength
+            let extraEnd = extra + extraLength
+            while extra + 4 <= extraEnd {
+                let id = try u16(data, extra), length = try u16(data, extra + 2)
+                if id == 0x0001 {
+                    var field = extra + 4
+                    if size == 0xFFFF_FFFF { size = try u64(data, field); field += 8 }
+                    if compressed == 0xFFFF_FFFF { compressed = try u64(data, field); field += 8 }
+                    if local == 0xFFFF_FFFF { local = try u64(data, field) }
+                }
+                extra += 4 + length
+            }
+            list.append(Entry(name: name, flags: flags, method: method, compressed: compressed, size: size, localOffset: local))
+            cursor = nameStart + nameLength + extraLength + commentLength
+        }
+        return list
+    }
+
+    /// The path's parts, or nil when it is absolute or climbs out with "..".
+    static func safeComponents(_ raw: String) -> [String]? {
+        let path = raw.replacingOccurrences(of: "\\", with: "/")
+        guard !path.hasPrefix("/"), path.utf8.count <= 4096,
+              !path.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) else { return nil }
+        var result: [String] = []
+        for part in path.split(separator: "/", omittingEmptySubsequences: true) {
+            if part == "." { continue }
+            if part == ".." { return nil }
+            guard !part.contains(":"), part.utf8.count <= 255 else { return nil }
+            result.append(String(part))
+        }
+        return result
+    }
+
+    private static func u16(_ d: UnsafeRawBufferPointer, _ o: Int) throws -> Int {
+        guard o >= 0, o + 2 <= d.count else { throw Failure.invalid }
+        return Int(d[o]) | Int(d[o + 1]) << 8
+    }
+
+    private static func u32(_ d: UnsafeRawBufferPointer, _ o: Int) throws -> Int {
+        guard o >= 0, o + 4 <= d.count else { throw Failure.invalid }
+        return Int(d[o]) | Int(d[o + 1]) << 8 | Int(d[o + 2]) << 16 | Int(d[o + 3]) << 24
+    }
+
+    private static func u64(_ d: UnsafeRawBufferPointer, _ o: Int) throws -> Int {
+        let low = try u32(d, o), high = try u32(d, o + 4)
+        guard high < 0x8000_0000 else { throw Failure.invalid }
+        return low | high << 32
+    }
+}

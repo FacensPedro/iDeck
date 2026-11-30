@@ -57,6 +57,11 @@ actor SteamConnection {
     private var activeConnect: UUID?
     private var messageHandler: ((Data) -> Void)?
     private var disconnectHandler: ((Error?) -> Void)?
+    /// iDeck 3.3: raised by every connect, so a close asked for the connection before
+    /// (SteamSession.disconnect, which closes later on this actor) never closes the one
+    /// a reconnect has opened since. That late close dropped fresh connections, and the
+    /// library said "Disconnected from Steam".
+    private(set) var generation = 0
 
     var isConnected: Bool {
         webSocketTask?.state == .running
@@ -73,6 +78,7 @@ actor SteamConnection {
     /// tries the next servers.
     func connect() async throws {
         disconnect()
+        self.generation += 1
         let generation = UUID()
         activeConnect = generation
         var tried = Set<String>()
@@ -176,54 +182,6 @@ actor SteamConnection {
             }
             return result
         }
-    }
-
-    /// Madeira's one-server-at-a-time connect, kept for reference.
-    private func connectSequentially() async throws {
-        disconnect()
-        let generation = UUID()
-        activeConnect = generation
-        var tried = Set<String>()
-        var lastFailure: Error?
-        for attempt in 1...3 {
-            try Task.checkCancellation()
-            guard activeConnect == generation else { throw CancellationError() }
-            let server: CMServerList.CMServer
-            do { server = try await serverList.getServer(excluding: tried) }
-            catch {
-                try Task.checkCancellation()
-                guard activeConnect == generation else { throw CancellationError() }
-                throw lastFailure ?? error
-            }
-            try Task.checkCancellation()
-            guard activeConnect == generation else { throw CancellationError() }
-            tried.insert(server.endpoint)
-            do {
-                try await connect(to: server)
-                try Task.checkCancellation()
-                guard activeConnect == generation else { throw CancellationError() }
-                await serverList.markSuccess(endpoint: server.endpoint)
-                try Task.checkCancellation()
-                guard activeConnect == generation else { throw CancellationError() }
-                guard let task = webSocketTask else { throw CancellationError() }
-                scheduleReceive(task)
-                SteamLog.trace("WebSocket connected — ready for protocol messages")
-                return
-            } catch {
-                guard activeConnect == generation else { throw CancellationError() }
-                clearTransport()
-                if Task.isCancelled || (error as NSError).code == NSURLErrorCancelled && (error as NSError).domain == NSURLErrorDomain {
-                    throw CancellationError()
-                }
-                await serverList.markFailed(endpoint: server.endpoint)
-                guard activeConnect == generation else { throw CancellationError() }
-                let failure = SteamCMTransportPolicy.sanitized(error)
-                SteamLog.event("[steam-cm-transport] attempt=\(attempt) reason=\(failure)")
-                lastFailure = failure
-                guard attempt < 3, SteamCMTransportPolicy.canTryAnotherServer(error) else { throw failure }
-            }
-        }
-        throw lastFailure ?? SteamError.noServersAvailable
     }
 
     private func connect(to server: CMServerList.CMServer) async throws {
@@ -353,11 +311,48 @@ actor SteamConnection {
         SteamLog.trace("Disconnected")
     }
 
+    /// Closes the connection only if it is still the one of `generation`.
+    func disconnect(generation expected: Int) {
+        guard expected == generation else {
+            SteamLog.trace("Late close of an earlier connection skipped")
+            return
+        }
+        disconnect()
+    }
+
+    /// Whether the socket still answers a ping within `timeout`. iOS closes sockets
+    /// while the app is in the background without always telling the app, which then
+    /// believed it was still connected and every request failed.
+    func isAlive(timeout: TimeInterval = 5) async -> Bool {
+        guard let task = webSocketTask, task.state == .running else { return false }
+        let once = PingOnce()
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            task.sendPing { error in
+                if once.claim() { continuation.resume(returning: error == nil) }
+            }
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout) {
+                if once.claim() { continuation.resume(returning: false) }
+            }
+        }
+    }
+
     func reconnect() async throws {
         if let endpoint = currentEndpoint {
             await serverList.markFailed(endpoint: endpoint)
         }
         disconnect()
         try await connect()
+    }
+}
+
+/// Resumes a ping's continuation once: its answer or its timeout, whichever comes first.
+private final class PingOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+    func claim() -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        if done { return false }
+        done = true
+        return true
     }
 }

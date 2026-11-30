@@ -232,39 +232,142 @@ actor SteamAchievementStore {
     }
 }
 
-/// The achievements card of a Steam game's page; hidden when the game has none.
+/// One of a Steam game's achievements on its page, and whether this account has it.
+struct SteamPlayerAchievement: Identifiable, Equatable {
+    let id: String
+    let name: String
+    let detail: String
+    let icon: URL?
+    let lockedIcon: URL?
+    var unlocked: Bool
+}
+
+extension SteamAchievementStore {
+    /// Every achievement of the game, from Steam's public list (names in iDeck's
+    /// language), marked with the signed-in account's unlocks. nil when Steam did not
+    /// give the list. `known` is false when the unlocks could not be read (not signed
+    /// in, or the account's game details are hidden and the sign-in was refused).
+    func playerAchievements(appID: UInt32) async -> (items: [SteamPlayerAchievement], known: Bool)? {
+        var components = URLComponents(string: "https://api.steampowered.com/IPlayerService/GetGameAchievements/v1/")!
+        components.queryItems = [URLQueryItem(name: "appid", value: String(appID)),
+                                 URLQueryItem(name: "language", value: Self.storeLanguage)]
+        var request = URLRequest(url: components.url!)
+        request.timeoutInterval = 15
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              var items = Self.parseGameAchievements(data, appID: appID), !items.isEmpty else { return nil }
+        guard let unlocked = await unlockedNames(appID: appID) else { return (items, false) }
+        for index in items.indices { items[index].unlocked = unlocked.contains(items[index].id.lowercased()) }
+        // Unlocked first, each group in the game's order.
+        let ordered = items.filter(\.unlocked) + items.filter { !$0.unlocked }
+        return (ordered, true)
+    }
+
+    static func parseGameAchievements(_ data: Data, appID: UInt32) -> [SteamPlayerAchievement]? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let response = root["response"] as? [String: Any],
+              let list = response["achievements"] as? [[String: Any]] else { return nil }
+        func image(_ name: Any?) -> URL? {
+            guard let name = name as? String, !name.isEmpty else { return nil }
+            if name.hasPrefix("http") { return URL(string: name) }
+            return URL(string: "https://cdn.fastly.steamstatic.com/steamcommunity/public/images/apps/\(appID)/\(name)")
+        }
+        return list.compactMap { item in
+            guard let id = item["internal_name"] as? String, !id.isEmpty else { return nil }
+            let name = (item["localized_name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? id
+            return SteamPlayerAchievement(id: id, name: name, detail: item["localized_desc"] as? String ?? "",
+                                          icon: image(item["icon"]), lockedIcon: image(item["icon_gray"]),
+                                          unlocked: false)
+        }
+    }
+
+    /// The API names (lower case) of the achievements the account unlocked, from its
+    /// Steam Community stats page, or nil when they could not be read.
+    static func parseUnlocked(_ xml: String) -> Set<String>? {
+        guard xml.contains("<playerstats>") else { return nil }
+        var names = Set<String>()
+        for block in xml.components(separatedBy: "<achievement ").dropFirst() {
+            guard block.hasPrefix("closed=\"1\""),
+                  let start = block.range(of: "<apiname>"), let end = block.range(of: "</apiname>"),
+                  start.upperBound <= end.lowerBound else { continue }
+            var name = String(block[start.upperBound..<end.lowerBound])
+            name = name.replacingOccurrences(of: "<![CDATA[", with: "").replacingOccurrences(of: "]]>", with: "")
+            names.insert(name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+        }
+        return names
+    }
+
+    private func unlockedNames(appID: UInt32) async -> Set<String>? {
+        guard let tokens = SteamTokenStore().loadTokens(),
+              let steamID = (try? MadeiraDock.subject(tokens.refreshToken)) else { return nil }
+        let url = URL(string: "https://steamcommunity.com/profiles/\(steamID)/stats/\(appID)/achievements/?xml=1&l=\(Self.storeLanguage)")!
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 15
+        request.httpShouldHandleCookies = false
+        // The sign-in opens the account's own page even when its game details are private.
+        if let token = await webAccessToken(steamID: steamID, tokens: tokens) {
+            request.setValue("steamLoginSecure=\(steamID)%7C%7C\(token)", forHTTPHeaderField: "Cookie")
+        }
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let text = String(data: data, encoding: .utf8) else {
+            AppLog.record("[achievements] unlocks not read for app \(appID)")
+            return nil
+        }
+        return Self.parseUnlocked(text)
+    }
+
+    /// The stored access token while it is valid, else a new one from the refresh token.
+    private func webAccessToken(steamID: UInt64, tokens: SteamTokenStore.StoredTokens) async -> String? {
+        if !tokens.accessToken.isEmpty, let expiry = SteamSignIn.expiry(of: tokens.accessToken),
+           expiry > Date().addingTimeInterval(60) {
+            return tokens.accessToken
+        }
+        var request = URLRequest(url: URL(string: "https://api.steampowered.com/IAuthenticationService/GenerateAccessTokenForApp/v1/")!)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 15
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var form = URLComponents()
+        form.queryItems = [URLQueryItem(name: "refresh_token", value: tokens.refreshToken),
+                           URLQueryItem(name: "steamid", value: String(steamID))]
+        request.httpBody = form.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").data(using: .utf8)
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let body = root["response"] as? [String: Any],
+              let token = body["access_token"] as? String, !token.isEmpty else { return nil }
+        return token
+    }
+}
+
+/// The achievements page of a Steam game: every achievement, with a trophy on the
+/// right of the ones this account unlocked (3.3). Only the highlighted ones, with
+/// no unlocks, when Steam does not give the full list.
 struct SteamAchievementsCard: View {
     let appID: UInt32
     /// On the achievements page: say so when the game has none, instead of hiding.
     var showsEmpty = false
+    @State private var list: [SteamPlayerAchievement]?
+    @State private var known = false
     @State private var summary: SteamAchievementSummary?
     @State private var loaded = false
     @State private var finished = false
 
     var body: some View {
         Group {
-            if let summary {
+            if let list {
+                DetailCard(title: tr("Achievements"), footer: footer(list)) {
+                    ForEach(Array(list.enumerated()), id: \.element.id) { index, item in
+                        row(item, last: index == list.count - 1)
+                    }
+                }
+            } else if let summary {
                 DetailCard(title: tr("Achievements"),
                            footer: tr("%d achievements in this game. The highlighted ones are shown.", summary.total)) {
                     ForEach(Array(summary.highlighted.enumerated()), id: \.offset) { index, item in
-                        HStack(spacing: 12) {
-                            AsyncImage(url: item.icon) { image in
-                                image.resizable().scaledToFill()
-                            } placeholder: {
-                                Color(white: 0.2)
-                            }
-                            .frame(width: 32, height: 32)
-                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            Text(item.name)
-                                .foregroundColor(.white)
-                                .lineLimit(2)
-                            Spacer(minLength: 0)
-                        }
-                        .frame(minHeight: 48)
-                        .padding(.horizontal, 16)
-                        if index < summary.highlighted.count - 1 {
-                            Divider().background(Color.white.opacity(0.08)).padding(.leading, 60)
-                        }
+                        row(SteamPlayerAchievement(id: String(index), name: item.name, detail: "", icon: item.icon,
+                                                   lockedIcon: nil, unlocked: false),
+                            last: index == summary.highlighted.count - 1)
                     }
                     if summary.highlighted.isEmpty {
                         DetailRow(title: tr("%d achievements", summary.total), showsDivider: false) { EmptyView() }
@@ -284,8 +387,55 @@ struct SteamAchievementsCard: View {
         .task(id: appID) {
             guard !loaded else { return }
             loaded = true
-            summary = await SteamAchievementStore.shared.summary(appID: appID)
+            if let result = await SteamAchievementStore.shared.playerAchievements(appID: appID) {
+                list = result.items
+                known = result.known
+            } else {
+                summary = await SteamAchievementStore.shared.summary(appID: appID)
+            }
             finished = true
+        }
+    }
+
+    private func footer(_ list: [SteamPlayerAchievement]) -> String {
+        guard known else { return tr("Sign in to Steam, with your game details public, to see which ones you unlocked.") }
+        return tr("%d of %d unlocked.", list.filter(\.unlocked).count, list.count)
+    }
+
+    private func row(_ item: SteamPlayerAchievement, last: Bool) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                AsyncImage(url: item.unlocked || !known ? item.icon : (item.lockedIcon ?? item.icon)) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    Color(white: 0.2)
+                }
+                .frame(width: 36, height: 36)
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.name)
+                        .foregroundColor(.white)
+                        .lineLimit(2)
+                    if !item.detail.isEmpty {
+                        Text(item.detail)
+                            .font(.footnote)
+                            .foregroundColor(Color(white: 0.56))
+                            .lineLimit(2)
+                    }
+                }
+                Spacer(minLength: 8)
+                if item.unlocked {
+                    Image(systemName: "trophy.fill")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(.yellow)
+                        .accessibilityLabel(tr("Unlocked"))
+                }
+            }
+            .frame(minHeight: 52)
+            .padding(.horizontal, 16)
+            if !last {
+                Divider().background(Color.white.opacity(0.08)).padding(.leading, 64)
+            }
         }
     }
 }

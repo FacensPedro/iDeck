@@ -14,4 +14,19 @@ int ideck_7z_extract_largest(const char *archive, const char *extensions,
 /// The name of the file ideck_7z_extract_largest would pick (into `name`), or -1.
 int ideck_7z_largest_name(const char *archive, const char *extensions,
                           char *name, size_t name_size, char *error, size_t error_size);
+/// Like ideck_7z_extract_largest, among the files of min_size to max_size bytes
+/// (max_size 0: no upper limit): an archive of a console's system files.
+/// Not thread-safe (one call at a time).
+int ideck_7z_extract_sized(const char *archive, const char *extensions,
+                           unsigned long long min_size, unsigned long long max_size,
+                           const char *output, char *error, size_t error_size);
+/// The name ideck_7z_extract_sized would pick.
+int ideck_7z_largest_name_sized(const char *archive, const char *extensions,
+                                unsigned long long min_size, unsigned long long max_size,
+                                char *name, size_t name_size, char *error, size_t error_size);
+
+/// Every file of `archive` into `output_dir`, keeping its folders (an emulator
+/// download, a PS3 game folder, a PS1 .cue with its .bin tracks). Solid blocks are
+/// decoded through a file mapping, so large archives do not fill memory.
+int ideck_7z_extract_all(const char *archive, const char *output_dir, char *error, size_t error_size);
 #endif

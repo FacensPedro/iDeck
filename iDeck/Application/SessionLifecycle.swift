@@ -31,9 +31,6 @@ final class SessionLifecycle: @unchecked Sendable {
     /// How long a state may last before the monitor writes it down.
     static let stallSeconds: [State: TimeInterval] = [.preparing: 180, .launching: 120, .closing: 45, .recovering: 60]
 
-    /// Seconds spent in the current state.
-    var timeInState: TimeInterval { lock.lock(); defer { lock.unlock() }; return Date().timeIntervalSince(enteredAt) }
-
     /// Called on every accepted transition (previous, next), on the reporting thread.
     func observe(_ observer: @escaping (State, State) -> Void) {
         lock.lock(); observers.append(observer); lock.unlock()

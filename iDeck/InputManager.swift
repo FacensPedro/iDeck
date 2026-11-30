@@ -86,22 +86,3 @@ final class InputManager: ObservableObject {
         NotificationCenter.default.removeObserver(self)
     }
 }
-
-/// The Windows controller APIs a game can be given, by console family. The stored
-/// values are the old ones, so saved choices keep working.
-enum ControllerAPI {
-    static let choices = ["XInput", "XInput + DirectInput", "HID", "DualSense HID", "Nintendo Switch", "Generic HID"]
-
-    static func label(_ value: String) -> String {
-        switch value {
-        case "By controller", "Automatic": return tr("Automatic (by controller)")
-        case "XInput": return tr("Xbox (XInput): 360, One, Series")
-        case "XInput + DirectInput": return tr("Xbox (XInput) + DirectInput")
-        case "HID": return tr("PlayStation (HID): DualSense, DualShock 4")
-        case "DualSense HID": return tr("PlayStation 5: DualSense (HID)")
-        case "Nintendo Switch": return tr("Nintendo Switch 1 and 2: Joy-Con, Pro Controller")
-        case "Generic HID": return tr("Generic HID controller")
-        default: return tr(value)
-        }
-    }
-}

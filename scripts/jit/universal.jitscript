@@ -239,7 +239,7 @@ while (!detached) {
     let x16 = x16Match ? x16Match.groups['reg'] : null;
 
     // Skip unknown BRK immediates (PC already advanced)
-    if ((brkImm !== 0xf00d && brkImm !== 0x69) || !x16) {
+    if (brkImm !== 0xf00d || !x16) {
         // Set x0=0 (failure/skip indicator) so app's SIGTRAP fallback works
         send_command(`P0=${numberToLittleEndianHexString(0n)};thread:${tid};`);
         continue;
@@ -283,49 +283,12 @@ while (!detached) {
 
             send_command(`P0=${numberToLittleEndianHexString(addr)};thread:${tid};`);
 
-        } else if (x16Num === 3n) {
-            // CMD_MAP_PAGE_ZERO: Map a page at address 0 with TEB data.
-            // x0 = TEB address, x1 = size (0x4000 = 16KB iOS page)
-            // The app can't map page 0 itself (kernel refuses). The debugger
-            // may have different privileges to create this mapping.
-            ulog(`Madeira JIT: map page zero, TEB=0x${x0.toString(16)} size=0x${x1.toString(16)}`);
-
-            let success = 0n;
-
-            // Try allocating RW memory at address 0 via _M with fixed address
-            // StikDebug's _M command: _M<size>,<perms> — but doesn't support fixed addr
-            // Try GDB memory allocation: mmap via the debugger's task port
-            // Use vCont or direct Mach calls if available
-
-            // Approach 1: Try writing TEB data to address 0 directly.
-            // If the hardware zero page is writable via the debugger, this works.
-            if (x0 !== 0n && x1 !== 0n) {
-                // Read TEB data from the app's memory
-                let tebPage = x0 & ~0x3FFFn;  // align to 16KB page
-                let tebOff = x0 - tebPage;
-
-                // Try to write TEB data at address 0 via GDB M command
-                // Read 256 bytes from TEB (enough for PEB pointer at offset 0x60)
-                let tebData = send_command(`m${x0.toString(16)},100`);
-                if (tebData && tebData.length > 0) {
-                    // Write it to address 0+tebOff
-                    let writeResp = send_command(`M${tebOff.toString(16)},${(tebData.length/2).toString(16)}:${tebData}`);
-                    ulog(`Madeira JIT: write TEB to page0 offset 0x${tebOff.toString(16)}: ${writeResp}`);
-                    if (writeResp === 'OK') {
-                        success = 1n;
-                    }
-                }
-            }
-
-            send_command(`P0=${numberToLittleEndianHexString(success)};thread:${tid};`);
+        } else {
+            // 3.3: no other command. Command 3 (write the TEB at address 0
+            // through the debugger) and the legacy BRK protocol were never
+            // sent: the runtime skips page 0 on iOS
+            // (madeira-ios-va-floor-page0-skip.patch). Anything else answers x0 = 0.
+            send_command(`P0=${numberToLittleEndianHexString(0n)};thread:${tid};`);
         }
-
-    } else if (brkImm === 0x69) {
-        // Legacy protocol
-        ulog(`Madeira JIT: legacy BRK 0x69, x0=0x${x0.toString(16)}`);
-        if (x0 !== 0n) {
-            prepare_memory_region(x0, x0);
-        }
-        send_command(`P0=${numberToLittleEndianHexString(x0)};thread:${tid};`);
     }
 }

@@ -129,12 +129,21 @@ extension WindowsWorkspaceView {
     private var installedPage: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(tr("Installed games")).font(.title2.weight(.bold)).foregroundColor(textColor)
+            if let name = consoleGames.importing {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text(tr("Importing %@...", name))
+                        .font(.subheadline)
+                        .foregroundColor(faintText)
+                        .lineLimit(1)
+                }
+            }
             LazyVGrid(columns: tileColumns, alignment: .leading, spacing: 18) {
                 // 3.3: adding a game sits beside the games, as a tile of their size.
                 addTile
                 ForEach(installedGames + windowsLibrary.executableURLs.map { ShelfItem.exe($0.path) }, id: \.self) { item in
                     VStack(spacing: 8) {
-                        shelfTile(item)
+                        shelfTile(item, large: true)
                         tileCaption(shelfTitle(item))
                     }
                 }
@@ -145,61 +154,63 @@ extension WindowsWorkspaceView {
         }
         .onAppear { consoleGames.refresh() }
         // 3.3: an Xbox disc image whose console the file cannot tell (.iso).
+        // The image is handed to the buttons (presenting:): read from the state in the
+        // action, it could already be cleared by the dialog closing.
         .confirmationDialog(tr("Which console is this game for?"), isPresented: Binding(
-            get: { pendingDiscImage != nil }, set: { if !$0 { pendingDiscImage = nil } })) {
+            get: { pendingDiscImage != nil }, set: { if !$0 { pendingDiscImage = nil } }),
+            presenting: pendingDiscImage) { url in
             ForEach(GameConsole.allCases) { console in
-                Button(console.title) {
-                    if let url = pendingDiscImage { importConsoleGame(url, console: console) }
-                    pendingDiscImage = nil
-                }
+                Button(console.title) { importConsoleGame(url, console: console) }
             }
         }
     }
 
-    /// The + tile's picker: a Windows program, or a console game (by its extension).
+    /// The + tile's picker: a Windows program, or a console game (by its extension, or
+    /// a folder: a PS3 game). The console is read from the game itself where it can be.
     func addPickedFile(_ url: URL) -> Bool {
         let ext = url.pathExtension.lowercased()
+        let known: GameConsole?
         switch ext {
-        case "xiso": importConsoleGame(url, console: .xbox)
-        case "xex", "zar": importConsoleGame(url, console: .xbox360)
-        case "iso":
-            // 3.3: the disc says its console (default.xbe or default.xex); asked only
-            // when it says neither.
-            if let console = ConsoleGames.detect(url) { importConsoleGame(url, console: console) } else { pendingDiscImage = url }
-        case "zip", "7z":
-            // A game in a .zip or .7z: its console from the file inside, or asked for an .iso.
+        case "xiso": known = .xbox
+        case "xex", "zar": known = .xbox360
+        case "cue", "pbp", "ecm", "m3u": known = .ps1
+        case "cso": known = .ps2
+        default: known = nil
+        }
+        let folder = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+        let consoleFiles: Set<String> = ["xiso", "xex", "zar", "iso", "zip", "7z", "cue", "pbp", "ecm", "m3u",
+                                         "cso", "chd", "bin", "img"]
+        guard folder || consoleFiles.contains(ext) else { return false }
+        importConsoleGame(url, console: known)
+        return true
+    }
+
+    /// Unpacks, reads the console from the disc and copies the game, off the main
+    /// thread; asks for the console only when the disc says neither.
+    private func importConsoleGame(_ url: URL, console: GameConsole?) {
+        Task { @MainActor in
             do {
-                let inside = try ConsoleGames.consoleInside(url)
-                defer { if let cleanup = inside.cleanup { try? FileManager.default.removeItem(at: cleanup) } }
-                if let console = inside.console { importConsoleGame(inside.file, console: console) } else { pendingDiscImage = url }
+                if let unknown = try await consoleGames.importPicked(url, console: console) {
+                    pendingDiscImage = unknown
+                }
             } catch {
                 installMessage = error.localizedDescription
                 isShowingInstallResult = true
             }
-        default: return false
-        }
-        return true
-    }
-
-    private func importConsoleGame(_ url: URL, console: GameConsole) {
-        do { try consoleGames.importGame(from: url, console: console) }
-        catch {
-            installMessage = error.localizedDescription
-            isShowingInstallResult = true
         }
     }
 
     private var tileColumns: [GridItem] {
-        [GridItem(.adaptive(minimum: shelfTileWidth + 22, maximum: shelfTileWidth + 60), spacing: isCompact ? 12 : 18)]
+        [GridItem(.adaptive(minimum: installedTileWidth + 22, maximum: installedTileWidth + 60), spacing: isCompact ? 12 : 18)]
     }
 
     private func tileCaption(_ text: String) -> some View {
         Text(text)
-            .font(.caption.weight(.medium))
+            .font((isCompact ? Font.footnote : Font.subheadline).weight(.semibold))
             .foregroundColor(textColor)
             .lineLimit(2, reservesSpace: true)
             .multilineTextAlignment(.center)
-            .frame(maxWidth: shelfTileWidth + 22)
+            .frame(maxWidth: installedTileWidth + 22)
     }
 
     /// A tile like the games', with a plus: Windows programs and console games.
@@ -209,10 +220,10 @@ extension WindowsWorkspaceView {
                 ZStack {
                     LinearGradient(colors: [panelColor.opacity(0.85), panelColor], startPoint: .top, endPoint: .bottom)
                     Image(systemName: "plus")
-                        .font(.system(size: shelfTileWidth * 0.36, weight: .semibold))
+                        .font(.system(size: installedTileWidth * 0.36, weight: .semibold))
                         .foregroundColor(textColor)
                 }
-                .frame(width: shelfTileWidth, height: shelfTileHeight)
+                .frame(width: installedTileWidth, height: installedTileHeight)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(lineColor.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
@@ -220,36 +231,46 @@ extension WindowsWorkspaceView {
             .buttonStyle(ShelfPressStyle())
             .accessibilityLabel(tr("Add a game"))
             Text(tr(".exe and ROMs"))
-                .font(.caption2.weight(.medium))
+                .font(.footnote.weight(.medium))
                 .foregroundColor(faintText)
                 .lineLimit(2, reservesSpace: true)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: shelfTileWidth + 22)
+                .frame(maxWidth: installedTileWidth + 22)
+        }
+    }
+
+    /// A tile's colours while its cover is not there: each console's own.
+    static func consoleColors(_ console: GameConsole) -> [Color] {
+        switch console {
+        case .xbox: return [Color(red: 0.10, green: 0.32, blue: 0.12), Color(red: 0.04, green: 0.12, blue: 0.05)]
+        case .xbox360: return [Color(red: 0.36, green: 0.62, blue: 0.10), Color(red: 0.08, green: 0.20, blue: 0.04)]
+        case .ps1: return [Color(white: 0.62), Color(white: 0.30)]
+        case .ps2: return [Color(red: 0.10, green: 0.16, blue: 0.42), Color(red: 0.02, green: 0.03, blue: 0.10)]
+        case .ps3: return [Color(white: 0.28), Color(white: 0.05)]
         }
     }
 
     private func consoleTile(_ game: ConsoleGame) -> some View {
         VStack(spacing: 8) {
-            Button { launchConsoleGame(game) } label: {
+            // 3.3: a page like a store game's (cover, Launch, Game settings, Remove).
+            Button { selectedConsoleGame = game } label: {
                 ZStack(alignment: .bottom) {
-                    if let cover = game.cover {
-                        GOGArtworkView(urls: [cover], fallbackColor: panelColor, fill: true)
+                    if !game.covers.isEmpty {
+                        GOGArtworkView(urls: game.covers, fallbackColor: panelColor, fill: true,
+                                       fallbackTitle: game.title)
                     } else {
-                    LinearGradient(colors: game.console == .xbox
-                                   ? [Color(red: 0.10, green: 0.32, blue: 0.12), Color(red: 0.04, green: 0.12, blue: 0.05)]
-                                   : [Color(red: 0.36, green: 0.62, blue: 0.10), Color(red: 0.08, green: 0.20, blue: 0.04)],
-                                   startPoint: .top, endPoint: .bottom)
+                    LinearGradient(colors: Self.consoleColors(game.console), startPoint: .top, endPoint: .bottom)
                     Image(systemName: "gamecontroller.fill")
-                        .font(.system(size: shelfTileWidth * 0.34))
+                        .font(.system(size: installedTileWidth * 0.34))
                         .foregroundColor(.white.opacity(0.9))
                         .frame(maxHeight: .infinity)
                     Text(game.console.title)
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.system(size: 12, weight: .bold))
                         .foregroundColor(.white)
                         .padding(.bottom, 6)
                     }
                 }
-                .frame(width: shelfTileWidth, height: shelfTileHeight)
+                .frame(width: installedTileWidth, height: installedTileHeight)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(lineColor.opacity(0.7), lineWidth: 1))
             }
@@ -267,9 +288,10 @@ extension WindowsWorkspaceView {
     /// Downloads the console's emulator on first use, then starts it with the game.
     func launchConsoleGame(_ game: ConsoleGame) {
         let emulator = ConsoleEmulator.of(game.console)
-        if game.console == .xbox, !consoleGames.missingXboxFiles.isEmpty {
-            installMessage = tr("Add your Xbox's system files first in Settings › Consoles › BIOS: %@.",
-                                consoleGames.missingXboxFiles.map { tr($0.title) }.joined(separator: ", "))
+        do {
+            try ConsoleLaunch.check(game.console)
+        } catch {
+            installMessage = error.localizedDescription
             isShowingInstallResult = true
             return
         }
@@ -279,15 +301,18 @@ extension WindowsWorkspaceView {
                 coordinator.setWindowsStatus(tr("Downloading %@...", emulator.name))
                 let exe = try await emulator.install()
                 var profile = windowsLibrary.profile(for: "console:" + game.id, title: game.title)
-                if game.console == .xbox {
-                    consoleGames.writeXemuConfig(beside: exe)
-                    profile.arguments = "-dvd_path \"\(game.windowsPath)\""
-                } else {
-                    profile.arguments = "\"\(game.windowsPath)\""
-                    // Xenia's code needs AVX, which the x86 translation then provides.
-                    profile.avxEnabled = true
-                }
+                if game.console == .xbox { consoleGames.writeXemuConfig(beside: exe) }
+                let firmware = ConsoleLaunch.installsPS3Firmware(game.console)
+                profile.arguments = ConsoleLaunch.prepare(game, exe: exe)
+                // Xenia's code needs AVX, which the x86 translation then provides.
+                if game.console == .xbox360 { profile.avxEnabled = true }
+                // 3.3: the console's own controller on screen (a DualShock for PlayStation games).
+                VirtualPadStyle.current = game.console.padStyle
                 coordinator.launchWindowsProgram(at: exe, profile: profile, detectInstaller: false)
+                if firmware {
+                    installMessage = tr("RPCS3 is installing the PlayStation 3 system software. When it finishes, close it and start the game again.")
+                    isShowingInstallResult = true
+                }
             } catch {
                 coordinator.setWindowsStatus("Windows Ready")
                 installMessage = error.localizedDescription
@@ -297,4 +322,53 @@ extension WindowsWorkspaceView {
     }
 
 
+}
+
+/// A console game's page (Xbox, Xbox 360, PlayStation 1 to 3): the store games' page
+/// (cover, title, Launch, Game settings, Remove), with what the disc says about the game.
+struct ConsoleGameDetailsSheet: View {
+    let game: ConsoleGame
+    @ObservedObject var library: WindowsLibraryStore
+    @ObservedObject var coordinator: SystemCoordinator
+    let launch: (ConsoleGame) -> Void
+    let remove: (ConsoleGame) -> Void
+
+    /// The file's size, or a game folder's total.
+    private var sizeText: String? {
+        let keys: Set<URLResourceKey> = [.fileSizeKey, .isDirectoryKey]
+        guard let values = try? game.url.resourceValues(forKeys: keys) else { return nil }
+        var total = Int64(values.fileSize ?? 0)
+        if values.isDirectory == true, let walker = FileManager.default.enumerator(at: game.url, includingPropertiesForKeys: [.fileSizeKey]) {
+            total = 0
+            for case let file as URL in walker { total += Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+        }
+        return total > 0 ? ByteCountFormatter.string(fromByteCount: total, countStyle: .file) : nil
+    }
+
+    var body: some View {
+        var page = StoreGameDetailsView(
+            title: game.title, store: .gog, profileID: "console:" + game.id,
+            covers: game.covers, banners: [], installed: true, progress: nil,
+            sizeText: sizeText, errorText: nil, canInstall: false,
+            onLaunch: { launch(game) }, onInstall: {}, onStop: {},
+            onUninstall: { remove(game); return true },
+            library: library, coordinator: coordinator) {
+            DetailCard(title: game.console.title) {
+                DetailRow(title: tr("Console"), showsDivider: true) { Text(game.console.title).foregroundColor(.gray) }
+                if let id = game.titleID {
+                    DetailRow(title: game.console.isPlayStation ? tr("Serial") : tr("Title ID"), showsDivider: true) {
+                        Text(id).foregroundColor(.gray).monospaced()
+                    }
+                }
+                DetailRow(title: tr("Emulator"), showsDivider: true) {
+                    Text(ConsoleEmulator.of(game.console).name).foregroundColor(.gray)
+                }
+                DetailRow(title: tr("File"), showsDivider: false) {
+                    Text(game.fileName).foregroundColor(.gray).lineLimit(1).truncationMode(.middle)
+                }
+            }
+        }
+        page.showsAchievements = false
+        return page
+    }
 }

@@ -54,6 +54,24 @@ final class SteamOwnedGamesModel: ObservableObject {
     private var dlcTasks: [UInt32: Task<Void, Never>] = [:]
     private var lastRefresh: Date?
     private var lastAccountName: String?
+    /// 3.3: a refresh that failed on a passing network problem is tried again later by itself.
+    private var retryTask: Task<Void, Never>?
+    private var foregroundObserver: NSObjectProtocol?
+
+    init() {
+        // Back in front: a socket iOS closed in the background is noticed and dropped, and a
+        // library that failed to load meanwhile loads again, without a tap.
+        foregroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                Task { @MainActor in
+                    await self.session.checkAfterBackground()
+                    if self.errorMessage != nil { await self.refresh(force: true) }
+                }
+            }
+        }
+    }
     private let session = SteamSession()
     private lazy var fetcher = SteamLibraryFetcher(session: session)
     private lazy var downloader = DepotDownloader(session: session)
@@ -72,9 +90,28 @@ final class SteamOwnedGamesModel: ObservableObject {
         SteamLog.event("[dock-launch] iDeck's Steam connection logged off for the Dock session")
     }
 
-    /// The Dock session ended (or its start failed): iDeck may connect again.
+    /// The Dock session ended (or its start failed): iDeck may connect again. 3.3: a
+    /// library that failed while the game ran (iDeck's connection is closed then, on
+    /// purpose) loads again at once, instead of saying "Disconnected" until a tap.
     func releaseDock() {
+        let wasSuspended = session.isSuspended
         session.resume()
+        guard wasSuspended, SteamSignIn.isSignedIn else { return }
+        if errorMessage != nil || lastRefresh.map({ Date().timeIntervalSince($0) > 120 }) ?? true {
+            Task { @MainActor in await self.refresh(force: true) }
+        }
+    }
+
+    /// Network problems that pass: tried again, unlike a sign-in Steam refuses.
+    nonisolated static func isPassing(_ error: Error) -> Bool {
+        switch error {
+        case SteamError.connectionTimeout, SteamError.disconnected, SteamError.connectionFailed, SteamError.noServersAvailable:
+            return true
+        case is URLError:
+            return true
+        default:
+            return (error as NSError).domain == NSURLErrorDomain || (error as NSError).domain == NSPOSIXErrorDomain
+        }
     }
 
     func refresh(force: Bool = false) async {
@@ -129,17 +166,29 @@ final class SteamOwnedGamesModel: ObservableObject {
             }
         }
 
+        // While a game runs iDeck's connection is closed for Valve's client: the cached
+        // library stays, and it loads again when the session ends (releaseDock).
+        if session.isSuspended {
+            SteamLog.event("[steam-library] a game session holds the account: the cached library stays until it ends")
+            return
+        }
+        retryTask?.cancel()
+        retryTask = nil
         do {
-            // The first connection after the app opens can time out while the
-            // network (or LocalDevVPN) is still coming up; a reload then works.
-            // One automatic retry after two seconds does that reload.
-            let owned: [SteamAppInfo]
-            do {
-                owned = try await fetcher.fetchOwnedApps()
-            } catch SteamError.connectionTimeout {
-                SteamLog.event("[steam-library] connection timed out; retrying once")
-                try await Task.sleep(nanoseconds: 2_000_000_000)
-                owned = try await fetcher.fetchOwnedApps()
+            // The first connection after the app opens can time out while the network
+            // (or LocalDevVPN) is still coming up. 3.3: three tries, 2 s and 5 s apart,
+            // for every passing network problem (only a timeout, once, before).
+            var owned: [SteamAppInfo] = []
+            var attempt = 0
+            while true {
+                attempt += 1
+                do {
+                    owned = try await fetcher.fetchOwnedApps()
+                    break
+                } catch where Self.isPassing(error) && attempt < 3 && !session.isSuspended {
+                    SteamLog.event("[steam-library] \(Self.reason(error)) on try \(attempt) of 3; trying again")
+                    try await Task.sleep(nanoseconds: attempt == 1 ? 2_000_000_000 : 5_000_000_000)
+                }
             }
             let fresh = owned.sorted {
                 $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
@@ -168,9 +217,28 @@ final class SteamOwnedGamesModel: ObservableObject {
             }
         } catch {
             guard SteamSignIn.accountName == account else { return }
-            errorMessage = SteamSignIn.message(error)
+            // 3.3: with the library on screen (cached or loaded before), a passing network
+            // problem keeps it and loads again in a minute, instead of "Disconnected".
+            if Self.isPassing(error), !games.isEmpty {
+                SteamLog.event("[steam-library] \(Self.reason(error)): the library on screen stays; trying again in 60 s")
+                scheduleRetry()
+            } else {
+                errorMessage = SteamSignIn.message(error)
+                if Self.isPassing(error) { scheduleRetry() }
+            }
         }
     }
+
+    private func scheduleRetry() {
+        retryTask?.cancel()
+        retryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            guard !Task.isCancelled, let self, SteamSignIn.isSignedIn else { return }
+            await self.refresh(force: true)
+        }
+    }
+
+    private nonisolated static func reason(_ error: Error) -> String { SteamSignIn.reason(error) }
 
     func loadDLC(appID: UInt32) async {
         guard !Task.isCancelled else { return }

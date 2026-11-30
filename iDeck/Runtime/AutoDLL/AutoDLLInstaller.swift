@@ -37,12 +37,32 @@ extension AutoDLLManager {
 
     /// Before the launch: copies cached DLLs the check found missing, verifies, and
     /// starts downloads for the rest. Returns a line for the log and report.
+    /// 3.3: with `waitForDownloads` (off the main thread), a component that is not cached
+    /// yet is downloaded now, for up to three minutes, so the game gets its DLLs at this
+    /// start instead of failing once and getting them at the next.
     @discardableResult
-    static func resolve(_ result: DependencyCheck.Result, program: URL, prefix: URL) -> String? {
+    static func resolve(_ result: DependencyCheck.Result, program: URL, prefix: URL,
+                        waitForDownloads: Bool = false) -> String? {
         lastProgram = program
         let pending = (UserDefaults.standard.dictionary(forKey: pendingKey) as? [String: [String]])?[program.path] ?? []
         let missing = Array(Set(result.missing.map { $0.lowercased() } + pending)).sorted()
         guard !missing.isEmpty else { return nil }
+        if waitForDownloads, !Thread.isMainThread {
+            let needed = Set(missing.compactMap { component(for: $0.hasSuffix(".dll") ? $0 : $0 + ".dll") }.map(\.id))
+            for component in catalog where needed.contains(component.id) && !isCached(component) {
+                AppLog.record("[auto-dll] \(program.lastPathComponent): downloading \(component.title) before the start")
+                let done = DispatchSemaphore(value: 0)
+                Task.detached(priority: .userInitiated) {
+                    do { try await prepare(component) } catch {
+                        AppLog.record("[auto-dll] \(component.title): download failed: \(error.localizedDescription)")
+                    }
+                    done.signal()
+                }
+                if done.wait(timeout: .now() + 180) == .timedOut {
+                    AppLog.record("[auto-dll] \(component.title): still downloading after 3 minutes; the game starts without it")
+                }
+            }
+        }
         let machine: UInt16 = result.machine == 0x014C ? 0x014C : 0x8664
         let fm = FileManager.default
         let folder = program.deletingLastPathComponent()

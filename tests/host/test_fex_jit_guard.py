@@ -32,8 +32,11 @@ class FEXJITGuardTests(unittest.TestCase):
         self.assertNotIn('dlsym(', FEX)
 
     def test_page_zero_debugger_command_never_returns_stale_address(self):
-        # Madeira's madeira-jit.js, copied line by line.
-        self.assertIn("} else if (x16Num === 3n) {", JIT_SCRIPT)
+        # 3.3: the page-zero write (command 3) and BRK #0x69 are gone; any
+        # command but detach and prepare answers x0 = 0.
+        self.assertNotIn("x16Num === 3n", JIT_SCRIPT)
+        self.assertNotIn("0x69", JIT_SCRIPT)
+        self.assertIn("send_command(`P0=${numberToLittleEndianHexString(0n)};thread:${tid};`);", JIT_SCRIPT)
         self.assertIn("function numberToLittleEndianHexString(num)", JIT_SCRIPT)
 
 

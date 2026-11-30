@@ -98,8 +98,13 @@ enum MemoryPlus {
         return (entitlements[key] as? Bool) == true ? .granted : .missing
     }
 
-    /// Increased Memory Limit, as the signing profile authorizes it.
-    static var increasedLimit: State { state(increasedLimitKey, in: profileEntitlements) }
+    /// Increased Memory Limit, as the signing profile authorizes it. 3.3: on a jailbreak
+    /// or a TrollStore install there is no profile and the app's own signature carries
+    /// it: read from the running process (GetMoreRam is not needed there).
+    static var increasedLimit: State {
+        if JailbreakEnvironment.signsItself { return checkAppEntitlement(increasedLimitKey) ? .granted : .missing }
+        return state(increasedLimitKey, in: profileEntitlements)
+    }
 
     /// Extended Virtual Addressing, measured: iOS either maps the guest window or not.
     static var extendedAddressing: State { AddressSpaceCheck.hasGuestWindow ? .granted : .missing }
@@ -109,12 +114,4 @@ enum MemoryPlus {
 
     static var ready: Bool { increasedLimit != .missing && extendedAddressing == .granted }
 
-    /// GetMoreRam's own steps, with iDeck named as the app.
-    static let getMoreRamSteps = [
-        "Install GetMoreRam the way iDeck was installed (SideStore or AltStore).",
-        "In GetMoreRam's settings, sign in with the Apple Account that signed iDeck.",
-        "Open App IDs, tap Refresh and choose iDeck's App ID.",
-        "Tap Add Increased Memory Limit.",
-        "Install iDeck again from SideStore or AltStore, then open it and check this page.",
-    ]
 }

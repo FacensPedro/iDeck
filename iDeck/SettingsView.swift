@@ -181,6 +181,11 @@ struct SettingsView: View {
                         SettingsStatusPill(text: memoryPlus ? tr("Memory+ active") : tr("Memory+ off"),
                                    color: memoryPlus ? .green : .orange)
                     }
+                    // 3.3: on a jailbreak, JIT and Memory+ come without StikDebug or GetMoreRam.
+                    if JailbreakEnvironment.isJailbroken || JailbreakEnvironment.isTrollStore {
+                        SettingsStatusPill(text: JailbreakEnvironment.isJailbroken ? tr("Jailbreak detected") : "TrollStore",
+                                           color: .blue)
+                    }
                 }
             }
             .padding(.vertical, 4)

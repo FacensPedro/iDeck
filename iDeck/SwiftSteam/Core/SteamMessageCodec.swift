@@ -27,9 +27,6 @@ import Foundation
 /// ```
 struct SteamMessageCodec {
 
-    /// Size of the old-style MsgHdr (after EMsg): targetJobID(8) + sourceJobID(8)
-    private static let msgHdrSize = 16
-
     // MARK: - Outgoing Message
 
     struct OutgoingMessage {
@@ -214,25 +211,6 @@ struct SteamMessageCodec {
         body: Data
     ) -> Data {
         OutgoingMessage(eMsg: eMsg, header: header, body: body).serialize()
-    }
-
-    /// Create a service method call message
-    static func encodeServiceMethod(
-        method: SteamServiceMethod,
-        body: Data,
-        steamID: UInt64 = 0,
-        sessionID: Int32 = 0,
-        jobID: UInt64? = nil
-    ) -> Data {
-        var header = CMsgProtoBufHeader()
-        header.steamid = steamID
-        header.clientSessionid = sessionID
-        header.targetJobName = method.rawValue
-        if let jobID {
-            header.jobidSource = jobID
-        }
-
-        return encode(eMsg: .serviceMethodCallFromClient, header: header, body: body)
     }
 
     /// Create a standard client message

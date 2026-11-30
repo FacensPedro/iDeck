@@ -115,6 +115,13 @@ extension EALibrary {
     /// local service. Throws with a message for the player when something is missing.
     func prepareLaunch(offerID id: String, nvidiaGPU nvidia: Bool = false, avx: Bool = false) async throws {
         guard let record = installed[id] else { throw EAAPIError.invalid("not-installed") }
+        try await prepareLaunch(record: record, nvidiaGPU: nvidia, avx: avx)
+    }
+
+    /// The same for a game iDeck did not install from the EA app library (3.3: Steam's
+    /// copy of an EA game, EASteamBridge), from a record made from its folder.
+    func prepareLaunch(record: EAInstalledGame, nvidiaGPU nvidia: Bool = false, avx: Bool = false) async throws {
+        let id = record.offerID
         let session: EASession
         do { session = try await api.validSession() } catch {
             handle(error, context: "launch id=\(id)", report: false)

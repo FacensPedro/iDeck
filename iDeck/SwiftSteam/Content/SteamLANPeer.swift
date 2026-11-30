@@ -80,11 +80,6 @@ enum SteamLANSetting {
         }
     }
 
-    static func isValidAddress(_ text: String) -> Bool {
-        var address = in_addr()
-        return inet_pton(AF_INET, text, &address) == 1
-    }
-
     /// Never 0 and stable across launches (Steam keys the PC's permission to it).
     static var localClientID: UInt64 {
         if let stored = UserDefaults.standard.string(forKey: clientIDKey), let id = UInt64(stored), id != 0 { return id }
@@ -398,33 +393,6 @@ enum SteamLANPeer {
         return server
     }
 
-    /// CContentServerDirectory_GetPeerContentInfo_Request.
-    static func peerContentInfoRequest(localClientID: UInt64, steamID: UInt64, serverClientID: UInt64) -> Data {
-        var body = ProtobufEncoder()
-        body.writeUInt64(fieldNumber: 1, value: localClientID)    // remote_client_id
-        body.writeUInt64(fieldNumber: 2, value: steamID)          // steamid
-        body.writeUInt64(fieldNumber: 3, value: serverClientID)   // server_remote_client_id
-        return body.data
-    }
-
-    /// CContentServerDirectory_GetPeerContentInfo_Response: the apps the PC
-    /// serves and its public IP.
-    static func parsePeerContentInfo(_ data: Data) throws -> (apps: Set<UInt32>, publicIP: String) {
-        var apps = Set<UInt32>(), ip = ""
-        var decoder = ProtobufDecoder(data)
-        while let tag = try decoder.readTag() {
-            switch (tag.fieldNumber, tag.wireType) {
-            case (1, .varint): apps.insert(UInt32(truncatingIfNeeded: try decoder.readVarint()))
-            case (1, .lengthDelimited):
-                var packed = ProtobufDecoder(try decoder.readBytes())
-                while !packed.isAtEnd { apps.insert(UInt32(truncatingIfNeeded: try packed.readVarint())) }
-            case (2, .lengthDelimited): ip = try decoder.readString()
-            default: try decoder.skip(wireType: tag.wireType)
-            }
-        }
-        return (apps, ip)
-    }
-
     /// The sender's client ID and packet in a CRemoteClient_SteamBroadcast_Notification
     /// Steam pushed to this device (RemoteClientSteamClient.NotifySteamBroadcastPacket).
     static func relayedPacket(_ body: Data) -> (clientID: UInt64, payload: Data)? {
@@ -463,39 +431,6 @@ enum SteamLANPeer {
         body.writeFixed64(fieldNumber: 2, value: localClientID) // remote_client_id
         body.writeSubmessage(fieldNumber: 3, value: details.data)
         return body.data
-    }
-
-    struct RecentClient: Sendable, Equatable {
-        var clientID: UInt64 = 0
-        var name = ""
-        var online = false
-    }
-
-    /// CRemoteClient_GetRecentClients_Response.
-    static func parseRecentClients(_ data: Data) throws -> [RecentClient] {
-        var clients: [RecentClient] = []
-        var decoder = ProtobufDecoder(data)
-        while let tag = try decoder.readTag() {
-            guard tag.fieldNumber == 1, tag.wireType == .lengthDelimited else { try decoder.skip(wireType: tag.wireType); continue }
-            var client = RecentClient()
-            var c = ProtobufDecoder(try decoder.readBytes())
-            while let t = try c.readTag() {
-                switch (t.fieldNumber, t.wireType) {
-                case (1, .fixed64): client.clientID = try c.readFixed64()
-                case (1, .varint): client.clientID = try c.readVarint()
-                case (2, .lengthDelimited):
-                    var d = ProtobufDecoder(try c.readBytes())
-                    while let dt = try d.readTag() {
-                        if dt.fieldNumber == 1, dt.wireType == .lengthDelimited { client.name = try d.readString() }
-                        else { try d.skip(wireType: dt.wireType) }
-                    }
-                case (8, .varint): client.online = try c.readVarint() != 0
-                default: try c.skip(wireType: t.wireType)
-                }
-            }
-            clients.append(client)
-        }
-        return clients
     }
 
     // MARK: TCP framing

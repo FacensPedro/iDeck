@@ -415,11 +415,6 @@ enum LogCompactor {
         try data.compressed(using: .lzfse).write(to: url, options: .atomic)
     }
 
-    static func readCompressed(_ url: URL) -> String? {
-        guard let data = try? Data(contentsOf: url) as NSData,
-              let plain = try? data.decompressed(using: .lzfse) else { return nil }
-        return String(decoding: plain as Data, as: UTF8.self)
-    }
 }
 
 /// Removes what identifies the user from iDeck's and Wine's logs before they are

@@ -611,32 +611,6 @@ struct SteamAppInfo {
         }
     }
 
-    /// Adds a private branch's manifests (the depot section Steam returns for
-    /// its beta code) to the app's depots: each depot it names gets the
-    /// branch's manifest, and a depot only the branch has is added with its
-    /// own entry. Returns how many depots got a manifest of the branch.
-    mutating func addPrivateBranch(_ name: String, depots section: [String: Any]) -> Int {
-        // Steam's binary KeyValues root may wrap the depots in one named section.
-        var table = section
-        if !table.keys.contains(where: { UInt32($0) != nil }), table.count == 1,
-           let inner = table.values.first as? [String: Any] { table = inner }
-        var added = 0
-        for depot in Self.parseDepots(table, appID: appID).prefix(512) {
-            guard let gid = depot.manifests[name] else { continue }
-            if let index = depots.firstIndex(where: { $0.depotID == depot.depotID }) {
-                depots[index].manifests[name] = gid
-            } else {
-                depots.append(depot)
-            }
-            added += 1
-        }
-        if let branches = table["branches"] {
-            for entry in Self.parseBranches(branches) where !self.branches.contains(where: { $0.name == entry.name }) {
-                self.branches.append(entry)
-            }
-        }
-        return added
-    }
 }
 
 /// One entry of an app's launch configuration (`config.launch.<n>` in its
@@ -789,86 +763,4 @@ enum SteamLanguage {
 
 // MARK: - DLC choice
 
-/// Which owned DLC a Steam download takes along. Like Valve's client, every
-/// owned DLC is on unless the player turned it off on the game's page; the
-/// turned-off DLC are kept per game in the app's defaults (`steam-dlc-off`).
-/// Steam still decides ownership: it gives a depot key only for owned content.
-enum SteamDLC {
-    private static let offKey = "steam-dlc-off"
-
-    /// The DLC the player turned off for a game.
-    static func off(_ appID: Int) -> Set<Int> {
-        let value = (UserDefaults.standard.dictionary(forKey: offKey) as? [String: [Int]])?[String(appID)] ?? []
-        return Set(value.prefix(1024))
-    }
-
-    static func setOn(_ dlcID: Int, _ on: Bool, for appID: Int) {
-        var all = UserDefaults.standard.dictionary(forKey: offKey) as? [String: [Int]] ?? [:]
-        var set = Set(all[String(appID)] ?? [])
-        if on { set.remove(dlcID) } else { set.insert(dlcID) }
-        all[String(appID)] = set.isEmpty ? nil : set.sorted()
-        UserDefaults.standard.set(all, forKey: offKey)
-        SteamLog.event("[steam-dlc] app=\(appID) dlc=\(dlcID) on=\(on ? 1 : 0)")
-    }
-
-    /// The turned-off DLC as App IDs for SteamAppInfo.dlcOff.
-    static func offApps(_ appID: Int) -> Set<UInt32> {
-        Set(off(appID).filter { $0 > 0 && $0 <= Int(UInt32.max) }.map { UInt32($0) })
-    }
-}
-
 // MARK: - Branch choice
-
-/// Which Steam branch ("version") a game's downloads take: "public" unless the
-/// player picked a beta on the game's page (Game details › Steam › Version).
-/// Kept per game in the app's defaults (`steam-branches`), with the beta code
-/// the player typed for a password-protected branch (`steam-beta-codes`) and
-/// the private branches that code opened. A beta code opens a game's test
-/// builds, not the account; Steam still decides ownership and checks the code
-/// again on every download.
-enum SteamBranch {
-    private static let chosenKey = "steam-branches"
-    private static let codesKey = "steam-beta-codes"
-    private static let unlockedKey = "steam-beta-unlocked"
-
-    /// The branch the game's downloads take.
-    static func chosen(_ appID: Int) -> String {
-        let value = (UserDefaults.standard.dictionary(forKey: chosenKey) as? [String: String])?[String(appID)]
-        return value.flatMap { SteamAppInfo.validBranchName($0) ? $0 : nil } ?? SteamAppInfo.publicBranch
-    }
-
-    static func choose(_ branch: String, for appID: Int) {
-        guard SteamAppInfo.validBranchName(branch) else { return }
-        var all = UserDefaults.standard.dictionary(forKey: chosenKey) as? [String: String] ?? [:]
-        all[String(appID)] = branch == SteamAppInfo.publicBranch ? nil : branch
-        UserDefaults.standard.set(all, forKey: chosenKey)
-        SteamLog.event("[steam-branch] app=\(appID) choice=\(branch)")
-    }
-
-    /// The beta code kept for the game, nil without one.
-    static func code(_ appID: Int) -> String? {
-        let value = (UserDefaults.standard.dictionary(forKey: codesKey) as? [String: String])?[String(appID)]
-        return value.flatMap { $0.isEmpty || $0.utf8.count > 256 ? nil : $0 }
-    }
-
-    /// The private branches the kept code opened (CheckAppBetaPassword), by name.
-    static func unlocked(_ appID: Int) -> [String] {
-        let value = (UserDefaults.standard.dictionary(forKey: unlockedKey) as? [String: [String]])?[String(appID)] ?? []
-        return value.filter(SteamAppInfo.validBranchName).prefix(64).map { $0 }
-    }
-
-    /// Keeps a code that opened `branches`, or with nil forgets the code (a
-    /// chosen private branch goes back to public).
-    static func setCode(_ code: String?, branches: [String], for appID: Int) {
-        var codes = UserDefaults.standard.dictionary(forKey: codesKey) as? [String: String] ?? [:]
-        var unlocked = UserDefaults.standard.dictionary(forKey: unlockedKey) as? [String: [String]] ?? [:]
-        let previous = Self.unlocked(appID)
-        let kept = branches.filter(SteamAppInfo.validBranchName).prefix(64).map { $0 }
-        codes[String(appID)] = code == nil || kept.isEmpty ? nil : code
-        unlocked[String(appID)] = code == nil || kept.isEmpty ? nil : kept
-        UserDefaults.standard.set(codes, forKey: codesKey)
-        UserDefaults.standard.set(unlocked, forKey: unlockedKey)
-        if code == nil, previous.contains(chosen(appID)) { choose(SteamAppInfo.publicBranch, for: appID) }
-        SteamLog.event("[steam-branch] app=\(appID) code=\(code == nil ? "removed" : "kept") private=\(kept.count)")
-    }
-}

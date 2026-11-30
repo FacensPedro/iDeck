@@ -54,7 +54,13 @@ extension WindowsWorkspaceView {
     var shelfTileWidth: CGFloat { isCompact ? 56 : 78 }
     var shelfTileHeight: CGFloat { isCompact ? 76 : 104 }
 
-    func shelfTile(_ item: ShelfItem) -> some View {
+    /// 3.3: the Installed page's tiles, larger than the store shelf's.
+    var installedTileWidth: CGFloat { isCompact ? 92 : 132 }
+    var installedTileHeight: CGFloat { isCompact ? 124 : 176 }
+
+    func shelfTile(_ item: ShelfItem, large: Bool = false) -> some View {
+        let width = large ? installedTileWidth : shelfTileWidth
+        let height = large ? installedTileHeight : shelfTileHeight
         let selected = currentShelf == item
         return Button {
             let wasSelected = selected
@@ -73,7 +79,7 @@ extension WindowsWorkspaceView {
             // 3.1: one card style for every tile (rounded, a soft shadow, a clear
             // selected state).
             shelfArtwork(item)
-                .frame(width: shelfTileWidth, height: shelfTileHeight)
+                .frame(width: width, height: height)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(selected ? textColor : lineColor.opacity(0.7), lineWidth: selected ? 2 : 1))

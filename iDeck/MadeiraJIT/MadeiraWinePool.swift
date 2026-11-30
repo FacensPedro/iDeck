@@ -117,7 +117,11 @@ enum MadeiraWinePool {
         }
         LogStore.shared.log("Allocating \(poolSizeMB)MB JIT pool (BRK will suspend process)...")
         let t0 = CFAbsoluteTimeGetCurrent()
-        let pool = StikJITHelper.allocatePool(poolSize: poolSizeMB * 1024 * 1024)
+        // 3.3: on a jailbreak that already grants JIT, the pool is made in-process
+        // (JailbreakEnvironment); everywhere else the debugger answers the request.
+        let pool = JailbreakEnvironment.providesJIT && !isDebuggerAttached()
+            ? JailbreakEnvironment.allocatePool(poolSize: poolSizeMB * 1024 * 1024)
+            : StikJITHelper.allocatePool(poolSize: poolSizeMB * 1024 * 1024)
         LogStore.shared.log("BRK suspension lasted \(String(format: "%.2f", CFAbsoluteTimeGetCurrent() - t0))s")
         guard let pool else {
             LogStore.shared.log("JIT pool allocation FAILED — not starting Wine.", level: .error)

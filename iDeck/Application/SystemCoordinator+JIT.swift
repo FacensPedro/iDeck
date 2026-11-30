@@ -7,11 +7,7 @@ import Darwin
 
 extension SystemCoordinator {
     func refreshJITStatus() {
-        var info = kinfo_proc()
-        var size = MemoryLayout<kinfo_proc>.stride
-        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
-        let result = sysctl(&mib, u_int(mib.count), &info, &size, nil, 0)
-        let debuggerAttached = result == 0 && (info.kp_proc.p_flag & P_TRACED) != 0
+        let debuggerAttached = isDebuggerAttached()
         // Query code-signing status without allocating executable memory.
         // Repeated MAP_JIT probes can race with FEX memory initialization and
         // do not establish that StikDebug's BRK handler is ready.
@@ -171,7 +167,8 @@ extension SystemCoordinator {
 
     static func jitPreparationValidated() -> Bool {
         guard ideck_process_has_jit_permission() else { return false }
-        return ideck_wine_jit_pool_ready() || StikJITHelper.ready
+        // 3.3: a jailbreak that grants JIT needs no debugger: the pool is made in-process.
+        return ideck_wine_jit_pool_ready() || StikJITHelper.ready || JailbreakEnvironment.providesJIT
     }
 
     /// The JIT state at the last launch, kept for bug reports: a report made after a

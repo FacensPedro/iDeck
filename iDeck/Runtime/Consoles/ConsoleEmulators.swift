@@ -1,45 +1,112 @@
 // ConsoleEmulators.swift
-// Xbox and Xbox 360 games: their Windows emulators (xemu, Xenia Canary) run under
-// Wine like any Windows program, with the game's disc image as argument.
+// Console games: their Windows emulators (xemu, Xenia Canary, DuckStation, PCSX2,
+// RPCS3) run under Wine like any Windows program, with the game as argument.
 
 import Foundation
 
 enum GameConsole: String, CaseIterable, Codable, Identifiable {
-    case xbox, xbox360
+    case xbox, xbox360, ps1, ps2, ps3
 
     var id: String { rawValue }
-    var title: String { self == .xbox ? "Xbox" : "Xbox 360" }
-    /// Folder under C:\iDeck\ROMs.
-    var folder: String { self == .xbox ? "Xbox" : "Xbox360" }
+    var title: String {
+        switch self {
+        case .xbox: return "Xbox"
+        case .xbox360: return "Xbox 360"
+        case .ps1: return "PlayStation"
+        case .ps2: return "PlayStation 2"
+        case .ps3: return "PlayStation 3"
+        }
+    }
+    /// Folder under C:\iDeck\ROMs and C:\iDeck\Emulators.
+    var folder: String {
+        switch self {
+        case .xbox: return "Xbox"
+        case .xbox360: return "Xbox360"
+        case .ps1: return "PS1"
+        case .ps2: return "PS2"
+        case .ps3: return "PS3"
+        }
+    }
+    var isPlayStation: Bool { self == .ps1 || self == .ps2 || self == .ps3 }
 
-    /// Disc and game files each emulator opens.
+    /// Disc and game files each emulator opens. A game can also be a folder (a PS1
+    /// .cue with its tracks, a PS3 game folder), unpacked from a .zip or .7z.
     var extensions: [String] {
         switch self {
         case .xbox: return ["iso", "xiso"]
         case .xbox360: return ["iso", "xex", "zar"]
+        case .ps1: return ["cue", "chd", "pbp", "bin", "img", "m3u", "ecm", "iso"]
+        case .ps2: return ["iso", "chd", "cso", "bin", "gz"]
+        case .ps3: return ["iso"]
+        }
+    }
+
+    /// The on-screen controller drawn for its games (Windows programs: Xbox).
+    var padStyle: VirtualPadStyle {
+        switch self {
+        case .xbox, .xbox360: return .xbox
+        case .ps1: return .dualShock1
+        case .ps2: return .dualShock2
+        case .ps3: return .dualShock3
         }
     }
 }
 
-/// One emulator, fetched from its project's latest GitHub release on first use.
+/// One emulator, fetched from its project's GitHub releases on first use.
 struct ConsoleEmulator {
     let console: GameConsole
     let name: String
     let repository: String          // owner/name
+    /// A release tag to fetch instead of the latest release (DuckStation's rolling "latest").
+    var tag: String? = nil
     let assetMatches: (String) -> Bool
     let executable: String
+    /// A word in its program's name, to find it when the download names it differently.
+    let stem: String
+    /// Folders and files beside the program that are the user's, never the emulator's:
+    /// system files, BIOS, memory cards, save states and game saves stay when the
+    /// emulator is downloaded again (3.3, automatic saves).
+    var kept: Set<String> = ["system"]
 
     static let xemu = ConsoleEmulator(
         console: .xbox, name: "xemu", repository: "xemu-project/xemu",
         assetMatches: { $0.lowercased().contains("win-x86_64-release") && $0.lowercased().hasSuffix(".zip") },
-        executable: "xemu.exe")
+        executable: "xemu.exe", stem: "xemu")
 
     static let xenia = ConsoleEmulator(
         console: .xbox360, name: "Xenia Canary", repository: "xenia-canary/xenia-canary-releases",
         assetMatches: { $0.lowercased().contains("windows") && $0.lowercased().hasSuffix(".zip") },
-        executable: "xenia_canary.exe")
+        executable: "xenia_canary.exe", stem: "xenia",
+        kept: ["system", "content", "cache", "portable.txt", "xenia-canary.config.toml"])
 
-    static func of(_ console: GameConsole) -> ConsoleEmulator { console == .xbox ? xemu : xenia }
+    static let duckStation = ConsoleEmulator(
+        console: .ps1, name: "DuckStation", repository: "stenzek/duckstation", tag: "latest",
+        assetMatches: { let n = $0.lowercased(); return n.contains("windows-x64") && n.hasSuffix(".zip") && !n.contains("symbols") },
+        executable: "duckstation-qt-x64-ReleaseLTCG.exe", stem: "duckstation",
+        kept: ["system", "bios", "memcards", "savestates", "settings.ini", "portable.txt", "covers"])
+
+    static let pcsx2 = ConsoleEmulator(
+        console: .ps2, name: "PCSX2", repository: "PCSX2/pcsx2",
+        assetMatches: { let n = $0.lowercased(); return n.contains("windows-x64") && (n.hasSuffix(".7z") || n.hasSuffix(".zip")) && !n.contains("symbols") },
+        executable: "pcsx2-qt.exe", stem: "pcsx2",
+        kept: ["system", "bios", "memcards", "sstates", "inis", "portable.ini", "portable.txt", "covers"])
+
+    static let rpcs3 = ConsoleEmulator(
+        console: .ps3, name: "RPCS3", repository: "RPCS3/rpcs3-binaries-win",
+        assetMatches: { let n = $0.lowercased(); return n.contains("win64") && (n.hasSuffix(".7z") || n.hasSuffix(".zip")) },
+        executable: "rpcs3.exe", stem: "rpcs3",
+        kept: ["system", "dev_hdd0", "dev_hdd1", "dev_flash", "dev_flash2", "dev_flash3", "dev_usb000",
+               "config", "savestates", "config.yml"])
+
+    static func of(_ console: GameConsole) -> ConsoleEmulator {
+        switch console {
+        case .xbox: return xemu
+        case .xbox360: return xenia
+        case .ps1: return duckStation
+        case .ps2: return pcsx2
+        case .ps3: return rpcs3
+        }
+    }
 
     static var root: URL {
         SystemCoordinator.StoreClient.drive.appendingPathComponent("iDeck/Emulators", isDirectory: true)
@@ -48,38 +115,41 @@ struct ConsoleEmulator {
     var folder: URL { Self.root.appendingPathComponent(console.folder, isDirectory: true) }
 
     /// The emulator's program when it is installed: the expected name, else any .exe
-    /// whose name contains the emulator's ("xenia", "xemu"), a few folders deep. The
-    /// Xenia Canary download named its program differently from xenia_canary.exe, and
-    /// iDeck said it was missing.
+    /// whose name contains the emulator's ("xenia", "duckstation"), a few folders deep.
+    /// The Xenia Canary download named its program differently from xenia_canary.exe,
+    /// and iDeck said it was missing.
     var installedExecutable: URL? {
         let fm = FileManager.default
         let direct = folder.appendingPathComponent(executable)
         if fm.fileExists(atPath: direct.path) { return direct }
         guard let walker = fm.enumerator(at: folder, includingPropertiesForKeys: nil) else { return nil }
-        let stem = console == .xbox ? "xemu" : "xenia"
         var candidates: [URL] = []
         for case let url as URL in walker {
             if walker.level > 4 { walker.skipDescendants(); continue }
             let name = url.lastPathComponent.lowercased()
             if name == executable.lowercased() { return url }
-            if name.hasSuffix(".exe"), name.contains(stem) { candidates.append(url) }
+            if name.hasSuffix(".exe"), name.contains(stem), !name.contains("crash") { candidates.append(url) }
         }
-        // xenia_canary.exe before helpers such as an updater.
+        // The emulator itself before helpers such as an updater; Qt builds first.
         return candidates.sorted { a, b in
-            let pa = a.lastPathComponent.lowercased(), pb = b.lastPathComponent.lowercased()
-            let sa = (pa.contains("canary") ? 0 : 1, pa.contains("update") ? 1 : 0, pa.count)
-            let sb = (pb.contains("canary") ? 0 : 1, pb.contains("update") ? 1 : 0, pb.count)
-            return sa < sb
+            func rank(_ url: URL) -> (Int, Int, Int, Int) {
+                let n = url.lastPathComponent.lowercased()
+                return (n.contains("canary") || n.contains("qt") ? 0 : 1, n.contains("update") ? 1 : 0,
+                        n.contains("debug") ? 1 : 0, n.count)
+            }
+            return rank(a) < rank(b)
         }.first
     }
 
     enum InstallError: LocalizedError {
         case noAsset(String)
         case missingExecutable(String)
+        case unpack(String)
         var errorDescription: String? {
             switch self {
             case .noAsset(let name): return tr("%@ has no Windows download in its latest release.", name)
             case .missingExecutable(let name): return tr("%@ was downloaded, but its program is missing.", name)
+            case .unpack(let message): return tr(message)
             }
         }
     }
@@ -87,7 +157,8 @@ struct ConsoleEmulator {
     /// Downloads and unpacks the latest Windows release into C:\iDeck\Emulators.
     func install() async throws -> URL {
         if let existing = installedExecutable { return existing }
-        var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!)
+        let release = tag.map { "tags/" + $0 } ?? "latest"
+        var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/releases/\(release)")!)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("iDeck", forHTTPHeaderField: "User-Agent")
         let (data, _) = try await URLSession.shared.data(for: request)
@@ -95,21 +166,34 @@ struct ConsoleEmulator {
             struct Asset: Decodable { let name: String; let browser_download_url: URL }
             let assets: [Asset]
         }
-        let release = try JSONDecoder().decode(Release.self, from: data)
-        guard let asset = release.assets.first(where: { assetMatches($0.name) }) else { throw InstallError.noAsset(name) }
+        let decoded = try JSONDecoder().decode(Release.self, from: data)
+        guard let asset = decoded.assets.first(where: { assetMatches($0.name) }) else { throw InstallError.noAsset(name) }
         let (temporary, _) = try await URLSession.shared.download(from: asset.browser_download_url)
         defer { try? FileManager.default.removeItem(at: temporary) }
         let fm = FileManager.default
-        try? fm.removeItem(at: folder)
+        // A new download replaces the emulator's files, never the console's own
+        // system files the user added (ConsoleEmulator.kept, ConsoleGames.SystemFile).
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        for name in (try? fm.contentsOfDirectory(atPath: folder.path)) ?? [] where !kept.contains(name) {
+            try? fm.removeItem(at: folder.appendingPathComponent(name))
+        }
         let target = folder
+        let sevenZip = asset.name.lowercased().hasSuffix(".7z")
         try await Task.detached(priority: .utility) {
-            try ZipExtractor.extract(archive: temporary, to: target)
+            if sevenZip {
+                // PCSX2 and RPCS3 publish .7z downloads.
+                var message = [CChar](repeating: 0, count: 512)
+                guard ideck_7z_extract_all(temporary.path, target.path, &message, message.count) == 0 else {
+                    throw InstallError.unpack(String(cString: message))
+                }
+            } else {
+                try GameZip.extract(archive: temporary, to: target)
+            }
             // An archive inside the download (a .zip in the .zip): unpacked in place.
             let fm = FileManager.default
             for name in (try? fm.contentsOfDirectory(atPath: target.path)) ?? [] where name.lowercased().hasSuffix(".zip") {
                 let inner = target.appendingPathComponent(name)
-                try? ZipExtractor.extract(archive: inner, to: target)
+                try? GameZip.extract(archive: inner, to: target)
             }
         }.value
         guard let exe = installedExecutable else { throw InstallError.missingExecutable(name) }
@@ -125,7 +209,8 @@ struct ConsoleGame: Codable, Hashable, Identifiable {
     /// Read from the game file (ConsoleDisc), with its box art.
     var titleID: String? = nil
     var titleName: String? = nil
-    var cover: URL? = nil
+    /// Box art addresses, tried in order.
+    var covers: [URL] = []
     var id: String { console.rawValue + ":" + fileName }
     /// The disc's name, written as people write it: " - " between a series and its
     /// subtitle becomes a space ("Guitar Hero III Legends of Rock").
@@ -133,8 +218,17 @@ struct ConsoleGame: Codable, Hashable, Identifiable {
         (titleName ?? (fileName as NSString).deletingPathExtension).replacingOccurrences(of: " - ", with: " ")
     }
     var url: URL { ConsoleGames.folder(console).appendingPathComponent(fileName) }
+
+    /// The file the emulator opens: the game file itself, or inside a game folder the
+    /// PS3 game's EBOOT.BIN, else the disc's .m3u, .cue or largest image.
+    var launchURL: URL { ConsoleGames.launchFile(in: url, console: console) }
     /// The game's path as Windows programs see it (C:\iDeck\ROMs\...).
-    var windowsPath: String { "C:\\iDeck\\ROMs\\\(console.folder)\\\(fileName)" }
+    var windowsPath: String {
+        let root = ConsoleGames.folder(console).standardizedFileURL.path
+        let relative = String(launchURL.standardizedFileURL.path.dropFirst(root.count))
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return "C:\\iDeck\\ROMs\\\(console.folder)\\" + relative.replacingOccurrences(of: "/", with: "\\")
+    }
 }
 
 @MainActor
@@ -146,24 +240,86 @@ final class ConsoleGames: ObservableObject {
         SystemCoordinator.StoreClient.drive.appendingPathComponent("iDeck/ROMs/\(console.folder)", isDirectory: true)
     }
 
-    /// Xbox's own files xemu needs, which iDeck cannot provide: the MCPX boot ROM, the
-    /// console's BIOS (flash) and a hard disk image. Kept under C:\iDeck\Emulators\Xbox.
-    enum XboxFile: String, CaseIterable {
-        case bootROM = "mcpx_1.0.bin", flash = "bios.bin", hardDisk = "xbox_hdd.qcow2"
-        var title: String {
+    /// Each console's own files its emulator needs and iDeck cannot provide (3.3): the
+    /// Xbox's MCPX boot ROM, BIOS (flash) and hard disk image, the PS1 and PS2 BIOS, and
+    /// the PS3 system software (which Sony publishes; Settings downloads it).
+    enum SystemFile: String, CaseIterable {
+        case bootROM = "system/mcpx_1.0.bin", flash = "system/bios.bin", hardDisk = "system/xbox_hdd.qcow2"
+        case ps1BIOS = "bios/ps1-bios.bin", ps2BIOS = "bios/ps2-bios.bin", ps3Firmware = "system/PS3UPDAT.PUP"
+
+        var console: GameConsole {
             switch self {
-            case .bootROM: return "MCPX boot ROM"
-            case .flash: return "BIOS"
-            case .hardDisk: return "Hard disk image"
+            case .bootROM, .flash, .hardDisk: return .xbox
+            case .ps1BIOS: return .ps1
+            case .ps2BIOS: return .ps2
+            case .ps3Firmware: return .ps3
             }
         }
-        var url: URL { ConsoleEmulator.xemu.folder.appendingPathComponent("system/" + rawValue) }
-        var windowsPath: String { "C:\\iDeck\\Emulators\\Xbox\\system\\" + rawValue }
+        var title: String {
+            switch self {
+            case .bootROM: return "Boot ROM"
+            case .flash, .ps1BIOS, .ps2BIOS: return "BIOS"
+            case .hardDisk: return "Hard disk image"
+            case .ps3Firmware: return "System software"
+            }
+        }
+        static func of(_ console: GameConsole) -> [SystemFile] { allCases.filter { $0.console == console } }
+
+        var url: URL { ConsoleEmulator.of(console).folder.appendingPathComponent(rawValue) }
+        var windowsPath: String {
+            "C:\\iDeck\\Emulators\\\(console.folder)\\" + rawValue.replacingOccurrences(of: "/", with: "\\")
+        }
+        /// Installed: the file is in place; the PS3 system software also once RPCS3
+        /// installed it (its dev_flash holds the system modules).
+        var isPresent: Bool {
+            let fm = FileManager.default
+            if fm.fileExists(atPath: url.path) { return true }
+            return self == .ps3Firmware && Self.ps3FirmwareInstalled
+        }
+        static var ps3FirmwareInstalled: Bool {
+            FileManager.default.fileExists(atPath: ConsoleEmulator.rpcs3.folder.appendingPathComponent("dev_flash/vsh/module").path)
+        }
+
+        /// Which file this is, from its name and size: the MCPX boot ROM is 512 bytes,
+        /// an Xbox flash 256 KB or 1 MB, the hard disk a qcow2 image, a PS1 BIOS 512 KB,
+        /// a PS2 BIOS 4 MB, the PS3 system software PS3UPDAT.PUP.
+        static func identify(name: String, size: Int) -> SystemFile? {
+            let lower = name.lowercased()
+            let ext = (lower as NSString).pathExtension
+            if ext == "pup" { return .ps3Firmware }
+            if ext == "qcow2" || lower.contains("hdd") && size > 8 << 20 { return .hardDisk }
+            if size == 512 || (lower.contains("mcpx") && size <= 4096) { return .bootROM }
+            let image = ["bin", "rom", "rom0", "img", ""].contains(ext)
+            guard image else { return nil }
+            if size == 4 << 20 { return .ps2BIOS }
+            let xboxName = ["xbox", "complex", "cromwell", "evox", "4627", "5838", "5933", "5960", "x2"].contains { lower.contains($0) }
+            if size == 512 << 10 { return xboxName ? .flash : .ps1BIOS }
+            if size == 256 << 10 || size == 1 << 20 || size == 2 << 20 { return .flash }
+            return nil
+        }
+        /// The extensions and sizes searched for this file in a .7z.
+        var archiveSearch: (extensions: String, min: UInt64, max: UInt64) {
+            switch self {
+            case .bootROM: return ("bin,rom", 512, 512)
+            case .flash: return ("bin,rom,img", 256 << 10, 2 << 20)
+            case .hardDisk: return ("qcow2", 1, 0)
+            case .ps1BIOS: return ("bin,rom", 512 << 10, 512 << 10)
+            case .ps2BIOS: return ("bin,rom,rom0", 4 << 20, 4 << 20)
+            case .ps3Firmware: return ("pup", 1, 0)
+            }
+        }
     }
 
     /// Beside each game: what ConsoleDisc read from it and its box art.
-    struct Sidecar: Codable { var info: ConsoleDiscInfo?; var cover: URL? }
+    /// version 2 (3.3): several cover addresses; older sidecars are read again.
+    struct Sidecar: Codable { var version: Int?; var info: ConsoleDiscInfo?; var covers: [URL]? }
     nonisolated static func sidecarURL(_ game: URL) -> URL { game.appendingPathExtension("ideck.json") }
+
+    /// A game with no cover found is looked up again after a day, not on every refresh.
+    nonisolated static func recent(_ file: URL) -> Bool {
+        guard let date = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate else { return false }
+        return Date().timeIntervalSince(date) < 86_400
+    }
 
     func refresh() {
         var found: [ConsoleGame] = []
@@ -174,10 +330,11 @@ final class ConsoleGames: ObservableObject {
             for name in names where !name.hasPrefix(".") && !name.hasSuffix(".ideck.json") && !name.hasSuffix(".folder") {
                 var game = ConsoleGame(console: console, fileName: name)
                 if let data = try? Data(contentsOf: Self.sidecarURL(game.url)),
-                   let sidecar = try? JSONDecoder().decode(Sidecar.self, from: data) {
+                   let sidecar = try? JSONDecoder().decode(Sidecar.self, from: data), sidecar.version == 2,
+                   !(sidecar.covers ?? []).isEmpty || Self.recent(Self.sidecarURL(game.url)) {
                     game.titleID = sidecar.info?.titleID
                     game.titleName = sidecar.info?.titleName
-                    game.cover = sidecar.cover
+                    game.covers = sidecar.covers ?? []
                 } else {
                     unread.append(game)
                 }
@@ -189,24 +346,23 @@ final class ConsoleGames: ObservableObject {
     }
 
     /// Reads each game's title and finds its box art, once; the result is kept beside it.
+    private var describing = false
+
     private func describe(_ list: [ConsoleGame]) async {
+        guard !describing else { return }
+        describing = true
+        defer { describing = false }
         for game in list {
             let url = game.url
-            let info = await Task.detached(priority: .utility) { ConsoleDisc.inspect(url) }.value
-            var cover: URL?
-            if let id = info?.titleID, game.console == .xbox360 {
-                cover = ConsoleCovers.xbox360(titleID: id)
-            } else {
-                let name = info?.titleName ?? game.title
-                cover = await ConsoleCovers.xbox(titleName: name)
-                if cover == nil, let id = info?.titleID, game.console == .xbox { cover = ConsoleCovers.xbox360(titleID: id) }
-            }
-            if let data = try? JSONEncoder().encode(Sidecar(info: info, cover: cover)) {
+            let info = await Task.detached(priority: .utility) { ConsoleDisc.inspect(url) ?? ConsoleDisc.inspectFolder(url) }.value
+            let covers = await ConsoleCovers.candidates(console: game.console, info: info, fileName: game.fileName)
+            if let data = try? JSONEncoder().encode(Sidecar(version: 2, info: info, covers: covers)) {
                 try? data.write(to: Self.sidecarURL(url))
             }
         }
         refresh()
     }
+
 
 
     struct SevenZipError: LocalizedError {
@@ -247,7 +403,7 @@ final class ConsoleGames: ObservableObject {
             }
             return (output, folder)
         }
-        try ZipExtractor.extract(archive: picked, to: folder)
+        try GameZip.extract(archive: picked, to: folder)
         var best: (URL, Int)?
         if let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) {
             for case let url as URL in walker {
@@ -266,11 +422,19 @@ final class ConsoleGames: ObservableObject {
     }
 
     /// The console a game file is for: from its extension, or for a disc image from
-    /// the disc itself (default.xbe or default.xex). Nil when the file says neither.
+    /// the disc itself (default.xbe or default.xex, SYSTEM.CNF, PS3_GAME). Nil when the
+    /// file says neither (a .chd, which holds a compressed disc).
     nonisolated static func detect(_ file: URL) -> GameConsole? {
+        var isFolder: ObjCBool = false
+        if FileManager.default.fileExists(atPath: file.path, isDirectory: &isFolder), isFolder.boolValue {
+            return ConsoleDisc.inspectFolder(file)?.console
+        }
         switch file.pathExtension.lowercased() {
         case "xiso", "xbe": return .xbox
         case "xex", "zar": return .xbox360
+        case "cue", "pbp", "ecm", "m3u": return .ps1
+        case "cso", "gz": return .ps2
+        case "sfo": return .ps3
         default:
             let access = file.startAccessingSecurityScopedResource()
             defer { if access { file.stopAccessingSecurityScopedResource() } }
@@ -278,40 +442,231 @@ final class ConsoleGames: ObservableObject {
         }
     }
 
-    /// The console a .zip's or .7z's game is for, from the file inside.
-    nonisolated static func consoleInside(_ picked: URL) throws -> (file: URL, cleanup: URL?, console: GameConsole?) {
-        let all = Set(GameConsole.allCases.flatMap(\.extensions))
-        let (file, cleanup) = try unpacked(picked, matching: { all.contains($0) }, extensions: Array(all))
-        return (file, cleanup, detect(file))
+    /// The file an emulator opens for a game: the file itself, or inside a game folder
+    /// the PS3 game's EBOOT.BIN, else an .m3u, a .cue, or the largest disc image.
+    nonisolated static func launchFile(in url: URL, console: GameConsole) -> URL {
+        let fm = FileManager.default
+        var isFolder: ObjCBool = false
+        guard fm.fileExists(atPath: url.path, isDirectory: &isFolder), isFolder.boolValue,
+              let walker = fm.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey]) else { return url }
+        var eboot: URL?, playlist: URL?, cue: URL?, largest: (URL, Int)?
+        for case let file as URL in walker {
+            if walker.level > 5 { walker.skipDescendants(); continue }
+            let name = file.lastPathComponent.lowercased()
+            let ext = file.pathExtension.lowercased()
+            if name == "eboot.bin", file.deletingLastPathComponent().lastPathComponent.uppercased() == "USRDIR" {
+                // PS3_GAME/USRDIR/EBOOT.BIN before any other EBOOT.BIN (updates, DLC).
+                if eboot == nil || file.path.uppercased().contains("PS3_GAME/") { eboot = file }
+            }
+            if ext == "m3u", playlist == nil { playlist = file }
+            if ext == "cue", cue == nil { cue = file }
+            if console.extensions.contains(ext), ext != "cue", ext != "m3u" {
+                let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+                if largest == nil || size > largest!.1 { largest = (file, size) }
+            }
+        }
+        if console == .ps3 { return eboot ?? largest?.0 ?? url }
+        return playlist ?? cue ?? largest?.0 ?? url
     }
 
-    /// Copies a game picked in Files (or unpacked from a .zip) into C:\iDeck\ROMs\<console>.
-    func importGame(from chosen: URL, console: GameConsole) throws {
-        let (picked, cleanup) = try Self.unpacked(chosen, matching: { console.extensions.contains($0) },
-                                                  extensions: console.extensions)
-        defer { if let cleanup { try? FileManager.default.removeItem(at: cleanup) } }
+    /// What is being imported, for the Installed page ("Importing Halo.7z...").
+    @Published var importing: String?
+
+    /// Off the main thread (3.3): unpacking a multi-GB .7z on it froze the app, and
+    /// iOS killed it (SIGKILL in LzmaDec under addPickedFile).
+    /// Returns nil when the game is in place, or the file to ask a console for.
+    func importPicked(_ picked: URL, console known: GameConsole? = nil) async throws -> URL? {
+        importing = picked.lastPathComponent
+        defer { importing = nil }
+        let needsConsole = try await Task.detached(priority: .userInitiated) {
+            try Self.place(picked, console: known)
+        }.value
+        refresh()
+        return needsConsole
+    }
+
+    /// Unpacks a .zip or .7z, reads the console from the game file when it is not
+    /// given, and moves (an unpacked file) or copies (a picked one) it into
+    /// C:\iDeck\ROMs\<console>. Returns the picked file when the console stays unknown.
+    /// 3.3: a game of several files stays a folder: a picked folder (a PS3 game), or
+    /// an archive holding a .cue or .m3u with its tracks, or a PARAM.SFO.
+    nonisolated static func place(_ picked: URL, console known: GameConsole?) throws -> URL? {
+        let fm = FileManager.default
+        var isFolder: ObjCBool = false
         let access = picked.startAccessingSecurityScopedResource()
         defer { if access { picked.stopAccessingSecurityScopedResource() } }
+        if fm.fileExists(atPath: picked.path, isDirectory: &isFolder), isFolder.boolValue {
+            guard let console = known ?? detect(picked) else { return picked }
+            try store(picked, name: picked.lastPathComponent, console: console, move: false)
+            return nil
+        }
+        if let folder = try unpackedGameFolder(picked) {
+            defer { try? fm.removeItem(at: folder) }
+            // One folder at the top of the archive is the game's own folder.
+            let top = ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+                .filter { !$0.lastPathComponent.hasPrefix(".") }
+            var root = folder
+            if top.count == 1, (try? top[0].resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
+               top[0].lastPathComponent.uppercased() != "PS3_GAME" {
+                root = top[0]
+            }
+            guard let console = known ?? detect(root) else { return picked }
+            let name = root == folder ? picked.deletingPathExtension().lastPathComponent : root.lastPathComponent
+            try store(root, name: name, console: console, move: true)
+            removeArchive(picked)
+            return nil
+        }
+        let extensions = known?.extensions ?? Array(Set(GameConsole.allCases.flatMap(\.extensions)))
+        let (file, cleanup) = try unpacked(picked, matching: { extensions.contains($0) }, extensions: extensions)
+        defer { if let cleanup { try? fm.removeItem(at: cleanup) } }
+        guard let console = known ?? detect(file) else { return picked }
+        try store(file, name: file.lastPathComponent, console: console, move: cleanup != nil)
+        if cleanup != nil { removeArchive(picked) }
+        return nil
+    }
+
+    /// 3.3: a .zip or .7z is deleted once its game or system files are in place: what
+    /// it held is now under C:\iDeck, and the archive only took the space twice. A file
+    /// iOS does not let iDeck delete (read-only, or in a provider that refuses) stays.
+    nonisolated static func removeArchive(_ url: URL) {
+        let kind = url.pathExtension.lowercased()
+        guard kind == "zip" || kind == "7z" else { return }
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        do {
+            try FileManager.default.removeItem(at: url)
+            AppLog.record("[consoles] \(url.lastPathComponent) unpacked and deleted")
+        } catch {
+            AppLog.record("[consoles] \(url.lastPathComponent) unpacked; it could not be deleted (\(error.localizedDescription))")
+        }
+    }
+
+    /// Puts a game file or folder under C:\iDeck\ROMs\<console>. An unpacked one is
+    /// moved, not copied: a disc image is not held twice.
+    nonisolated private static func store(_ source: URL, name: String, console: GameConsole, move: Bool) throws {
         let fm = FileManager.default
         let folder = Self.folder(console)
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        let target = folder.appendingPathComponent(picked.lastPathComponent)
+        let target = folder.appendingPathComponent(name)
         if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
-        try fm.copyItem(at: picked, to: target)
+        if move { try fm.moveItem(at: source, to: target) } else { try fm.copyItem(at: source, to: target) }
         try? fm.removeItem(at: Self.sidecarURL(target))
-        refresh()
     }
 
-    func importXboxFile(from chosen: URL, as file: XboxFile) throws {
-        // A .zip or .7z: its largest file (a BIOS dump, a boot ROM, a disk image).
-        let (picked, cleanup) = try Self.unpacked(chosen)
-        defer { if let cleanup { try? FileManager.default.removeItem(at: cleanup) } }
-        let access = picked.startAccessingSecurityScopedResource()
-        defer { if access { picked.stopAccessingSecurityScopedResource() } }
+    /// A .zip or .7z holding a game of several files (a .cue or .m3u, or a PS3 game's
+    /// PARAM.SFO), unpacked whole into a temporary folder; nil for any other file.
+    nonisolated private static func unpackedGameFolder(_ picked: URL) throws -> URL? {
+        let kind = picked.pathExtension.lowercased()
+        guard kind == "zip" || kind == "7z" else { return nil }
         let fm = FileManager.default
-        try fm.createDirectory(at: file.url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if fm.fileExists(atPath: file.url.path) { try fm.removeItem(at: file.url) }
-        try fm.copyItem(at: picked, to: file.url)
+        let folder = fm.temporaryDirectory.appendingPathComponent("ideck-game-" + UUID().uuidString, isDirectory: true)
+        if kind == "7z" {
+            var name = [CChar](repeating: 0, count: 1024)
+            var message = [CChar](repeating: 0, count: 512)
+            // No .cue, .m3u or .sfo inside: a single-image archive, unpacked as before.
+            guard ideck_7z_largest_name(picked.path, "cue,m3u,sfo", &name, name.count, &message, message.count) == 0 else { return nil }
+            guard ideck_7z_extract_all(picked.path, folder.path, &message, message.count) == 0 else {
+                try? fm.removeItem(at: folder)
+                throw SevenZipError(message: String(cString: message))
+            }
+            return folder
+        }
+        try GameZip.extract(archive: picked, to: folder)
+        var several = false
+        if let walker = fm.enumerator(at: folder, includingPropertiesForKeys: nil) {
+            for case let url as URL in walker where ["cue", "m3u", "sfo"].contains(url.pathExtension.lowercased()) {
+                several = true
+                break
+            }
+        }
+        if several { return folder }
+        try? fm.removeItem(at: folder)
+        return nil
+    }
+
+    /// The same for a BIOS file, off the main thread.
+    /// 3.3: Settings › Consoles › BIOS › Install BIOS. Each picked file, and every file
+    /// inside a picked .zip or .7z, is recognised (boot ROM, BIOS, hard disk) and put in
+    /// its place. Returns the files installed; throws when none was recognised.
+    @discardableResult
+    func installSystemFiles(from chosen: [URL]) async throws -> [SystemFile] {
+        guard let first = chosen.first else { return [] }
+        importing = chosen.count == 1 ? first.lastPathComponent : tr("BIOS files")
+        defer { importing = nil }
+        let (installed, used) = try await Task.detached(priority: .userInitiated) { () throws -> ([SystemFile], [URL]) in
+            let fm = FileManager.default
+            var done: [SystemFile] = []
+            var used: [URL] = []
+            var placed = 0
+            func place(_ source: URL, as file: SystemFile, move: Bool) throws {
+                try fm.createDirectory(at: file.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                if fm.fileExists(atPath: file.url.path) { try fm.removeItem(at: file.url) }
+                if move { try fm.moveItem(at: source, to: file.url) } else { try fm.copyItem(at: source, to: file.url) }
+                if !done.contains(file) { done.append(file) }
+                placed += 1
+            }
+            for url in chosen {
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                let before = placed
+                defer { if placed > before { used.append(url) } }
+                let kind = url.pathExtension.lowercased()
+                let folder = fm.temporaryDirectory.appendingPathComponent("ideck-bios-" + UUID().uuidString, isDirectory: true)
+                defer { try? fm.removeItem(at: folder) }
+                if kind == "7z" {
+                    try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+                    for file in SystemFile.allCases {
+                        let search = file.archiveSearch
+                        // A flat name: rawValue has a folder ("bios/ps1-bios.bin") that the
+                        // temporary folder does not have, and the file could not be written.
+                        let output = folder.appendingPathComponent(file.rawValue.replacingOccurrences(of: "/", with: "-"))
+                        var message = [CChar](repeating: 0, count: 512)
+                        var name = [CChar](repeating: 0, count: 1024)
+                        // The file the search finds must be this one by its own name and
+                        // size (a PS1 BIOS is not an Xbox flash).
+                        guard ideck_7z_largest_name_sized(url.path, search.extensions, search.min, search.max,
+                                                          &name, name.count, &message, message.count) == 0 else { continue }
+                        if ideck_7z_extract_sized(url.path, search.extensions, search.min, search.max,
+                                                  output.path, &message, message.count) == 0,
+                           SystemFile.identify(name: String(cString: name),
+                                               size: (try? output.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) == file {
+                            try place(output, as: file, move: true)
+                        }
+                    }
+                } else if kind == "zip" {
+                    try GameZip.extract(archive: url, to: folder)
+                    var best: [SystemFile: (URL, Int)] = [:]
+                    if let walker = fm.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) {
+                        for case let item as URL in walker {
+                            let values = try? item.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+                            guard values?.isRegularFile == true, !item.lastPathComponent.hasPrefix("."),
+                                  let size = values?.fileSize,
+                                  let file = SystemFile.identify(name: item.lastPathComponent, size: size) else { continue }
+                            if best[file] == nil || size > best[file]!.1 { best[file] = (item, size) }
+                        }
+                    }
+                    for (file, found) in best { try place(found.0, as: file, move: true) }
+                } else {
+                    let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+                    if let file = SystemFile.identify(name: url.lastPathComponent, size: size) {
+                        try place(url, as: file, move: false)
+                    }
+                }
+            }
+            return (done, used)
+        }.value
+        objectWillChange.send()
+        guard !installed.isEmpty else { throw BIOSError.notRecognised }
+        // The archives the files came out of go (3.3); one that held none stays.
+        for url in used { Self.removeArchive(url) }
+        return installed
+    }
+
+    struct BIOSError: LocalizedError {
+        static let notRecognised = BIOSError()
+        var errorDescription: String? {
+            tr("No console system file was recognised. Pick the Xbox boot ROM (512 bytes), BIOS (256 KB or 1 MB) and hard disk image (.qcow2), a PS1 BIOS (512 KB), a PS2 BIOS (4 MB) or the PS3 system software (PS3UPDAT.PUP), or a .zip or .7z with them.")
+        }
     }
 
     func remove(_ game: ConsoleGame) {
@@ -320,8 +675,9 @@ final class ConsoleGames: ObservableObject {
         refresh()
     }
 
-    var missingXboxFiles: [XboxFile] {
-        XboxFile.allCases.filter { !FileManager.default.fileExists(atPath: $0.url.path) }
+    /// The system files a console's games cannot start without.
+    func missingFiles(_ console: GameConsole) -> [SystemFile] {
+        SystemFile.of(console).filter { !$0.isPresent }
     }
 
     /// xemu reads xemu.toml beside its program (portable mode): the system files.
@@ -331,9 +687,9 @@ final class ConsoleGames: ObservableObject {
         show_welcome = false
 
         [sys.files]
-        bootrom_path = '\(XboxFile.bootROM.windowsPath)'
-        flashrom_path = '\(XboxFile.flash.windowsPath)'
-        hdd_path = '\(XboxFile.hardDisk.windowsPath)'
+        bootrom_path = '\(SystemFile.bootROM.windowsPath)'
+        flashrom_path = '\(SystemFile.flash.windowsPath)'
+        hdd_path = '\(SystemFile.hardDisk.windowsPath)'
 
         """
         try? toml.write(to: exe.deletingLastPathComponent().appendingPathComponent("xemu.toml"),

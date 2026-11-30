@@ -125,6 +125,7 @@ struct WindowsWorkspaceView: View {
     @AppStorage("library.sidebarCollapsed") var sidebarCollapsed = false
     @ObservedObject var consoleGames = ConsoleGames.shared
     @State var pendingDiscImage: URL?
+    @State var selectedConsoleGame: ConsoleGame?
     /// The last store tab chosen, kept across view rebuilds and app restarts.
     @AppStorage("library.lastStore") var lastStore = "steam"
     @State var prefixPath: URL?
@@ -162,7 +163,6 @@ struct WindowsWorkspaceView: View {
     let panelColor = Color(red: 0x0b/255, green: 0x0b/255, blue: 0x0d/255)
     let secondaryColor = Color(red: 0x11/255, green: 0x11/255, blue: 0x14/255)
     let lineColor = Color(red: 0x1f/255, green: 0x1f/255, blue: 0x24/255)
-    private let accentColor = Color(red: 0x3b/255, green: 0x82/255, blue: 0xf6/255)
     let textColor = Color(red: 0xf4/255, green: 0xf4/255, blue: 0xf5/255)
     private let faintColor = Color(red: 0x71/255, green: 0x71/255, blue: 0x7a/255)
 
@@ -350,6 +350,10 @@ struct WindowsWorkspaceView: View {
                 await gogLibrary.refresh()
             }
         }
+        .sheet(item: $selectedConsoleGame) { game in
+            ConsoleGameDetailsSheet(game: game, library: windowsLibrary, coordinator: coordinator,
+                                    launch: { launchConsoleGame($0) }, remove: { consoleGames.remove($0) })
+        }
         .sheet(item: $selectedExecutable) { selection in
             WindowsExecutableDetailsView(executableURL: selection.url, prefixPath: prefixPath, library: windowsLibrary, coordinator: coordinator)
         }
@@ -363,7 +367,9 @@ struct WindowsWorkspaceView: View {
             allowedContentTypes: [UTType(filenameExtension: "exe") ?? .data, UTType(filenameExtension: "msi") ?? .data,
                                   UTType(filenameExtension: "iso") ?? .data, UTType(filenameExtension: "xiso") ?? .data,
                                   UTType(filenameExtension: "xex") ?? .data, UTType(filenameExtension: "zar") ?? .data, .zip,
-                                  UTType(filenameExtension: "7z") ?? .data, .data],
+                                  UTType(filenameExtension: "7z") ?? .data, .data,
+                                  // 3.3: a PS3 game folder (PS3_GAME, USRDIR).
+                                  .folder],
             allowsMultipleSelection: false
         ) { result in
             if case .success(let urls) = result, let url = urls.first, addPickedFile(url) { return }
