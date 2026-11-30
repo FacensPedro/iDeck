@@ -11,6 +11,7 @@
 - Xbox 360: Xenia places the console's memory only at a power-of-two address (4, 8, 16 GB and so on), and iOS keeps every one of those for itself; Wine on iOS also reported the last one as mapped when it was not, so Xenia stopped on "Nested Exception". That address is now refused as on Windows, and iDeck says why Xbox 360 games cannot run with this Xenia.
 - Xbox and Xbox 360 games show their name only: the file name's region, languages and dump tags ("(USA, Europe) (En,Fr,De,Es,It)") are left out.
 - A .zip or .7z iDeck unpacks (a game or system files) is kept: 3.3 deleted it once its contents were in place.
+- A game being imported is a tile on the Installed page with its name (without .zip or .7z) and the unpacking's percentage, read from the .7z and .zip unpackers as they write. If iDeck is closed during the import, the game is still there when it opens again and its import starts over. A .zip holding one disc image is unpacked once, not twice.
 - Settings › Consoles › BIOS, Xbox: the boot ROM is called MCPX and the hard disk image HDD.
 - Importing a game no longer turns off Settings › Consoles › BIOS › Install BIOS.
 - Uninstalling a console game (a PS1 game with its tracks) no longer closes iDeck: the game leaves the list at once and its files are deleted in the background.

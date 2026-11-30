@@ -80,6 +80,8 @@ enum GameZip {
                 if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
                 jobs.append((entry, target))
             }
+            // 3.3.1: what the entries will write, for the import's percentage.
+            ideck_unpack_progress_add_total(UInt64(jobs.reduce(0) { $0 + max($1.entry.size, 0) }))
             let lock = NSLock()
             var failure: Error?
             let workers = max(1, min(4, ProcessInfo.processInfo.activeProcessorCount - 1, jobs.count))

@@ -407,12 +407,13 @@ final class ConsoleGames: ObservableObject {
     /// A .zip picked in Files: unpacked into a temporary folder; returns the first file
     /// that `matches` (the largest when several do), or the picked file itself.
     nonisolated static func unpacked(_ picked: URL, matching matches: (String) -> Bool = { _ in true },
-                                     extensions: [String] = []) throws -> (file: URL, cleanup: URL?) {
+                                     extensions: [String] = [], extracted: URL? = nil) throws -> (file: URL, cleanup: URL?) {
         let kind = picked.pathExtension.lowercased()
         guard kind == "zip" || kind == "7z" else { return (picked, nil) }
         let access = picked.startAccessingSecurityScopedResource()
         defer { if access { picked.stopAccessingSecurityScopedResource() } }
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ideck-archive-" + UUID().uuidString, isDirectory: true)
+        // 3.3.1: a .zip unpacked already (by unpackedGameFolder) is not unpacked twice.
+        let folder = extracted ?? FileManager.default.temporaryDirectory.appendingPathComponent("ideck-archive-" + UUID().uuidString, isDirectory: true)
         if kind == "7z" {
             // A .7z: only the chosen file is unpacked (SevenZipExtract.c), straight to
             // storage, so a disc image larger than the device's memory comes out too.
@@ -432,7 +433,7 @@ final class ConsoleGames: ObservableObject {
             }
             return (output, folder)
         }
-        try GameZip.extract(archive: picked, to: folder)
+        if extracted == nil { try GameZip.extract(archive: picked, to: folder) }
         var best: (URL, Int)?
         if let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) {
             for case let url as URL in walker {
@@ -498,8 +499,50 @@ final class ConsoleGames: ObservableObject {
         return playlist ?? cue ?? largest?.0 ?? url
     }
 
-    /// What is being imported, for the Installed page ("Importing Halo.7z...").
+    /// What is being imported, for the Installed page: the game's name, without its
+    /// .zip or .7z (3.3.1).
     @Published var importing: String?
+    /// 3.3.1: how far the unpacking is, 0...1, while it is known.
+    @Published var importProgress: Double?
+
+    /// 3.3.1: the import running now, kept across a restart of iDeck so the game stays on
+    /// the Installed page and its import starts again.
+    struct PendingImport: Codable { var bookmark: Data; var console: String?; var name: String }
+    static let pendingKey = "consoles.pendingImport.v1"
+    private var resumeChecked = false
+
+    static func displayName(_ url: URL) -> String {
+        let kind = url.pathExtension.lowercased()
+        return kind == "zip" || kind == "7z" ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent
+    }
+
+    private func savePending(_ picked: URL, console: GameConsole?) {
+        let access = picked.startAccessingSecurityScopedResource()
+        defer { if access { picked.stopAccessingSecurityScopedResource() } }
+        guard let bookmark = try? picked.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil),
+              let data = try? JSONEncoder().encode(PendingImport(bookmark: bookmark, console: console?.rawValue,
+                                                                 name: Self.displayName(picked))) else { return }
+        UserDefaults.standard.set(data, forKey: Self.pendingKey)
+    }
+
+    /// Starts again an import that iDeck was closed during, once per run.
+    func resumePendingImport() {
+        guard !resumeChecked, importing == nil else { return }
+        resumeChecked = true
+        guard let data = UserDefaults.standard.data(forKey: Self.pendingKey),
+              let pending = try? JSONDecoder().decode(PendingImport.self, from: data) else { return }
+        var stale = false
+        guard let url = try? URL(resolvingBookmarkData: pending.bookmark, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else {
+            UserDefaults.standard.removeObject(forKey: Self.pendingKey)
+            AppLog.record("[consoles] the import of \(pending.name) could not start again: its file is gone")
+            return
+        }
+        AppLog.record("[consoles] the import of \(pending.name) starts again after iDeck was closed")
+        Task { @MainActor in
+            do { _ = try await self.importPicked(url, console: pending.console.flatMap(GameConsole.init(rawValue:))) }
+            catch { AppLog.record("[consoles] the import of \(pending.name) failed again: \(error.localizedDescription)") }
+        }
+    }
     /// 3.3.1: what system files are being installed, apart from games: a game being
     /// imported no longer turns off the Install BIOS button.
     @Published var installingSystem: String?
@@ -508,8 +551,26 @@ final class ConsoleGames: ObservableObject {
     /// iOS killed it (SIGKILL in LzmaDec under addPickedFile).
     /// Returns nil when the game is in place, or the file to ask a console for.
     func importPicked(_ picked: URL, console known: GameConsole? = nil) async throws -> URL? {
-        importing = picked.lastPathComponent
-        defer { importing = nil }
+        importing = Self.displayName(picked)
+        importProgress = nil
+        savePending(picked, console: known)
+        ideck_unpack_progress_reset(0)
+        // The percentage, read from the unpacker four times a second.
+        let watcher = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                var done: UInt64 = 0, total: UInt64 = 0
+                ideck_unpack_progress(&done, &total)
+                if total > 0 { self?.importProgress = min(1, Double(done) / Double(total)) }
+                try? await Task.sleep(nanoseconds: 250_000_000)
+            }
+        }
+        defer {
+            watcher.cancel()
+            importing = nil
+            importProgress = nil
+            // Done or failed, the import is no longer one to start again.
+            UserDefaults.standard.removeObject(forKey: Self.pendingKey)
+        }
         let needsConsole = try await Task.detached(priority: .userInitiated) {
             try Self.place(picked, console: known)
         }.value
@@ -537,7 +598,13 @@ final class ConsoleGames: ObservableObject {
             try store(picked, name: picked.lastPathComponent, console: .ps3, move: false)
             return nil
         }
-        if let folder = try unpackedGameFolder(picked) {
+        // 3.3.1: a .zip of one disc image is unpacked once: its folder is used below
+        // instead of unpacking the archive a second time.
+        var leftover: URL?
+        let found = try unpackedGameFolder(picked)
+        if let found, !found.several { leftover = found.folder }
+        if let found, found.several {
+            let folder = found.folder
             defer { try? fm.removeItem(at: folder) }
             // One folder at the top of the archive is the game's own folder.
             let top = ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
@@ -553,7 +620,9 @@ final class ConsoleGames: ObservableObject {
             return nil
         }
         let extensions = known?.extensions ?? Array(Set(GameConsole.allCases.flatMap(\.extensions)))
-        let (file, cleanup) = try unpacked(picked, matching: { extensions.contains($0) }, extensions: extensions)
+        let cleanupLeftover = leftover
+        defer { if let cleanupLeftover { try? fm.removeItem(at: cleanupLeftover) } }
+        let (file, cleanup) = try unpacked(picked, matching: { extensions.contains($0) }, extensions: extensions, extracted: leftover)
         defer { if let cleanup { try? fm.removeItem(at: cleanup) } }
         guard let console = known ?? detect(file) else { return picked }
         try store(file, name: file.lastPathComponent, console: console, move: cleanup != nil)
@@ -583,7 +652,7 @@ final class ConsoleGames: ObservableObject {
 
     /// A .zip or .7z holding a game of several files (a .cue or .m3u, or a PS3 game's
     /// PARAM.SFO), unpacked whole into a temporary folder; nil for any other file.
-    nonisolated private static func unpackedGameFolder(_ picked: URL) throws -> URL? {
+    nonisolated private static func unpackedGameFolder(_ picked: URL) throws -> (folder: URL, several: Bool)? {
         let kind = picked.pathExtension.lowercased()
         guard kind == "zip" || kind == "7z" else { return nil }
         let fm = FileManager.default
@@ -597,7 +666,7 @@ final class ConsoleGames: ObservableObject {
                 try? fm.removeItem(at: folder)
                 throw SevenZipError(message: String(cString: message))
             }
-            return folder
+            return (folder, true)
         }
         try GameZip.extract(archive: picked, to: folder)
         var several = false
@@ -607,9 +676,8 @@ final class ConsoleGames: ObservableObject {
                 break
             }
         }
-        if several { return folder }
-        try? fm.removeItem(at: folder)
-        return nil
+        // 3.3.1: kept either way; one image alone is picked from it by unpacked().
+        return (folder, several)
     }
 
     /// The same for a BIOS file, off the main thread.

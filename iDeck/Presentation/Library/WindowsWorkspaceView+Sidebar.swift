@@ -129,18 +129,14 @@ extension WindowsWorkspaceView {
     private var installedPage: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(tr("Installed games")).font(.title2.weight(.bold)).foregroundColor(textColor)
-            if let name = consoleGames.importing {
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text(tr("Importing %@...", name))
-                        .font(.subheadline)
-                        .foregroundColor(faintText)
-                        .lineLimit(1)
-                }
-            }
             LazyVGrid(columns: tileColumns, alignment: .leading, spacing: 18) {
                 // 3.3: adding a game sits beside the games, as a tile of their size.
                 addTile
+                // 3.3.1: the game being imported is a tile among the games, with its
+                // percentage, and stays there if iDeck is closed and opened again.
+                if let name = consoleGames.importing ?? pendingImportName {
+                    importingTile(name, progress: consoleGames.importProgress)
+                }
                 ForEach(installedGames + windowsLibrary.executableURLs.map { ShelfItem.exe($0.path) }, id: \.self) { item in
                     VStack(spacing: 8) {
                         shelfTile(item, large: true)
@@ -152,7 +148,10 @@ extension WindowsWorkspaceView {
                 }
             }
         }
-        .onAppear { consoleGames.refresh() }
+        .onAppear {
+            consoleGames.refresh()
+            consoleGames.resumePendingImport()
+        }
         // 3.3: an Xbox disc image whose console the file cannot tell (.iso).
         // The image is handed to the buttons (presenting:): read from the state in the
         // action, it could already be cleared by the dialog closing.
@@ -198,6 +197,45 @@ extension WindowsWorkspaceView {
                 installMessage = error.localizedDescription
                 isShowingInstallResult = true
             }
+        }
+    }
+
+    /// The import saved before iDeck was closed, until it starts again.
+    private var pendingImportName: String? {
+        UserDefaults.standard.data(forKey: ConsoleGames.pendingKey)
+            .flatMap { try? JSONDecoder().decode(ConsoleGames.PendingImport.self, from: $0) }?.name
+    }
+
+    private func importingTile(_ name: String, progress: Double?) -> some View {
+        VStack(spacing: 8) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(panelColor)
+                VStack(spacing: 12) {
+                    if let progress {
+                        ZStack {
+                            Circle().stroke(Color.white.opacity(0.15), lineWidth: 6)
+                            Circle().trim(from: 0, to: progress)
+                                .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                                .animation(.linear(duration: 0.25), value: progress)
+                            Text("\(Int(progress * 100))%")
+                                .font(.headline.monospacedDigit())
+                                .foregroundColor(textColor)
+                        }
+                        .frame(width: installedTileWidth * 0.42, height: installedTileWidth * 0.42)
+                    } else {
+                        ProgressView().controlSize(.large)
+                    }
+                    Text(progress == nil ? tr("Preparing...") : tr("Unpacking"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(faintText)
+                }
+            }
+            .frame(width: installedTileWidth, height: installedTileHeight)
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(lineColor.opacity(0.7), lineWidth: 1))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(tr("Importing %@...", name))
+            tileCaption(name)
         }
     }
 

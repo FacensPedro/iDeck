@@ -213,6 +213,8 @@ enum Translations {
         "Title ID": ["pt": "ID do jogo", "es": "ID del juego"],
         "Console": ["pt": "Console", "es": "Consola"],
         "Importing %@...": ["pt": "Importando %@...", "es": "Importando %@..."],
+        "Preparing...": ["pt": "Preparando...", "es": "Preparando..."],
+        "Unpacking": ["pt": "Descompactando", "es": "Descomprimiendo"],
         "The .zip file has no file iDeck can use.": ["pt": "O arquivo .zip não tem nenhum arquivo que o iDeck possa usar.", "es": "El archivo .zip no tiene ningún archivo que iDeck pueda usar."],
         "Memory+ off": ["pt": "Memory+ desligado", "es": "Memory+ desactivado"],
         "Memory+ active": ["pt": "Memory+ ativo", "es": "Memory+ activo"],

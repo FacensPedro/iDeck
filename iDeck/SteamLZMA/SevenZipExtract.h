@@ -29,4 +29,5 @@ int ideck_7z_largest_name_sized(const char *archive, const char *extensions,
 /// download, a PS3 game folder, a PS1 .cue with its .bin tracks). Solid blocks are
 /// decoded through a file mapping, so large archives do not fill memory.
 int ideck_7z_extract_all(const char *archive, const char *output_dir, char *error, size_t error_size);
+
 #endif
