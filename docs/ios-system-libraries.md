@@ -47,7 +47,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Graphics | OpenGLES | 2.0 | public, deprecated | no | 0 | Madeira | - | indirect |
 | Graphics | QuartzCore | 2.0 | public (Core Animation) | yes | 2 | iDeck + Madeira | 3 | direct |
 | Interface | SwiftUI | 13.0 | public | yes | 54 | iDeck | 20 | direct |
-| Interface | UIKit | 2.0 | public | yes | 36 | iDeck | 18 | direct |
+| Interface | UIKit | 2.0 | public | yes | 37 | iDeck | 18 | direct |
 | Network | CFNetwork | 2.0 | public | no | 0 | none | - | not applicable |
 | Network | GameKit | 3.0 | public | no | 0 | none | - | not applicable |
 | Network | MultipeerConnectivity | 7.0 | public | no | 0 | none | - | not applicable |

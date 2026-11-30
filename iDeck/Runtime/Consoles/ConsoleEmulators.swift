@@ -3,6 +3,7 @@
 // RPCS3) run under Wine like any Windows program, with the game as argument.
 
 import Foundation
+import UIKit
 
 enum GameConsole: String, CaseIterable, Codable, Identifiable {
     case xbox, xbox360, ps1, ps2, ps3
@@ -161,14 +162,14 @@ struct ConsoleEmulator {
         var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/releases/\(release)")!)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("iDeck", forHTTPHeaderField: "User-Agent")
-        let (data, _) = try await URLSession.shared.data(for: request)
+        let (data, _) = try await ConsoleDownload.data(request)
         struct Release: Decodable {
             struct Asset: Decodable { let name: String; let browser_download_url: URL }
             let assets: [Asset]
         }
         let decoded = try JSONDecoder().decode(Release.self, from: data)
         guard let asset = decoded.assets.first(where: { assetMatches($0.name) }) else { throw InstallError.noAsset(name) }
-        let (temporary, _) = try await URLSession.shared.download(from: asset.browser_download_url)
+        let (temporary, _) = try await ConsoleDownload.file(asset.browser_download_url)
         defer { try? FileManager.default.removeItem(at: temporary) }
         let fm = FileManager.default
         // A new download replaces the emulator's files, never the console's own
@@ -801,5 +802,41 @@ final class ConsoleGames: ObservableObject {
         """
         try? toml.write(to: exe.deletingLastPathComponent().appendingPathComponent("xemu.toml"),
                         atomically: true, encoding: .utf8)
+    }
+}
+
+/// 3.4: the downloads a console game's first start makes (its emulator, ICU, the PS3
+/// system software). That start also opens StikDebug for JIT, iOS puts iDeck in the
+/// background meanwhile and drops its connections, and the first PS1 game always
+/// stopped on "The network connection was lost". A dropped or timed-out connection is
+/// tried again, four times in all, once iDeck is back in front.
+enum ConsoleDownload {
+    static let transient: Set<URLError.Code> = [.networkConnectionLost, .timedOut, .notConnectedToInternet,
+                                               .cannotConnectToHost, .dnsLookupFailed, .cancelled,
+                                               .backgroundSessionWasDisconnected]
+
+    static func data(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        try await retrying { try await URLSession.shared.data(for: request) }
+    }
+
+    static func file(_ url: URL) async throws -> (URL, URLResponse) {
+        try await retrying { try await URLSession.shared.download(from: url) }
+    }
+
+    private static func retrying<T>(_ body: () async throws -> T) async throws -> T {
+        var attempt = 0
+        while true {
+            attempt += 1
+            do { return try await body() } catch let error as URLError where transient.contains(error.code) && attempt < 4 {
+                AppLog.record("[consoles] download attempt \(attempt) failed (\(error.code.rawValue)); trying again")
+                try await Task.sleep(nanoseconds: UInt64(attempt) * 2_000_000_000)
+                // Wait until iDeck is in front again (StikDebug hands it back in a few seconds).
+                for _ in 0..<60 {
+                    let active = await MainActor.run { UIApplication.shared.applicationState == .active }
+                    if active { break }
+                    try await Task.sleep(nanoseconds: 500_000_000)
+                }
+            }
+        }
     }
 }

@@ -38,10 +38,10 @@ enum ICUForwarders {
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("iDeck", forHTTPHeaderField: "User-Agent")
         struct Release: Decodable { struct Asset: Decodable { let name: String; let browser_download_url: URL }; let assets: [Asset] }
-        guard let (data, _) = try? await URLSession.shared.data(for: request),
+        guard let (data, _) = try? await ConsoleDownload.data(request),
               let releases = try? JSONDecoder().decode([Release].self, from: data),
               let asset = releases.lazy.compactMap({ $0.assets.first(where: { isWindowsBuild($0.name) }) }).first,
-              let (zip, _) = try? await URLSession.shared.download(from: asset.browser_download_url) else {
+              let (zip, _) = try? await ConsoleDownload.file(asset.browser_download_url) else {
             AppLog.record("[icu] no Windows x64 build of ICU could be downloaded")
             throw Failure.download
         }

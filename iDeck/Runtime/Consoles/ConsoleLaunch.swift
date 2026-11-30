@@ -258,7 +258,7 @@ extension ConsoleGames {
         var url: URL?
         for scheme in ["https", "http"] {
             guard let list = URL(string: "\(scheme)://fus01.ps3.update.playstation.net/update/ps3/list/us/ps3-updatelist.txt"),
-                  let (data, response) = try? await URLSession.shared.data(from: list),
+                  let (data, response) = try? await ConsoleDownload.data(URLRequest(url: list)),
                   (response as? HTTPURLResponse)?.statusCode == 200,
                   let text = String(data: data, encoding: .utf8),
                   let range = text.range(of: #"CDN=(https?://[^;\s]+\.PUP)"#, options: .regularExpression) else { continue }
@@ -269,7 +269,7 @@ extension ConsoleGames {
         var temporary: URL?
         for candidate in [url.absoluteString.replacingOccurrences(of: "http://", with: "https://"), url.absoluteString] {
             guard let address = URL(string: candidate),
-                  let (file, response) = try? await URLSession.shared.download(from: address),
+                  let (file, response) = try? await ConsoleDownload.file(address),
                   (response as? HTTPURLResponse)?.statusCode == 200 else { continue }
             temporary = file
             break

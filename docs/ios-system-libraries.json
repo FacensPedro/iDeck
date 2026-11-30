@@ -787,7 +787,7 @@
         "iDeck/Application/SystemCoordinator+JIT.swift",
         "iDeck/Application/SystemCoordinator+Launch.swift"
       ],
-      "files": 36,
+      "files": 37,
       "framework": "UIKit",
       "group": "Interface",
       "linked_by_madeira": false,

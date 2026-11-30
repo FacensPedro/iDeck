@@ -18,6 +18,7 @@
 - Xbox and Xbox 360 games show their name only: the file name's region, languages and dump tags ("(USA, Europe) (En,Fr,De,Es,It)") are left out.
 - A .zip or .7z iDeck unpacks (a game or system files) is kept: 3.3 deleted it once its contents were in place.
 - A game being imported is a tile on the Installed page with its name (without .zip or .7z) and the unpacking's percentage, read from the .7z and .zip unpackers as they write. If iDeck is closed during the import, the game is still there when it opens again and its import starts over. A .zip holding one disc image is unpacked once, not twice.
+- The first start of a console game no longer stops on "The network connection was lost": it downloads the emulator while StikDebug turns JIT on, iOS drops iDeck's connections while it is in the background, and the download is now tried again once iDeck is back.
 - Settings › Consoles › BIOS, Xbox: the boot ROM is called MCPX and the hard disk image HDD.
 - Importing a game no longer turns off Settings › Consoles › BIOS › Install BIOS.
 - Uninstalling a console game (a PS1 game with its tracks) no longer closes iDeck: the game leaves the list at once and its files are deleted in the background.
