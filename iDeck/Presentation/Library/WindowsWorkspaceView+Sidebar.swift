@@ -353,6 +353,15 @@ extension WindowsWorkspaceView {
                         }
                     }.value
                 }
+                // 3.4: Qt 6's window plugin asks Windows' colour-management library (mscms)
+                // for the screen's profile; Wine's mscms on iOS calls into an empty page and
+                // DuckStation stopped at once (c000001d). Qt loads it only when present.
+                if FileManager.default.fileExists(atPath: exe.deletingLastPathComponent().appendingPathComponent("Qt6Core.dll").path),
+                   wine_process_is_running() == 0, wineserver_is_running() == 0 {
+                    let key = "Software\\Wine\\AppDefaults\\" + exe.lastPathComponent + "\\DllOverrides"
+                    _ = try? EARegistry.write([SteamInstallValue(hive: .user, key: key, name: "mscms", data: .string(""),
+                                                                 followsInstall: true)], prefix: MadeiraDock.prefix)
+                }
                 var profile = windowsLibrary.profile(for: "console:" + game.id, title: game.title)
                 if game.console == .xbox { consoleGames.writeXemuConfig(beside: exe) }
                 let firmware = ConsoleLaunch.installsPS3Firmware(game.console)
