@@ -314,6 +314,11 @@ final class ConsoleGames: ObservableObject {
     /// version 2 (3.3): several cover addresses; older sidecars are read again.
     struct Sidecar: Codable { var version: Int?; var info: ConsoleDiscInfo?; var covers: [URL]? }
     nonisolated static func sidecarURL(_ game: URL) -> URL { game.appendingPathExtension("ideck.json") }
+    /// A game's own picture, kept beside it (3.3: a PS3 game's ICON0.PNG).
+    nonisolated static let iconSuffix = ".ideck-icon.png"
+    nonisolated static func iconURL(_ game: URL) -> URL {
+        game.deletingLastPathComponent().appendingPathComponent(game.lastPathComponent + iconSuffix)
+    }
 
     /// A game with no cover found is looked up again after a day, not on every refresh.
     nonisolated static func recent(_ file: URL) -> Bool {
@@ -327,7 +332,8 @@ final class ConsoleGames: ObservableObject {
         for console in GameConsole.allCases {
             let folder = Self.folder(console)
             let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-            for name in names where !name.hasPrefix(".") && !name.hasSuffix(".ideck.json") && !name.hasSuffix(".folder") {
+            for name in names where !name.hasPrefix(".") && !name.hasSuffix(".ideck.json") && !name.hasSuffix(".folder")
+                && !name.hasSuffix(Self.iconSuffix) {
                 var game = ConsoleGame(console: console, fileName: name)
                 if let data = try? Data(contentsOf: Self.sidecarURL(game.url)),
                    let sidecar = try? JSONDecoder().decode(Sidecar.self, from: data), sidecar.version == 2,
@@ -337,6 +343,12 @@ final class ConsoleGames: ObservableObject {
                     game.covers = sidecar.covers ?? []
                 } else {
                     unread.append(game)
+                }
+                // The game's own picture first (a PS3 game's ICON0.PNG), as RPCS3 shows it.
+                let icon = Self.iconURL(game.url)
+                if FileManager.default.fileExists(atPath: icon.path) { game.covers.insert(icon, at: 0) }
+                else if console == .ps3, !unread.contains(game), !Self.recent(Self.sidecarURL(game.url)) {
+                    unread.append(game)     // a PS3 game added before 3.3 gets its icon once
                 }
                 found.append(game)
             }
@@ -355,6 +367,12 @@ final class ConsoleGames: ObservableObject {
         for game in list {
             let url = game.url
             let info = await Task.detached(priority: .utility) { ConsoleDisc.inspect(url) ?? ConsoleDisc.inspectFolder(url) }.value
+            if game.console == .ps3 {
+                let icon = Self.iconURL(url)
+                if let data = await Task.detached(priority: .utility, operation: { ConsoleDisc.ps3Icon(url) }).value {
+                    try? data.write(to: icon, options: .atomic)
+                }
+            }
             let covers = await ConsoleCovers.candidates(console: game.console, info: info, fileName: game.fileName)
             if let data = try? JSONEncoder().encode(Sidecar(version: 2, info: info, covers: covers)) {
                 try? data.write(to: Self.sidecarURL(url))
@@ -672,6 +690,7 @@ final class ConsoleGames: ObservableObject {
     func remove(_ game: ConsoleGame) {
         try? FileManager.default.removeItem(at: game.url)
         try? FileManager.default.removeItem(at: Self.sidecarURL(game.url))
+        try? FileManager.default.removeItem(at: Self.iconURL(game.url))
         refresh()
     }
 

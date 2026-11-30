@@ -202,6 +202,33 @@ enum ConsoleDisc {
         return info
     }
 
+    /// 3.3: a PS3 game's own icon, PS3_GAME/ICON0.PNG, which RPCS3 shows as the game's
+    /// picture (it looks nothing up online): from a game folder or a disc image.
+    static func ps3Icon(_ url: URL) -> Data? {
+        let fm = FileManager.default
+        var isFolder: ObjCBool = false
+        guard fm.fileExists(atPath: url.path, isDirectory: &isFolder) else { return nil }
+        if isFolder.boolValue {
+            guard let walker = fm.enumerator(at: url, includingPropertiesForKeys: nil) else { return nil }
+            var fallback: URL?
+            for case let file as URL in walker {
+                if walker.level > 4 { walker.skipDescendants(); continue }
+                guard file.lastPathComponent.uppercased() == "ICON0.PNG" else { continue }
+                if file.deletingLastPathComponent().lastPathComponent.uppercased() == "PS3_GAME" { return try? Data(contentsOf: file) }
+                if fallback == nil { fallback = file }
+            }
+            return fallback.flatMap { try? Data(contentsOf: $0) }
+        }
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let (iso, pvd) = iso9660(handle), let rootLBA = le32(pvd, 156 + 2), let rootSize = le32(pvd, 156 + 10),
+              let game = iso.entries(rootLBA, rootSize).first(where: { $0.folder && $0.name == "PS3_GAME" }),
+              let icon = iso.entries(game.lba, game.size).first(where: { $0.name == "ICON0.PNG" }),
+              icon.size > 0, icon.size < 4 << 20 else { return nil }
+        let data = Data(iso.read(icon.lba, Int(icon.size)))
+        return data.starts(with: [0x89, 0x50, 0x4E, 0x47]) ? data : nil
+    }
+
     /// A PS3 PARAM.SFO: the TITLE and TITLE_ID entries.
     static func sfo(_ b: [UInt8]) -> (id: String?, title: String?)? {
         guard b.count >= 0x14, Array(b[0..<4]) == [0, 0x50, 0x53, 0x46],          // "\0PSF"

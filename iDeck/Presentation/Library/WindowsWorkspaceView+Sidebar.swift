@@ -256,18 +256,14 @@ extension WindowsWorkspaceView {
             Button { selectedConsoleGame = game } label: {
                 ZStack(alignment: .bottom) {
                     if !game.covers.isEmpty {
-                        GOGArtworkView(urls: game.covers, fallbackColor: panelColor, fill: true,
-                                       fallbackTitle: game.title)
+                        // 3.3: nothing written on a console game's cover (the name is under the tile).
+                        GOGArtworkView(urls: game.covers, fallbackColor: panelColor, fill: true)
                     } else {
                     LinearGradient(colors: Self.consoleColors(game.console), startPoint: .top, endPoint: .bottom)
                     Image(systemName: "gamecontroller.fill")
                         .font(.system(size: installedTileWidth * 0.34))
                         .foregroundColor(.white.opacity(0.9))
                         .frame(maxHeight: .infinity)
-                    Text(game.console.title)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.white)
-                        .padding(.bottom, 6)
                     }
                 }
                 .frame(width: installedTileWidth, height: installedTileHeight)

@@ -48,6 +48,9 @@
 
 - RPCS3 starts: its Qt 6 imports Windows' own ICU (icuuc.dll), which Wine lacks, and it stopped at once (c0000135). The first time a Qt 6 emulator (RPCS3, PCSX2, DuckStation) starts, iDeck downloads the Unicode project's ICU for Windows and writes icuuc.dll and icuin.dll beside it, which forward each function to that ICU. RPCS3's LDAP library (wldap32.dll), which Wine has but the 64-bit runtime did not carry, is built in.
 
+- A PS3 game's cover is its own picture first, PS3_GAME/ICON0.PNG from the disc image or the game folder, as RPCS3 shows it (RPCS3 looks nothing up online); libretro's box art comes after it. Games added before read theirs once.
+- Nothing is written on a console game's cover any more: no title over a picture that did not load, no console name on the plain tile; the name stays under the tile.
+
 ### Library
 - iDeck runs in landscape only, in the library as in a game.
 - Installed games shows larger game tiles and larger game names.
