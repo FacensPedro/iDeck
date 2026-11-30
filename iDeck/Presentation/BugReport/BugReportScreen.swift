@@ -66,14 +66,14 @@ struct BugReportView: View {
                 // 3.3.1: the report first, then one row per log (what it is, its size and
                 // time, copy and preview side by side), and clearing apart at the end.
                 Section {
-                    Button { model.copyAll() } label: {
-                        actionLabel(tr("Copy bug report"), detail: tr("Every bug found, with the device and versions"),
-                                    icon: "doc.on.doc.fill", tint: .accentColor)
-                    }
-                    .disabled(model.issues.isEmpty)
-                    Button { model.previewReport() } label: {
-                        actionLabel(tr("Preview bug report"), detail: tr("See it as it will be shared"),
-                                    icon: "eye.fill", tint: .accentColor)
+                    // 3.4: one row, the preview at its right as on each log.
+                    HStack(spacing: 12) {
+                        Button { model.copyAll() } label: {
+                            actionLabel(tr("Copy bug report"), icon: "doc.on.doc.fill", tint: .accentColor)
+                        }
+                        .buttonStyle(.borderless)
+                        Spacer(minLength: 8)
+                        previewButton { model.previewReport() }
                     }
                     .disabled(model.issues.isEmpty)
                 } header: {
@@ -99,10 +99,7 @@ struct BugReportView: View {
                     // Always available: a log written after the last read, or one the
                     // download guard held, left this button greyed out as if empty.
                     Button(role: .destructive) { showClearConfirmation = true } label: {
-                        actionLabel(tr("Clear logs"),
-                                    detail: BugReportModel.clearableSize.map { tr("%@ of logs, game logs included", $0) }
-                                        ?? tr("Wine, iDeck and game logs"),
-                                    icon: "trash.fill", tint: .red)
+                        actionLabel(tr("Clear logs"), icon: "trash.fill", tint: .red)
                     }
                 }
             }
@@ -144,18 +141,15 @@ struct BugReportView: View {
         }
     }
 
-    /// A row's title with a line under it and a tinted symbol, as Settings shows them.
-    private func actionLabel(_ title: String, detail: String, icon: String, tint: Color) -> some View {
+    /// A row's title beside a tinted symbol, centred on it, as Settings shows them.
+    private func actionLabel(_ title: String, icon: String, tint: Color) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundColor(.white)
                 .frame(width: 30, height: 30)
                 .background(tint, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).foregroundColor(tint == .red ? .red : .white)
-                Text(detail).font(.caption).foregroundColor(.gray)
-            }
+            Text(title).foregroundColor(tint == .red ? .red : .white)
         }
         .padding(.vertical, 2)
     }
@@ -169,20 +163,23 @@ struct BugReportView: View {
                 .foregroundColor(.white)
                 .frame(width: 30, height: 30)
                 .background(Color.gray.opacity(available ? 0.55 : 0.25), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).foregroundColor(available ? .white : .gray)
-                Text(available ? (BugReportModel.details(url) ?? tr("Empty")) : tr("No log yet"))
-                    .font(.caption).foregroundColor(.gray)
-            }
+            Text(title).foregroundColor(available ? .white : .gray)
             Spacer(minLength: 8)
-            Button(action: preview) { Image(systemName: "eye") }
-                .buttonStyle(.bordered)
-                .accessibilityLabel(tr("Preview"))
-            Button(action: copy) { Label(tr("Copy"), systemImage: "doc.on.doc").labelStyle(.titleAndIcon) }
+            previewButton(preview)
+            Button(action: copy) { Image(systemName: "doc.on.doc") }
                 .buttonStyle(.borderedProminent)
+                .accessibilityLabel(tr("Copy"))
         }
         .disabled(!available)
         .padding(.vertical, 2)
+    }
+
+    /// The eye on a round background.
+    private func previewButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: "eye") }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.circle)
+            .accessibilityLabel(tr("Preview"))
     }
 
     private func issueRow(_ issue: LogIssue) -> some View {

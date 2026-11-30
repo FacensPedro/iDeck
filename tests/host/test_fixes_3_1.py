@@ -203,7 +203,7 @@ class QuickLookAdoption(unittest.TestCase):
         screen = read("iDeck/Presentation/BugReport/BugReportScreen.swift")
         self.assertIn("import QuickLook", screen)
         self.assertIn(".quickLookPreview($model.previewURL)", screen)
-        self.assertIn('tr("Preview bug report")', screen)
+        self.assertIn('previewButton { model.previewReport() }', screen)
         self.assertIn('preview: { model.previewLog(', screen)
         model = read("iDeck/Presentation/BugReport/BugReportModel.swift")
         self.assertIn("func previewReport()", model)
