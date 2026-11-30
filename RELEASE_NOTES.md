@@ -15,5 +15,8 @@
 - When a Windows program dies in translated code, iDeck reads the program's bytes at that address from its file on disk and writes them to its log ([guest-code]): the Wine log said "x86 @rip UNREADABLE", and the instruction the 32-bit runtime did not handle (Ubisoft Connect's upc.exe, always at the same place) stayed unknown.
 - EA's activation log in iDeck's log leaves out the page's style rules, comments and table header, so only its rows show.
 
+### Builds
+- A pull request builds the same native IPA as main (FEX, Wine, DXMT and Direct3D 12 included, under the same approval), so the IPA can be tried before the merge.
+
 ### Version
 - Updated the application version to 3.3.1 (build 135).

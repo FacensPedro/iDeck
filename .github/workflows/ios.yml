@@ -447,8 +447,8 @@ jobs:
       IDECK_REQUIRE_IPHONE_DUO_SDK: '1'
       # Wine's Windows files stay inside the IPA: no runtime-* GitHub releases.
       IDECK_SPLIT_RUNTIME: '0'
-      IDECK_NATIVE_BUILD: ${{ ((github.event_name == 'workflow_dispatch') || (github.event_name == 'push' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
-      IDECK_BUILD_WOW64: ${{ ((github.event_name == 'workflow_dispatch' && inputs.build_wow64) || (github.event_name == 'push' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
+      IDECK_NATIVE_BUILD: ${{ ((github.event_name == 'workflow_dispatch') || (github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
+      IDECK_BUILD_WOW64: ${{ ((github.event_name == 'workflow_dispatch' && inputs.build_wow64) || (github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
       # The Madeira runtime is always in a native IPA. Wine Mono is never bundled:
       # the initial setup downloads and installs it on the device.
       # The Visual C++ runtimes are downloaded on the device when first needed.
@@ -457,7 +457,7 @@ jobs:
       # The profile (always unified): DXMT + Madeira D3D12 ("d3d12" payload).
       IDECK_GRAPHICS_PROFILE: unified
       IDECK_MADEIRA_GRAPHICS: d3d12
-      IDECK_ACCEPT_METAL_CONVERTER_LICENSE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.accept_converter_license) || (github.event_name == 'push' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
+      IDECK_ACCEPT_METAL_CONVERTER_LICENSE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.accept_converter_license) || (github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
 
     steps:
       - name: Checkout
