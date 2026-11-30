@@ -76,7 +76,7 @@ enum GuestCodeDump {
     }
 }
 
-private extension String {
+extension String {
     /// The first capture group of every match.
     func matches(_ pattern: String) -> [String] {
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }

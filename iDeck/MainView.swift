@@ -343,6 +343,7 @@ struct WindowsWorkspaceView: View {
         }
         .onAppear {
             epicLibrary.start()
+            Task { await EnigmaCurator.refresh() }
             eaLibrary.start()
         }
         .task(id: gogLibrary.isSignedIn) {

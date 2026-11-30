@@ -900,7 +900,7 @@ enum AntiCheatPolicy {
     /// Knockout", "Dead by Daylight - Deluxe"): a title that starts with a listed
     /// name is matched too.
     static func isBlocked(title: String, steamAppID: UInt32? = nil, epicAppName: String? = nil, gog: Bool = false) -> Bool {
-        if let steamAppID, steamAppIDs.contains(steamAppID) { return true }
+        if let steamAppID, steamAppIDs.contains(steamAppID) || EnigmaCurator.appIDs.contains(steamAppID) { return true }
         if let epicAppName, epicAppNames.contains(epicAppName.lowercased()) { return true }
         let name = normalized(title)
         guard !name.isEmpty else { return false }
@@ -922,4 +922,46 @@ enum AntiCheatPolicy {
 
     static let message = "This game needs Easy Anti-Cheat or the Enigma Protector DRM, which do not run on iDeck. It cannot be installed."
     static let shortMessage = "Anti-cheat or DRM: cannot be installed"
+}
+
+
+/// 3.4: the Steam curator "Enigma Protector" (45127428) lists the games that ship with the
+/// Enigma Protector DRM. iDeck reads its list from Steam (the store's own curator feed),
+/// keeps the app ids for a week, and blocks those games as it blocks the fixed list.
+enum EnigmaCurator {
+    static let key = "antiCheat.enigmaCurator.v1"
+    static let dateKey = "antiCheat.enigmaCurator.date.v1"
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var cached: Set<UInt32>?
+
+    static var appIDs: Set<UInt32> {
+        lock.lock(); defer { lock.unlock() }
+        if let cached { return cached }
+        let list = Set((UserDefaults.standard.array(forKey: key) as? [Int] ?? []).map { UInt32($0) })
+        cached = list
+        return list
+    }
+
+    /// Reads the curator's list again when the kept one is older than a week.
+    static func refresh() async {
+        if let date = UserDefaults.standard.object(forKey: dateKey) as? Date, Date().timeIntervalSince(date) < 7 * 86_400 { return }
+        var found = Set<UInt32>()
+        var start = 0
+        while start < 2000 {
+            guard let url = URL(string: "https://store.steampowered.com/curator/45127428/ajaxgetfilteredrecommendations/render/?query=&start=\(start)&count=100&tagids=&sort=recent&types=0"),
+                  let (data, _) = try? await URLSession.shared.data(from: url),
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let html = json["results_html"] as? String else { break }
+            let ids = html.matches(#"data-ds-appid="(\d+)""#).compactMap { UInt32($0) }
+            found.formUnion(ids)
+            let total = (json["total_count"] as? Int) ?? 0
+            start += 100
+            if ids.isEmpty || start >= total { break }
+        }
+        guard !found.isEmpty else { return }
+        UserDefaults.standard.set(found.map { Int($0) }, forKey: key)
+        UserDefaults.standard.set(Date(), forKey: dateKey)
+        lock.lock(); cached = found; lock.unlock()
+        AppLog.record("[enigma] \(found.count) game(s) with the Enigma Protector DRM, from Steam's Enigma Protector curator")
+    }
 }
