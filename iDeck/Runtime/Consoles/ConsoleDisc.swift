@@ -290,7 +290,7 @@ enum ConsoleDisc {
 /// Box art for console games, as a list of addresses tried in order (GOGArtworkView).
 /// 3.3: the first sources often had nothing for a game; each console now has
 /// several, found by the title ID read from the disc, then by the game's name.
-/// - Xbox: MobCat's original Xbox list (covers by XMID, the publisher letters and
+/// - Xbox (3.3.1): xemu's xdb covers by title ID first, as xemu.app shows them; then MobCat's original Xbox list (covers by XMID, the publisher letters and
 ///   serial number the title ID holds; backgrounds by title ID), then libretro's
 ///   box art by name.
 /// - Xbox 360: Microsoft's own box art by title ID, then libretro's box art by name.
@@ -308,6 +308,12 @@ enum ConsoleCovers {
         switch console {
         case .xbox:
             if let id = info?.titleID {
+                // 3.3.1: as xemu does (xemu.app's covers come from its xdb list): the front
+                // cover at titles/<publisher>/<serial>/cover_front, by the XBE's title ID.
+                if let prefix = xmidPrefix(titleID: id) {
+                    let folder = "https://raw.githubusercontent.com/xemu-project/xdb/main/titles/\(prefix.prefix(2))/\(prefix.dropFirst(2))/"
+                    urls += ["cover_front.jpg", "cover_front.png"].compactMap { URL(string: folder + $0) }
+                }
                 urls += await mobcatCovers(titleID: id)
                 if let url = URL(string: "https://raw.githubusercontent.com/\(mobcat)/main/background/\(id.prefix(4))/\(id).jpg") {
                     urls.append(url)
