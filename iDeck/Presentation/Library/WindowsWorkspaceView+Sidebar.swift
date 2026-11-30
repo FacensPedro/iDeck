@@ -4,21 +4,42 @@
 
 import SwiftUI
 
-/// The sidebar's tabs. Settings is not a tab: it opens its own sheet.
+/// The library's two pages, chosen at its top as the initial setup's JIT choice is:
+/// Home (the stores) and Installed. 3.4: one sidebar tab holds both.
 enum LibrarySection: String, CaseIterable {
-    case installed, stores
+    case stores, installed
 
     var title: String {
         switch self {
+        case .stores: return "Home"
         case .installed: return "Installed games"
-        case .stores: return "Stores"
+        }
+    }
+}
+
+/// 3.4: Installed's categories, each shown once it has a game, and minimizable.
+enum InstalledCategory: String, CaseIterable {
+    case windows, xbox, xbox360, ps1, ps2, ps3
+
+    var title: String {
+        switch self {
+        case .windows: return "Windows"
+        case .xbox: return GameConsole.xbox.title
+        case .xbox360: return GameConsole.xbox360.title
+        case .ps1: return GameConsole.ps1.title
+        case .ps2: return GameConsole.ps2.title
+        case .ps3: return GameConsole.ps3.title
         }
     }
 
-    var symbol: String {
+    var console: GameConsole? {
         switch self {
-        case .installed: return "square.stack.3d.down.right.fill"
-        case .stores: return "bag.fill"
+        case .windows: return nil
+        case .xbox: return .xbox
+        case .xbox360: return .xbox360
+        case .ps1: return .ps1
+        case .ps2: return .ps2
+        case .ps3: return .ps3
         }
     }
 }
@@ -58,20 +79,19 @@ extension WindowsWorkspaceView {
             .padding(.bottom, 12)
 
             if !collapsed {
-            ForEach(LibrarySection.allCases, id: \.self) { section in
-                sidebarRow(title: tr(section.title), symbol: section.symbol, selected: librarySection == section) {
-                    withAnimation(.easeInOut(duration: 0.18)) { librarySection = section }
-                    if section == .stores, case .store = shelf {} else if section == .stores {
-                        shelf = .store(ShelfItem.savedStore)
-                    }
-                }
+            // 3.4: one tab, the library; Home and Installed are chosen at its top.
+            sidebarRow(title: tr("Home"), symbol: "house.fill", selected: true) {
+                withAnimation(.easeInOut(duration: 0.18)) { librarySection = .installed }
             }
-
             }
 
             Spacer(minLength: 12)
 
             if !collapsed {
+            // 3.4: Updates sits here instead of in Settings.
+            sidebarRow(title: tr("Updates"), symbol: "arrow.triangle.2.circlepath", selected: false) {
+                isUpdatesPresented = true
+            }
             sidebarRow(title: tr("Settings"), symbol: "gearshape.fill", selected: false) {
                 isSettingsPresented = true
             }
@@ -106,14 +126,29 @@ extension WindowsWorkspaceView {
 
     // MARK: Pages
 
+    /// Home and Installed, side by side as the initial setup's JIT choice.
+    private var pagePicker: some View {
+        Picker(tr("Library"), selection: Binding(
+            get: { librarySection },
+            set: { section in
+                withAnimation(.easeInOut(duration: 0.18)) { librarySection = section }
+                if section == .stores, case .store = shelf {} else if section == .stores {
+                    shelf = .store(ShelfItem.savedStore)
+                }
+            })) {
+            ForEach(LibrarySection.allCases, id: \.self) { section in
+                Text(tr(section.title)).tag(section)
+            }
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 360)
+    }
+
     @ViewBuilder
     var sectionPage: some View {
+        pagePicker
         switch librarySection {
         case .stores:
-            HStack(alignment: .center, spacing: 14) {
-                Text(tr("Stores")).font(.title2.weight(.bold)).foregroundColor(textColor)
-                Spacer(minLength: 8)
-            }
             consoleShelf
             shelfContent
         case .installed:
@@ -128,7 +163,6 @@ extension WindowsWorkspaceView {
 
     private var installedPage: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(tr("Installed games")).font(.title2.weight(.bold)).foregroundColor(textColor)
             LazyVGrid(columns: tileColumns, alignment: .leading, spacing: 18) {
                 // 3.3: adding a game sits beside the games, as a tile of their size.
                 addTile
@@ -137,15 +171,11 @@ extension WindowsWorkspaceView {
                 if let name = consoleGames.importing ?? pendingImportName {
                     importingTile(name, progress: consoleGames.importProgress)
                 }
-                ForEach(installedGames + windowsLibrary.executableURLs.map { ShelfItem.exe($0.path) }, id: \.self) { item in
-                    VStack(spacing: 8) {
-                        shelfTile(item, large: true)
-                        tileCaption(shelfTitle(item))
-                    }
-                }
-                ForEach(consoleGames.games) { game in
-                    consoleTile(game)
-                }
+            }
+            // 3.4: a category for Windows games and one per console, each shown once it
+            // has a game, and minimizable.
+            ForEach(InstalledCategory.allCases, id: \.self) { category in
+                categorySection(category)
             }
         }
         .onAppear {
@@ -160,6 +190,59 @@ extension WindowsWorkspaceView {
             presenting: pendingDiscImage) { url in
             ForEach(GameConsole.allCases) { console in
                 Button(console.title) { importConsoleGame(url, console: console) }
+            }
+        }
+    }
+
+    private var windowsItems: [ShelfItem] {
+        installedGames + windowsLibrary.executableURLs.map { ShelfItem.exe($0.path) }
+    }
+
+    private func isCollapsed(_ category: InstalledCategory) -> Bool {
+        collapsedCategories.split(separator: ",").contains(Substring(category.rawValue))
+    }
+
+    private func toggle(_ category: InstalledCategory) {
+        var set = Set(collapsedCategories.split(separator: ",").map(String.init))
+        if set.contains(category.rawValue) { set.remove(category.rawValue) } else { set.insert(category.rawValue) }
+        withAnimation(.easeInOut(duration: 0.18)) { collapsedCategories = set.sorted().joined(separator: ",") }
+    }
+
+    @ViewBuilder
+    private func categorySection(_ category: InstalledCategory) -> some View {
+        let games = category.console.map { console in consoleGames.games.filter { $0.console == console } } ?? []
+        let count = category == .windows ? windowsItems.count : games.count
+        if count > 0 {
+            VStack(alignment: .leading, spacing: 12) {
+                Button { toggle(category) } label: {
+                    HStack(spacing: 8) {
+                        Text(tr(category.title)).font(.title3.weight(.bold)).foregroundColor(textColor)
+                        Text("\(count)").font(.subheadline.weight(.semibold)).foregroundColor(faintText)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(faintText)
+                            .rotationEffect(.degrees(isCollapsed(category) ? -90 : 0))
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tr(category.title))
+                .accessibilityValue(tr(isCollapsed(category) ? "Minimized" : "Expanded"))
+                if !isCollapsed(category) {
+                    LazyVGrid(columns: tileColumns, alignment: .leading, spacing: 18) {
+                        if category == .windows {
+                            ForEach(windowsItems, id: \.self) { item in
+                                VStack(spacing: 8) {
+                                    shelfTile(item, large: true)
+                                    tileCaption(shelfTitle(item))
+                                }
+                            }
+                        } else {
+                            ForEach(games) { game in consoleTile(game) }
+                        }
+                    }
+                }
             }
         }
     }

@@ -43,6 +43,8 @@
 ### Library
 - Every game starts with its helper processes kept running (a launcher, the game it starts, a program it waits for), as installers already did; the game's "Keep helper processes running" switch is gone.
 - The library has a plain black background on every page: the selected game's cover no longer sits behind it.
+- The library is one tab, Home, with Home (the stores) and Installed chosen at its top; it opens on Installed. Installed groups games by Windows, Xbox, Xbox 360, PlayStation, PlayStation 2 and PlayStation 3: a category shows once it has a game (the first Xbox game adds Xbox), and each can be minimized.
+- Updates is a button in the sidebar instead of a page in Settings.
 
 ### Diagnostics
 - The DLL check before a start no longer names AMD's Mantle (mantle64.dll, mantleaxl64.dll), which games load only when present, or wldap32.dll, which the runtime carries, as the cause of a crash.
