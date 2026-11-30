@@ -783,10 +783,15 @@ final class ConsoleGames: ObservableObject {
     }
 
     /// xemu reads xemu.toml beside its program (portable mode): the system files.
+    /// 3.4: and its Vulkan renderer. The OpenGL one needs geometry shaders, which zink on
+    /// MoltenVK (Metal) does not have: xemu stopped on its first shader.
     func writeXemuConfig(beside exe: URL) {
         let toml = """
         [general]
         show_welcome = false
+
+        [display]
+        renderer = 'VULKAN'
 
         [sys.files]
         bootrom_path = '\(SystemFile.bootROM.windowsPath)'

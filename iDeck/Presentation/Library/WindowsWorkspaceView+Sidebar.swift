@@ -363,7 +363,10 @@ extension WindowsWorkspaceView {
                                                                  followsInstall: true)], prefix: MadeiraDock.prefix)
                 }
                 var profile = windowsLibrary.profile(for: "console:" + game.id, title: game.title)
-                if game.console == .xbox { consoleGames.writeXemuConfig(beside: exe) }
+                if game.console == .xbox {
+                    consoleGames.writeXemuConfig(beside: exe)
+                    profile.vulkanMode = "On"      // MoltenVK for xemu's Vulkan renderer
+                }
                 let firmware = ConsoleLaunch.installsPS3Firmware(game.console)
                 profile.arguments = ConsoleLaunch.prepare(game, exe: exe)
                 // Xenia's code needs AVX, which the x86 translation then provides.
