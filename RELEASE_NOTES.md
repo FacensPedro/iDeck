@@ -5,7 +5,7 @@
 - A PS3 game's cover is its own picture first, PS3_GAME/ICON0.PNG from the disc image or the game folder, as RPCS3 shows it (RPCS3 looks nothing up online); libretro's box art comes after it. Games added before read theirs once.
 
 ### Consoles
-- Xbox: covers come first from xemu's own list (the covers xemu.app shows), by the title ID in the game's default.xbe; Xbox games added before are looked up again.
+- Xbox: covers come first from xemu's own list (the covers xemu.app shows), by the title ID in the game's default.xbe; Xbox games added before are looked up again. A cover that is the whole case scan (back, spine and front) shows its front on the tile, not the back and the spine.
 - Settings › Consoles › BIOS, Xbox: the boot ROM is called MCPX and the hard disk image HDD.
 - Importing a game no longer turns off Settings › Consoles › BIOS › Install BIOS.
 - Uninstalling a console game (a PS1 game with its tracks) no longer closes iDeck: the game leaves the list at once and its files are deleted in the background.
