@@ -37,7 +37,7 @@ enum GameConsole: String, CaseIterable, Codable, Identifiable {
         case .xbox360: return ["iso", "xex", "zar"]
         case .ps1: return ["cue", "chd", "pbp", "bin", "img", "m3u", "ecm", "iso"]
         case .ps2: return ["iso", "chd", "cso", "bin", "gz"]
-        case .ps3: return ["iso"]
+        case .ps3: return ["iso", "dec"]
         }
     }
 
@@ -574,6 +574,12 @@ final class ConsoleGames: ObservableObject {
         let fm = FileManager.default
         let folder = Self.folder(console)
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        // 3.3.1: PS3DEC's output (Game.iso.dec, Game.dec) is a plain ISO; RPCS3 opens .iso.
+        var name = name
+        if (name as NSString).pathExtension.lowercased() == "dec" {
+            let base = (name as NSString).deletingPathExtension
+            name = (base as NSString).pathExtension.lowercased() == "iso" ? base : base + ".iso"
+        }
         let target = folder.appendingPathComponent(name)
         if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
         if move { try fm.moveItem(at: source, to: target) } else { try fm.copyItem(at: source, to: target) }
