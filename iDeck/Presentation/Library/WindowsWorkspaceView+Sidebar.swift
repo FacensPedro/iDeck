@@ -353,15 +353,18 @@ extension WindowsWorkspaceView {
                         }
                     }.value
                 }
-                // 3.4: Qt 6's window plugin imports mscms (colour profiles) and calls its
-                // WcsCreateIccProfile, a stub in Wine that stopped DuckStation (c000001d); the
-                // runtime now has it. An earlier 3.4 build turned mscms off for these programs,
-                // and qwindows.dll could not load at all: set it back to Wine's own.
-                if FileManager.default.fileExists(atPath: exe.deletingLastPathComponent().appendingPathComponent("Qt6Core.dll").path),
-                   wine_process_is_running() == 0, wineserver_is_running() == 0 {
-                    let key = "Software\\Wine\\AppDefaults\\" + exe.lastPathComponent + "\\DllOverrides"
-                    _ = try? EARegistry.write([SteamInstallValue(hive: .user, key: key, name: "mscms", data: .string("builtin"),
-                                                                 followsInstall: true)], prefix: MadeiraDock.prefix)
+                // 3.4: Qt 6's window plugin imports mscms (colour profiles). Calling Wine's
+                // ARM64EC mscms from the x64 plugin ended at an empty address in the runtime
+                // (c000001d, mscms.dll+0x50580) on every PS1 start, and with mscms turned
+                // off qwindows.dll could not load at all. A small x64 mscms.dll beside the
+                // emulator answers "no colour profile" and Qt draws in sRGB.
+                if FileManager.default.fileExists(atPath: exe.deletingLastPathComponent().appendingPathComponent("Qt6Core.dll").path) {
+                    QtColorStub.install(beside: exe)
+                    if wine_process_is_running() == 0, wineserver_is_running() == 0 {
+                        let key = "Software\\Wine\\AppDefaults\\" + exe.lastPathComponent + "\\DllOverrides"
+                        _ = try? EARegistry.write([SteamInstallValue(hive: .user, key: key, name: "mscms", data: .string("native,builtin"),
+                                                                     followsInstall: true)], prefix: MadeiraDock.prefix)
+                    }
                 }
                 var profile = windowsLibrary.profile(for: "console:" + game.id, title: game.title)
                 if game.console == .xbox {
