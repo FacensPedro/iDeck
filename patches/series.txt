@@ -32,6 +32,8 @@ wine      wine   wine-wow64-callback-return-no-unwind.patch
 # guest pointer, client context and sync object, and buffer offsets, through the
 # iOS WoW64 window. The PE opengl32.dll in the bundle is already built with it.
 wine      wine   wine-opengl-winios.patch
+# iDeck 3.4: a 32-bit program gets its own exceptions (Wow64PrepareForException called directly).
+wine      wine   wine-arm64ec-wow64-direct-exceptions.patch
 
 # DXMT's iOS cache/sync work, then the upstream backports (before the VC++ overlay,
 # which edits the same bridge file)

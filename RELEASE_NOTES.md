@@ -5,6 +5,9 @@
 - PlayStation covers load: libretro's box art is fetched straight by the game's name (as Redump names it, then without its language tag, then with its first tag only), following a multi-disc game's "(Disc 1)" link to its picture; it went only through GitHub's API, whose 60 requests an hour ran out, and PS1 games had no cover. Games added before are looked up again.
 - A PS3 game's cover is its own picture first, PS3_GAME/ICON0.PNG from the disc image or the game folder, as RPCS3 shows it (RPCS3 looks nothing up online); libretro's box art comes after it. Games added before read theirs once.
 
+### 32-bit games
+- A 32-bit program gets its own exceptions again. In a 32-bit process the ARM64EC ntdll handed an exception to WoW64 only through an x64 thunk, which needs the x64 emulator that such a process does not load, so the step was skipped: the 32-bit translator never turned the fault into the program's exception, and a program that handles its own faults died instead (Sonic Adventure 2 on a null read, c0000005; Ubisoft Connect, needed by Assassin's Creed IV Black Flag, on its own breakpoint, c000001d). ntdll now calls WoW64 directly with the ARM64 context, as Wine does on an ARM64 host, and passes the program's exception to its 32-bit dispatcher. MADEIRA_WOW_DIRECT_EXCEPTIONS=0 turns it off; the Wine log shows [wow-direct] for each exception passed.
+
 ### Consoles
 - Xbox: covers come first from xemu's own list (the covers xemu.app shows), by the title ID in the game's default.xbe; Xbox games added before are looked up again. A cover that is the whole case scan (back, spine and front) shows its front on the tile, not the back and the spine.
 - Xbox 360: covers from XboxUnity by the game's title ID (the source the Xbox 360's Aurora dashboard uses), then Microsoft's own box art, which iOS had blocked over http; games added before are looked up again.

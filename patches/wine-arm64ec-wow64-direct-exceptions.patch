@@ -1,0 +1,113 @@
+diff --git a/dlls/ntdll/loader.c b/dlls/ntdll/loader.c
+index f9f412be3d..1e13b4fde5 100644
+--- a/dlls/ntdll/loader.c
++++ b/dlls/ntdll/loader.c
+@@ -5502,6 +5502,8 @@ static void build_wow64_main_module(void)
+ static void (WINAPI *pWow64LdrpInitialize)( CONTEXT *ctx );
+ 
+ void (WINAPI *pWow64PrepareForException)( EXCEPTION_RECORD *rec, CONTEXT *context ) = NULL;
++/* iDeck 3.4: signal_arm64ec.c passes a 32-bit program's exception to it directly. */
++void (WINAPI *pWow64PassExceptionToGuest)( EXCEPTION_POINTERS *ptrs ) = NULL;
+ 
+ static void init_wow64( CONTEXT *context )
+ {
+@@ -5526,6 +5528,7 @@ static void init_wow64( CONTEXT *context )
+ 
+         GET_PTR( Wow64LdrpInitialize );
+         GET_PTR( Wow64PrepareForException );
++        GET_PTR( Wow64PassExceptionToGuest );
+ #undef GET_PTR
+         imports_fixup_done = TRUE;
+     }
+diff --git a/dlls/ntdll/ntdll_misc.h b/dlls/ntdll/ntdll_misc.h
+index 5199cc9db1..48877c0df6 100644
+--- a/dlls/ntdll/ntdll_misc.h
++++ b/dlls/ntdll/ntdll_misc.h
+@@ -74,6 +74,7 @@ extern void WINAPI KiUserApcDispatcher(CONTEXT*,ULONG_PTR,ULONG_PTR,ULONG_PTR,PN
+ extern void WINAPI KiUserCallbackDispatcher(ULONG,void*,ULONG);
+ extern void WINAPI KiUserCallbackDispatcherReturn(void);
+ extern void (WINAPI *pWow64PrepareForException)( EXCEPTION_RECORD *rec, CONTEXT *context );
++extern void (WINAPI *pWow64PassExceptionToGuest)( EXCEPTION_POINTERS *ptrs );
+ 
+ /* debug helpers */
+ extern LPCSTR debugstr_us( const UNICODE_STRING *str );
+diff --git a/dlls/ntdll/signal_arm64ec.c b/dlls/ntdll/signal_arm64ec.c
+index 9ed09f7e4d..0536791e7b 100644
+--- a/dlls/ntdll/signal_arm64ec.c
++++ b/dlls/ntdll/signal_arm64ec.c
+@@ -3569,9 +3569,75 @@ static void dispatch_syscall( ARM64_NT_CONTEXT *context )
+ }
+ 
+ 
++/* iDeck 3.4: wow64.dll and the 32-bit FEX are native ARM64 (not ARM64EC) modules. Their
++ * functions are called with a plain branch, as signal_arm64.c's KiUserExceptionDispatcher
++ * does, so the ARM64EC call checker never takes them for x64 code. */
++extern void ios_call_native_arm64( void *func, void *arg0, void *arg1 );
++__ASM_GLOBAL_FUNC( "#ios_call_native_arm64",
++                   "mov x16, x0\n\t"
++                   "mov x0, x1\n\t"
++                   "mov x1, x2\n\t"
++                   "br x16" )
++
++/* iDeck 3.4: a 32-bit program's exception never reached it.
++ *
++ * In a WOW64 process this ARM64EC ntdll handed the exception to wow64 only through the
++ * x64 KiUserExceptionDispatcher thunk ("EXP+#KiUserExceptionDispatcher"), which calls
++ * pWow64PrepareForException. That thunk is x64 code: it needs the x64 emulator, which a
++ * 32-bit process does not load (ResetToConsistentState NULL, the dispatch_call slot NULL),
++ * so KiUserExceptionDispatcher fell through to the native dispatcher. FEX never turned
++ * the fault into the guest's exception, no handler was found from the JIT's pc, and the
++ * program died: Sonic Adventure 2 on a null read it handles itself (c0000005), Ubisoft
++ * Connect on its own int3 (c000001d), [ki-path] "x64-THUNK ... wow64=<set>" each time.
++ *
++ * Do what signal_arm64.c does on an ARM64 host: call Wow64PrepareForException directly
++ * with the ARM64 context. FEX's BTCpuResetToConsistentState then rewrites the record as
++ * the guest's exception and the context as the one captured at BTCpuSimulate's entry.
++ * When it did (the context's pc moved), pass the exception to the guest the way wow64's
++ * cpu_simulate_handler does (Wow64PassExceptionToGuest: the 32-bit KiUserExceptionDispatcher
++ * becomes the guest's next instruction) and continue at that entry context, which runs
++ * BTCpuSimulate again: the cpu_simulate loop's RtlUnwind target, without the unwind this
++ * ARM64EC dispatcher cannot do through wow64's native frames. A native fault (the pc
++ * unchanged) goes on to the normal dispatch as before. MADEIRA_WOW_DIRECT_EXCEPTIONS=0
++ * restores the old path. */
++static int ios_wow_direct_exception( EXCEPTION_RECORD *rec, ARM64_NT_CONTEXT *arm_ctx )
++{
++    static int enabled = -1;
++    void *pass_to_guest = (void *)pWow64PassExceptionToGuest;
++    ULONG64 pc = arm_ctx->Pc;
++
++    if (!pWow64PrepareForException || pResetToConsistentState || !NtCurrentTeb()->WowTebOffset) return 0;
++    if (rec->ExceptionCode == STATUS_EMULATION_SYSCALL) return 0;
++    if (enabled < 0)
++    {
++        WCHAR buf[8];
++        UNICODE_STRING name = RTL_CONSTANT_STRING( L"MADEIRA_WOW_DIRECT_EXCEPTIONS" ), value = { 0, sizeof(buf), buf };
++        enabled = !(!RtlQueryEnvironmentVariable_U( NULL, &name, &value ) && value.Length && buf[0] == '0');
++    }
++    if (!enabled) return 0;
++
++    ios_call_native_arm64( (void *)pWow64PrepareForException, rec, arm_ctx );
++    if (arm_ctx->Pc == pc || !pass_to_guest) return 0;   /* not the guest's: native dispatch */
++
++    {
++        static LONG logged;
++        if (InterlockedIncrement( &logged ) <= 24)
++            ERR( "[wow-direct] guest exception %08x at %p passed to the 32-bit program\n",
++                 (unsigned int)rec->ExceptionCode, rec->ExceptionAddress );
++    }
++    {
++        EXCEPTION_POINTERS ptrs = { rec, (CONTEXT *)arm_ctx };
++        ios_call_native_arm64( pass_to_guest, &ptrs, NULL );
++    }
++    syscall_NtContinue( arm_ctx, FALSE );
++    return 1;
++}
++
++
+ static void * __attribute__((used)) prepare_exception_arm64ec( EXCEPTION_RECORD *rec, ARM64EC_NT_CONTEXT *context, ARM64_NT_CONTEXT *arm_ctx )
+ {
+     if (rec->ExceptionCode == STATUS_EMULATION_SYSCALL) dispatch_syscall( arm_ctx );
++    ios_wow_direct_exception( rec, arm_ctx );
+     context_arm_to_x64( context, arm_ctx );
+     /* iOS-Madeira task#34 probe: FEX's LogMan output is invisible on iOS (its
+      * write(2) resolves to the PE CRT's WriteFile → unplumbed std handle),
