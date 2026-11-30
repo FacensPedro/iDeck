@@ -238,7 +238,7 @@ enum Translations {
         "The .zip file has an unsafe path: %@": ["pt": "O arquivo .zip tem um caminho inseguro: %@", "es": "El archivo .zip tiene una ruta insegura: %@"],
         "The .zip file is damaged.": ["pt": "O arquivo .zip está danificado.", "es": "El archivo .zip está dañado."],
         "The PS3 system software could not be downloaded. Try again later.": ["pt": "Não foi possível baixar o software do sistema do PS3. Tente de novo mais tarde.", "es": "No se pudo descargar el software del sistema de PS3. Inténtalo más tarde."],
-        "The PlayStation 3 system software comes from Sony's update server. RPCS3 installs it the first time a PS3 game starts.": ["pt": "O software do sistema do PlayStation 3 vem do servidor de atualização da Sony. O RPCS3 o instala na primeira vez que um jogo de PS3 inicia.", "es": "El software del sistema de PlayStation 3 viene del servidor de actualizaciones de Sony. RPCS3 lo instala la primera vez que se inicia un juego de PS3."],
+        "The PlayStation 3 system software comes from Sony's update server.": ["pt": "O software do sistema do PlayStation 3 vem do servidor de atualização da Sony.", "es": "El software del sistema de PlayStation 3 viene del servidor de actualizaciones de Sony."],
         "This .zip uses a method iDeck cannot unpack (encrypted, or not Deflate).": ["pt": "Este .zip usa um método que o iDeck não consegue descompactar (criptografado, ou não Deflate).", "es": "Este .zip usa un método que iDeck no puede descomprimir (cifrado, o no Deflate)."],
         "Jailbreak detected": ["pt": "Jailbreak detectado", "es": "Jailbreak detectado"],
         "Download": ["pt": "Baixar", "es": "Descargar"],

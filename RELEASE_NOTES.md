@@ -5,7 +5,7 @@
 ### PlayStation
 - PlayStation, PlayStation 2 and PlayStation 3 games are supported. They are added from the same + tile as .exe files and Xbox games, and iDeck tells the console from the game itself (SYSTEM.CNF on a PS1 or PS2 disc, PS3_GAME on a PS3 one). Their emulators download from their projects on first use and run under Wine: DuckStation (PS1), PCSX2 (PS2) and RPCS3 (PS3).
 - Files: .chd, .iso, .bin, .img, .pbp, .cue, .m3u and .cso, a .zip or .7z with them (a .cue keeps its tracks beside it), and a PS3 game folder (picked as a folder, or inside a .zip or .7z).
-- Settings › Consoles › BIOS: the same Install BIOS button recognises a PS1 BIOS (512 KB) and a PS2 BIOS (4 MB). The PS3 system software downloads from Sony's update server with the download symbol on its row; RPCS3 installs it the first time a PS3 game starts.
+- Settings › Consoles › BIOS: the same Install BIOS button recognises a PS1 BIOS (512 KB) and a PS2 BIOS (4 MB). The PS3 system software downloads from Sony's update server with the download symbol on its row. The page shows no line after an install (the rows say what is installed), only a failure.
 - PlayStation games show their box art (libretro's, by name) and open the same game page as other games, with the serial and the emulator.
 
 ### Controller
