@@ -338,6 +338,11 @@ extension SystemCoordinator {
             outcome.reason += " DLL check before the start: " + check.summary + "."
         }
         DependencyCheck.last = nil
+        // 3.3.1: a program of the session that died in translated code (Ubisoft Connect's
+        // upc.exe under a Steam game that kept running) gets its bytes read too, not only a
+        // launch that failed.
+        let guestLogStart = wineLogStartOffset
+        DispatchQueue.global(qos: .utility).async { Self.dumpGuestCode(since: guestLogStart) }
         // iDeck Auto DLL Manager: a DLL the start failed on (c0000135) that an official
         // component ships is downloaded now and put in place at the next start.
         if outcome.ntstatus == 0xC0000135 || outcome.reason.hasPrefix("Execution Error"),

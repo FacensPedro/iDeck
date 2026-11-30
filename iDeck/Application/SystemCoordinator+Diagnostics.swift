@@ -58,6 +58,17 @@ extension SystemCoordinator {
         DispatchQueue.global(qos: .utility).async { writeFailedSessionLog(game: game, since: offset) }
     }
 
+    /// The [guest-code] bytes for every guest fault in the session's Wine log.
+    static func dumpGuestCode(since offset: Int64?) {
+        guard let offset, offset >= 0, let url = wineLogURL, let handle = try? FileHandle(forReadingFrom: url) else { return }
+        defer { try? handle.close() }
+        guard let size = try? handle.seekToEnd(), size > UInt64(offset) else { return }
+        let cap: UInt64 = 12 << 20
+        guard (try? handle.seek(toOffset: max(UInt64(offset), size > cap ? size - cap : 0))) != nil,
+              let data = try? handle.readToEnd(), data.range(of: Data("guest_rip=0x".utf8)) != nil else { return }
+        GuestCodeDump.record(log: data)
+    }
+
     private static func writeFailedSessionLog(game: String, since offset: Int64?) {
         guard let offset, offset >= 0, let url = wineLogURL, let out = failedWineLogURL,
               let handle = try? FileHandle(forReadingFrom: url) else { return }
