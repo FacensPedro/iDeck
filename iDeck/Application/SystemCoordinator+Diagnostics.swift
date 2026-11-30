@@ -71,6 +71,7 @@ extension SystemCoordinator {
         if (try? text.write(to: out, options: .atomic)) != nil {
             AppLog.record("[wine-log] the failed launch's Wine log is kept for Bugs & logs (\(data.count >> 10) KB)")
         }
+        GuestCodeDump.record(log: data)
     }
 
     func captureWineLogStart() {
