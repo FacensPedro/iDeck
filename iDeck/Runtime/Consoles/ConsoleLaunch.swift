@@ -17,8 +17,11 @@ enum ConsoleLaunch {
         case missing(GameConsole, [ConsoleGames.SystemFile])
         case firmware
         case xeniaMemory
+        case xemuGeometryShaders
         var errorDescription: String? {
             switch self {
+            case .xemuGeometryShaders:
+                return tr("xemu needs geometry shaders to draw the Xbox's graphics, and the GPU on iOS (Metal, through MoltenVK) does not have them: xemu stops on its first shader with OpenGL and with Vulkan alike. Original Xbox games cannot run with this version of xemu.")
             case .xeniaMemory:
                 return tr("Xenia could not place the Xbox 360's memory: it needs it at a fixed address (4, 8, 16 GB and so on) and iOS reserves all of those for itself on this device. Xbox 360 games cannot run with this version of Xenia.")
             case .missing(let console, let files):
@@ -33,6 +36,19 @@ enum ConsoleLaunch {
     /// 3.4: set once Xenia's memory was refused on this device (the session's end found it);
     /// tried again after 30 days, when a newer Xenia build may place it elsewhere.
     static let xeniaRefusedKey = "consoles.xeniaMemoryRefused.v1"
+    /// 3.4: set once xemu stopped for want of geometry shaders on this device; tried again
+    /// after 30 days, as with Xenia.
+    static let xemuRefusedKey = "consoles.xemuGeometryShaders.v1"
+
+    /// Whether xemu's log says it stopped on a geometry shader the GPU cannot run (its
+    /// OpenGL renderer probes one at start even when Vulkan is chosen, and the Vulkan
+    /// renderer needs them too; MoltenVK has none).
+    nonisolated static func xemuLacksGeometryShaders() -> Bool {
+        let log = ConsoleEmulator.of(.xbox).folder.appendingPathComponent("xemu.log")
+        guard let data = try? Data(contentsOf: log) else { return false }
+        let text = String(decoding: data.suffix(64 * 1024), as: UTF8.self)
+        return text.contains("GL_MAX_GEOMETRY_OUTPUT_VERTICES")
+    }
 
     /// The system files the game needs, or why it cannot start yet.
     @MainActor
@@ -40,6 +56,8 @@ enum ConsoleLaunch {
         // The same answer at once, instead of starting Xenia to fail again after 20 s.
         if console == .xbox360, let refused = UserDefaults.standard.object(forKey: xeniaRefusedKey) as? Date,
            Date().timeIntervalSince(refused) < 30 * 86_400 { throw Failure.xeniaMemory }
+        if console == .xbox, let refused = UserDefaults.standard.object(forKey: xemuRefusedKey) as? Date,
+           Date().timeIntervalSince(refused) < 30 * 86_400 { throw Failure.xemuGeometryShaders }
         let missing = ConsoleGames.shared.missingFiles(console)
         guard !missing.isEmpty else { return }
         if console == .ps3 { throw Failure.firmware }
