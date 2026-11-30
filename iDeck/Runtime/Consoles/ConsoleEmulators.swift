@@ -357,7 +357,7 @@ final class ConsoleGames: ObservableObject {
             let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
             for name in names where !name.hasPrefix(".") && !name.hasSuffix(".ideck.json") && !name.hasSuffix(".folder")
                 && !name.hasSuffix(Self.iconSuffix)
-                && !name.lowercased().hasSuffix(".dkey") && !name.hasSuffix(".ideck-decrypting") {
+                && !name.lowercased().hasSuffix(".dkey") {
                 var game = ConsoleGame(console: console, fileName: name)
                 if let data = try? Data(contentsOf: Self.sidecarURL(game.url)),
                    let sidecar = try? JSONDecoder().decode(Sidecar.self, from: data), sidecar.version == 5,
@@ -606,11 +606,6 @@ final class ConsoleGames: ObservableObject {
             try store(picked, name: picked.lastPathComponent, console: console, move: false)
             return nil
         }
-        // 3.3.1: a PS3 disc key (.dkey) goes beside the PS3 games, where PS3Decrypt finds it.
-        if picked.pathExtension.lowercased() == "dkey" {
-            try store(picked, name: picked.lastPathComponent, console: .ps3, move: false)
-            return nil
-        }
         // 3.3.1: a .zip of one disc image is unpacked once: its folder is used below
         // instead of unpacking the archive a second time.
         var leftover: URL?
@@ -674,7 +669,7 @@ final class ConsoleGames: ObservableObject {
             var name = [CChar](repeating: 0, count: 1024)
             var message = [CChar](repeating: 0, count: 512)
             // No .cue, .m3u or .sfo inside: a single-image archive, unpacked as before.
-            guard ideck_7z_largest_name(picked.path, "cue,m3u,sfo,dkey", &name, name.count, &message, message.count) == 0 else { return nil }
+            guard ideck_7z_largest_name(picked.path, "cue,m3u,sfo", &name, name.count, &message, message.count) == 0 else { return nil }
             guard ideck_7z_extract_all(picked.path, folder.path, &message, message.count) == 0 else {
                 try? fm.removeItem(at: folder)
                 throw SevenZipError(message: String(cString: message))
@@ -684,7 +679,7 @@ final class ConsoleGames: ObservableObject {
         try GameZip.extract(archive: picked, to: folder)
         var several = false
         if let walker = fm.enumerator(at: folder, includingPropertiesForKeys: nil) {
-            for case let url as URL in walker where ["cue", "m3u", "sfo", "dkey"].contains(url.pathExtension.lowercased()) {
+            for case let url as URL in walker where ["cue", "m3u", "sfo"].contains(url.pathExtension.lowercased()) {
                 several = true
                 break
             }

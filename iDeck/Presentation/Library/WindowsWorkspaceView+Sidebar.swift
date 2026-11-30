@@ -174,12 +174,11 @@ extension WindowsWorkspaceView {
         case "xex", "zar": known = .xbox360
         case "cue", "pbp", "ecm", "m3u": known = .ps1
         case "cso": known = .ps2
-        case "dkey": known = .ps3
         default: known = nil
         }
         let folder = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
         let consoleFiles: Set<String> = ["xiso", "xex", "zar", "iso", "zip", "7z", "cue", "pbp", "ecm", "m3u",
-                                         "cso", "chd", "bin", "img", "dkey", "dec"]
+                                         "cso", "chd", "bin", "img", "dec"]
         guard folder || consoleFiles.contains(ext) else { return false }
         importConsoleGame(url, console: known)
         return true
@@ -339,19 +338,6 @@ extension WindowsWorkspaceView {
                 if ICUForwarders.needed(in: exe.deletingLastPathComponent()) {
                     coordinator.setWindowsStatus(tr("Downloading %@...", "ICU"))
                     try await ICUForwarders.ensure(in: exe.deletingLastPathComponent())
-                }
-                // 3.3.1: an encrypted PS3 disc image (Redump) is decrypted with its .dkey first, as PS3DEC does.
-                let disc = game.launchURL
-                if game.console == .ps3, disc.pathExtension.lowercased() == "iso",
-                   await Task.detached(priority: .userInitiated, operation: { PS3Decrypt.needsDecryption(disc) }).value {
-                    coordinator.setWindowsStatus(tr("Decrypting %@...", game.title))
-                    try await Task.detached(priority: .userInitiated) {
-                        try PS3Decrypt.decrypt(disc) { fraction in
-                            Task { @MainActor in
-                                coordinator.setWindowsStatus(tr("Decrypting %@...", game.title) + " \(Int(fraction * 100))%")
-                            }
-                        }
-                    }.value
                 }
                 // 3.4: Qt 6's window plugin imports mscms (colour profiles). Calling Wine's
                 // ARM64EC mscms from the x64 plugin ended at an empty address in the runtime

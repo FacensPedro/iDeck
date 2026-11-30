@@ -21,7 +21,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Core System | Darwin | 2.0 | public (libSystem) | yes | 39 | iDeck | 46 | direct |
 | Core System | Dispatch | 4.0 | public | yes | 3 | iDeck | 21 | direct |
 | Core System | ExtensionFoundation | 26.0 | public (app extensions) | yes | 1 | iDeck | - | direct (dlopen) |
-| Core System | Foundation | 2.0 | public | yes | 149 | iDeck | 69 | direct |
+| Core System | Foundation | 2.0 | public | yes | 148 | iDeck | 69 | direct |
 | Core System | JavaScriptCore | 7.0 | public (no JIT in third-party apps) | no | 0 | none | - | not applicable |
 | Core System | MachO | 2.0 | public (libSystem) | yes | 2 | iDeck | 5 | direct |
 | Core System | SystemConfiguration | 2.0 | public | no | 0 | none | - | not applicable |
@@ -54,7 +54,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Network | Network | 12.0 | public | yes | 2 | iDeck | 6 | direct |
 | Network | NetworkExtension | 8.0 | public, entitlement | no | 0 | none | - | not applicable |
 | Security | AuthenticationServices | 12.0 | public | yes | 1 | iDeck | 4 | direct |
-| Security | CommonCrypto | 2.0 | public (libSystem) | yes | 5 | iDeck | 9 | direct |
+| Security | CommonCrypto | 2.0 | public (libSystem) | yes | 4 | iDeck | 9 | direct |
 | Security | CryptoKit | 13.0 | public | yes | 15 | iDeck | 5 | direct |
 | Security | LocalAuthentication | 8.0 | public | no | 0 | none | - | not applicable |
 | Security | Security | 2.0 | public | yes | 8 | iDeck | 27 | direct |
