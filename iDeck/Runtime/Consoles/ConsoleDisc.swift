@@ -21,7 +21,7 @@ enum ConsoleDisc {
     static func inspect(_ url: URL) -> ConsoleDiscInfo? {
         // A .cue names its tracks: the first one holds the disc's file system.
         if url.pathExtension.lowercased() == "cue" {
-            guard let text = try? String(contentsOf: url, encoding: .utf8) ?? String(contentsOf: url, encoding: .isoLatin1),
+            guard let text = (try? String(contentsOf: url, encoding: .utf8)) ?? (try? String(contentsOf: url, encoding: .isoLatin1)),
                   let range = text.range(of: #"FILE\s+"([^"]+)""#, options: .regularExpression) else { return nil }
             let line = String(text[range])
             guard let first = line.firstIndex(of: "\""), let last = line.lastIndex(of: "\""), first < last else { return nil }

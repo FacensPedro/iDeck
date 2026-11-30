@@ -733,7 +733,7 @@ final class ConsoleGames: ObservableObject {
                     try GameZip.extract(archive: url, to: folder)
                     var best: [SystemFile: (URL, Int)] = [:]
                     if let walker = fm.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) {
-                        for case let item as URL in walker {
+                        for case let item as URL in walker.allObjects {
                             let values = try? item.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
                             guard values?.isRegularFile == true, !item.lastPathComponent.hasPrefix("."),
                                   let size = values?.fileSize,

@@ -961,7 +961,7 @@ enum EnigmaCurator {
         guard !found.isEmpty else { return }
         UserDefaults.standard.set(found.map { Int($0) }, forKey: key)
         UserDefaults.standard.set(Date(), forKey: dateKey)
-        lock.lock(); cached = found; lock.unlock()
+        lock.withLock { cached = found }
         AppLog.record("[enigma] \(found.count) game(s) with the Enigma Protector DRM, from Steam's Enigma Protector curator")
     }
 }
