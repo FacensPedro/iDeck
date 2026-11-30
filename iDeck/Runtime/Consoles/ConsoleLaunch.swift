@@ -42,9 +42,37 @@ enum ConsoleLaunch {
             && FileManager.default.fileExists(atPath: ConsoleGames.SystemFile.ps3Firmware.url.path)
     }
 
+    /// The emulator folder of the console game started last, for its log at the session's end.
+    nonisolated(unsafe) static var lastEmulatorFolder: URL?
+
+    /// 3.3: when a console game's session ends, the emulator's own log (xenia.log, the
+    /// one that says why Xenia stopped) goes into iDeck's log, for Bugs & logs.
+    nonisolated static func install() {
+        SessionLifecycle.shared.observe { _, next in
+            guard next == .idle || next == .failed, let folder = lastEmulatorFolder else { return }
+            lastEmulatorFolder = nil
+            recordEmulatorLog(folder)
+        }
+    }
+
+    nonisolated static func recordEmulatorLog(_ folder: URL) {
+        let names = ["xenia.log", "xemu.log", "duckstation.log", "emulog.txt", "RPCS3.log"]
+        guard let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil) else { return }
+        for case let url as URL in walker {
+            if walker.level > 3 { walker.skipDescendants(); continue }
+            guard names.contains(where: { url.lastPathComponent.caseInsensitiveCompare($0) == .orderedSame }),
+                  let data = try? Data(contentsOf: url) else { continue }
+            let text = String(decoding: data.suffix(48 * 1024), as: UTF8.self)
+            let lines = text.split(separator: "\n").suffix(150)
+            AppLog.record("[emulator-log] \(url.lastPathComponent), last \(lines.count) lines:")
+            for line in lines { AppLog.record("[emulator-log] " + line.prefix(400)) }
+        }
+    }
+
     /// Writes the emulator's settings beside `exe` and returns its command line.
     static func prepare(_ game: ConsoleGame, exe: URL) -> String {
         let folder = exe.deletingLastPathComponent()
+        lastEmulatorFolder = folder
         let path = game.windowsPath
         switch game.console {
         case .xbox:

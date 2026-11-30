@@ -44,6 +44,8 @@
 - Xbox and Xbox 360 games show their box art again. Each game now has several sources, tried in order: for Xbox, MobCat's original Xbox list (covers found by the title ID on the disc), then libretro's box art by name; for Xbox 360, Microsoft's box art by title ID, then libretro's by name. Games already added look their covers up again; one with none found tries again a day later.
 - Xbox and Xbox 360 games open a page like a store game's: cover, title, size, Launch, Game settings (the same settings as other games) and Remove, plus the console, the title ID and the file. Before, a tap started the game at once.
 
+- When a console game's session ends, the emulator's own log (xenia.log and the others) goes into iDeck's log, so Bugs & logs says why an emulator stopped ("Unhandled Exception in Xenia" names no cause on screen).
+
 ### Library
 - iDeck runs in landscape only, in the library as in a game.
 - Installed games shows larger game tiles and larger game names.
