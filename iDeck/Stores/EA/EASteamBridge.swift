@@ -22,22 +22,32 @@ import Foundation
 @MainActor
 enum EASteamBridge {
     static let schemes = ["steam2ea", "link2ea"]
+    /// 3.4: why Steam's copy of an EA game cannot start here, set by prepare(). Without its
+    /// EA session, Steam's steam2ea:// link reached no program and Wine said "There is no
+    /// Windows program configured to open this type of file" (Burnout Paradise Remastered).
+    static var blocker: String?
 
     /// Prepares the EA session for a Steam game whose folder holds EA's manifest.
     /// Returns a line for the log, or nil when the game is not an EA one.
     @discardableResult
     static func prepare(steamAppID: UInt32, gameFolder: URL) async -> String? {
         removeHandlers()
+        blocker = nil
         guard EALibrary.enabled, EALicense.child(of: gameFolder, named: "__Installer") != nil else { return nil }
         let launch: EALibrary.Launch
         do { launch = try EALibrary.launch(folder: gameFolder, catalogPath: nil) } catch {
             return note(steamAppID, "EA manifest without a launcher; Steam's own path")
         }
         let library = EALibrary.shared
-        guard library.signedIn else { return note(steamAppID, "not signed in to the EA app in iDeck; Steam's own path") }
+        guard library.signedIn else {
+            blocker = tr("This Steam game needs the EA app. Sign in to EA in iDeck (Settings › Stores), with the EA account linked to your Steam account, and start it again.")
+            return note(steamAppID, "not signed in to the EA app in iDeck; Steam's own path")
+        }
         if library.owned.isEmpty, let games = try? await EAAPI.shared.ownedGames() { library.owned = games }
         let contentIDs = Set(EAInstallerData.contentIDs(folder: gameFolder) + [launch.contentID].compactMap { $0 })
         guard let offer = library.owned.first(where: { $0.contentID.map(contentIDs.contains) == true }) else {
+            // Only when the account's library was read: a failed read is not "not owned".
+            if !library.owned.isEmpty { blocker = tr("This Steam game needs the EA app, and the EA account signed in to iDeck does not have it. Link that EA account to your Steam account (EA app › Settings › Connections, or ea.com › Account › Connections), then start the game again.") }
             return note(steamAppID, "no offer with content id \(contentIDs.sorted().joined(separator: ",")) in the EA account "
                         + "(link the EA account to Steam); Steam's own path")
         }

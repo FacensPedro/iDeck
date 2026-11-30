@@ -60,6 +60,7 @@ extension SystemCoordinator {
                 guard let signIn = SteamSignIn.credentialsForDock() else {
                     throw DockError.message("Sign in to Steam to start games through Steam.")
                 }
+                if let blocker = EASteamBridge.blocker { throw DockError.message(blocker) }
                 try MadeiraDock.writeHandoff(account: signIn.accountName, token: signIn.refreshToken, appID: dockGame.id)
                 let launchOption = self.gameLaunchOption(game, prefixPath: prefixPath)
                 if launchOption == 0 { self.skipGameLauncher(game, prefixPath: prefixPath) }
