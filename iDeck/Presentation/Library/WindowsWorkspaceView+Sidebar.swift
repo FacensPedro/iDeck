@@ -300,6 +300,11 @@ extension WindowsWorkspaceView {
             do {
                 coordinator.setWindowsStatus(tr("Downloading %@...", emulator.name))
                 let exe = try await emulator.install()
+                // 3.3: Qt 6 emulators import Windows' ICU (icuuc.dll), which Wine lacks.
+                if ICUForwarders.needed(in: exe.deletingLastPathComponent()) {
+                    coordinator.setWindowsStatus(tr("Downloading %@...", "ICU"))
+                    try await ICUForwarders.ensure(in: exe.deletingLastPathComponent())
+                }
                 var profile = windowsLibrary.profile(for: "console:" + game.id, title: game.title)
                 if game.console == .xbox { consoleGames.writeXemuConfig(beside: exe) }
                 let firmware = ConsoleLaunch.installsPS3Firmware(game.console)

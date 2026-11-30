@@ -243,6 +243,8 @@ enum Translations {
         "Jailbreak detected": ["pt": "Jailbreak detectado", "es": "Jailbreak detectado"],
         "Download": ["pt": "Baixar", "es": "Descargar"],
         "This game checks its licence with Ubisoft Connect. Install Ubisoft Connect in Settings › Stores, then start the game again: Ubisoft Connect opens, and you sign in once.": ["pt": "Este jogo confere a licença com o Ubisoft Connect. Instale o Ubisoft Connect em Configurações › Lojas e inicie o jogo de novo: o Ubisoft Connect abre e você entra na sua conta uma vez.", "es": "Este juego comprueba su licencia con Ubisoft Connect. Instala Ubisoft Connect en Ajustes › Tiendas e inicia el juego otra vez: Ubisoft Connect se abre y entras con tu cuenta una vez."],
+        "ICU (a library the emulator needs) could not be downloaded. Try again later.": ["pt": "Não foi possível baixar o ICU (uma biblioteca de que o emulador precisa). Tente de novo mais tarde.", "es": "No se pudo descargar ICU (una biblioteca que necesita el emulador). Inténtalo más tarde."],
+        "The ICU download did not have the files the emulator needs.": ["pt": "O download do ICU não tinha os arquivos de que o emulador precisa.", "es": "La descarga de ICU no tenía los archivos que necesita el emulador."],
         "Boot ROM": ["pt": "ROM de inicialização", "es": "ROM de arranque"],
         "Install BIOS": ["pt": "Instalar BIOS", "es": "Instalar BIOS"],
         "BIOS files": ["pt": "arquivos da BIOS", "es": "archivos de la BIOS"],

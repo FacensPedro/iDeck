@@ -46,6 +46,8 @@
 
 - When a console game's session ends, the emulator's own log (xenia.log and the others) goes into iDeck's log, so Bugs & logs says why an emulator stopped ("Unhandled Exception in Xenia" names no cause on screen).
 
+- RPCS3 starts: its Qt 6 imports Windows' own ICU (icuuc.dll), which Wine lacks, and it stopped at once (c0000135). The first time a Qt 6 emulator (RPCS3, PCSX2, DuckStation) starts, iDeck downloads the Unicode project's ICU for Windows and writes icuuc.dll and icuin.dll beside it, which forward each function to that ICU. RPCS3's LDAP library (wldap32.dll), which Wine has but the 64-bit runtime did not carry, is built in.
+
 ### Library
 - iDeck runs in landscape only, in the library as in a game.
 - Installed games shows larger game tiles and larger game names.
