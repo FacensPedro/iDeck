@@ -118,10 +118,11 @@ class SteamSession {
             SteamLog.trace("Sent ClientHello (\(helloData.count) bytes)")
 
             // Try to log in with stored tokens, retrying up to 2 different servers on timeout/redirect
-            if let tokens = SteamSignIn.credentialsForDock() {
+            if var tokens = SteamSignIn.credentialsForDock() {
                 var lastError: Error = SteamError.connectionTimeout
                 var loggedIn = false
-                for attempt in 1...2 {
+                var renewed = false
+                for attempt in 1...3 {
                     do {
                         if attempt > 1 {
                             SteamLog.trace("Logon attempt \(attempt)/2 — reconnecting to different CM server")
@@ -147,6 +148,16 @@ class SteamSession {
                     } catch SteamError.connectionTimeout {
                         SteamLog.trace("Timeout on attempt \(attempt) — will try different server")
                         lastError = SteamError.connectionTimeout
+                    } catch SteamError.logonDenied(let code) where SteamError.signInExpiredCodes.contains(code) && !renewed {
+                        // 3.3.1: "no longer valid" was said at the first refusal. Valve's client in
+                        // a game session renews the account's token, and a CM can refuse for a
+                        // moment right after that session logs off. Ask Steam for a renewed sign-in
+                        // and try once more on another server before giving up.
+                        renewed = true
+                        lastError = SteamError.logonDenied(code)
+                        SteamLog.event("[steam-session] logon refused (EResult \(code)): renewing the sign-in and trying again")
+                        if let fresh = await SteamSignIn.renewRefreshToken() { tokens.refreshToken = fresh }
+                        try? await Task.sleep(nanoseconds: 1_500_000_000)
                     }
                 }
                 if !loggedIn {

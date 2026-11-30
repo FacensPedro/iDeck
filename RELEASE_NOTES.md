@@ -22,6 +22,9 @@
 ### .zip files
 - Names from Windows' zips (DOS code page 437, accented letters) are read as such; two entries whose names came out alike no longer fail the whole archive; and a failure says which file and why (incomplete or split .zip, data that does not inflate, storage full, encryption or Deflate64) instead of "The .zip file is damaged" for all of them. A file iCloud Drive (or another provider) has not finished downloading is downloaded first; a .zip unpacked in the temporary folder no longer fails on every file as an "unsafe path"; a .7z or RAR with a .zip name is recognised by its first bytes (a .7z is unpacked as one, a RAR says so); and a .zip without its central directory (a download cut short) is unpacked from its entries' own headers, as far as they go.
 
+### Steam
+- "Your Steam sign-in is no longer valid" no longer comes at Steam's first refusal: iDeck asks Steam for a renewed sign-in (as Valve's client does; its game sessions renew the account's token) and tries once more on another server, keeping the renewed token. The message stays only when Steam refuses the sign-in itself.
+
 ### Library
 - The library has a plain black background on every page: the selected game's cover no longer sits behind it.
 
