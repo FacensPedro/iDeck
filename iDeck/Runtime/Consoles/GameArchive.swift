@@ -10,9 +10,14 @@ import Foundation
 enum GameZip {
     enum Failure: LocalizedError {
         case invalid, unsupported, unsafe(String)
+        /// 3.3: which entry and why, instead of "damaged" for every failure.
+        case damaged(String, String)
+        case unwritable(String, String)
         var errorDescription: String? {
             switch self {
             case .invalid: return tr("The .zip file is damaged.")
+            case .damaged(let name, let reason): return tr("The .zip file is damaged at %@ (%@).", name, reason)
+            case .unwritable(let name, let reason): return tr("%@ from the .zip could not be written (%@).", name, reason)
             case .unsupported: return tr("This .zip uses a method iDeck cannot unpack (encrypted, or not Deflate).")
             case .unsafe(let name): return tr("The .zip file has an unsafe path: %@", name)
             }
@@ -40,7 +45,11 @@ enum GameZip {
                 }
                 // macOS metadata is not part of a game.
                 if parts.contains(where: { $0 == "__MACOSX" || $0 == ".DS_Store" || $0.hasPrefix("._") }) { continue }
-                guard entry.flags & 1 == 0, entry.method == 0 || entry.method == 8 else { throw Failure.unsupported }
+                guard entry.flags & 1 == 0, entry.method == 0 || entry.method == 8 else {
+                    // 3.3: say which: encrypted, or the method (9 is Deflate64, which Windows uses for big files).
+                    AppLog.record("[game-zip] \(entry.name.suffix(80)): \(entry.flags & 1 != 0 ? "encrypted" : "method \(entry.method)")")
+                    throw Failure.unsupported
+                }
                 try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
                 if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
                 jobs.append((entry, target))
@@ -70,11 +79,16 @@ enum GameZip {
 
     private static func write(_ entry: Entry, to target: URL, from raw: UnsafeRawBufferPointer) throws {
         let local = entry.localOffset
-        guard try u32(raw, local) == 0x0403_4b50 else { throw Failure.invalid }
-        let start = local + 30 + (try u16(raw, local + 26)) + (try u16(raw, local + 28))
-        guard start >= 0, entry.compressed >= 0, start + entry.compressed <= raw.count else { throw Failure.invalid }
-        let fd = open(target.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o644)
-        guard fd >= 0 else { throw Failure.invalid }
+        let name = String(entry.name.suffix(80))
+        guard (try? u32(raw, local)) == 0x0403_4b50 else { throw Failure.damaged(name, "no local header") }
+        let start = local + 30 + ((try? u16(raw, local + 26)) ?? 0) + ((try? u16(raw, local + 28)) ?? 0)
+        guard start >= 0, entry.compressed >= 0, start + entry.compressed <= raw.count else {
+            throw Failure.damaged(name, "data past the end: the .zip is incomplete")
+        }
+        // O_NOFOLLOW still refuses links; a file of the same name (two entries whose
+        // names come out alike) is replaced instead of failing the whole archive.
+        let fd = open(target.path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0o644)
+        guard fd >= 0 else { throw Failure.unwritable(name, String(cString: strerror(errno))) }
         let base = raw.baseAddress!.advanced(by: start).assumingMemoryBound(to: UInt8.self)
         let status = entry.method == 0
             ? ideck_zip_write_to_fd(base, entry.compressed, fd)
@@ -82,9 +96,12 @@ enum GameZip {
         close(fd)
         guard status == Int32(IDECK_ZIP_OK), entry.method == 8 || entry.compressed == entry.size else {
             try? FileManager.default.removeItem(at: target)
-            throw Failure.invalid
+            if status == Int32(IDECK_ZIP_IO) { throw Failure.unwritable(name, "storage full or not writable") }
+            throw Failure.damaged(name, entry.method == 8 ? "compressed data does not inflate to its size" : "stored size differs")
         }
     }
+
+    static let cp437 = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.dosLatinUS.rawValue)))
 
     struct Entry { let name: String; let flags: Int; let method: Int; let compressed: Int; let size: Int; let localOffset: Int }
 
@@ -98,7 +115,7 @@ enum GameZip {
             if try u32(data, index) == 0x0605_4b50 { eocd = index; break }
             index -= 1
         }
-        guard eocd >= 0 else { throw Failure.invalid }
+        guard eocd >= 0 else { throw Failure.damaged("-", "no end of central directory: the .zip is incomplete or split in parts") }
         var count = try u16(data, eocd + 10)
         var directory = try u32(data, eocd + 16)
         // ZIP64 end of central directory, through its locator just before the EOCD.
@@ -111,7 +128,7 @@ enum GameZip {
         var list: [Entry] = []
         var cursor = directory
         for _ in 0..<count {
-            guard try u32(data, cursor) == 0x0201_4b50 else { throw Failure.invalid }
+            guard (try? u32(data, cursor)) == 0x0201_4b50 else { throw Failure.damaged("-", "central directory entry \(list.count + 1) unreadable") }
             let flags = try u16(data, cursor + 8), method = try u16(data, cursor + 10)
             var compressed = try u32(data, cursor + 20), size = try u32(data, cursor + 24)
             let nameLength = try u16(data, cursor + 28), extraLength = try u16(data, cursor + 30)
@@ -120,7 +137,11 @@ enum GameZip {
             let nameStart = cursor + 46
             guard nameStart + nameLength + extraLength <= data.count else { throw Failure.invalid }
             let nameBytes = UnsafeRawBufferPointer(rebasing: data[nameStart..<(nameStart + nameLength)])
-            let name = String(bytes: nameBytes, encoding: .utf8) ?? String(decoding: nameBytes, as: UTF8.self)
+            // 3.3: without the UTF-8 flag (bit 11) Windows' zips write names in DOS code page
+            // 437; decoding those as UTF-8 turned accented names into the same "?" name.
+            let name = (flags & 0x800 == 0 ? String(bytes: nameBytes, encoding: Self.cp437).flatMap { text in
+                    nameBytes.allSatisfy({ $0 < 0x80 }) || String(bytes: nameBytes, encoding: .utf8) == nil ? text : nil } : nil)
+                ?? String(bytes: nameBytes, encoding: .utf8) ?? String(decoding: nameBytes, as: UTF8.self)
             // ZIP64 extra field (0x0001): the 64-bit values, in order, for the fields that overflowed.
             var extra = nameStart + nameLength
             let extraEnd = extra + extraLength
