@@ -5,7 +5,7 @@
 // regions is AES-128-CBC encrypted with the disc's key, the IV being the sector
 // number (big-endian, in the IV's last 4 bytes). RPCS3 cannot read such an image.
 // The key comes with the dump as a .dkey file (32 hex digits) beside the .iso, as
-// PS3DEC takes it. iDeck checks the key on PARAM.SFO first, then decrypts the
+// PS3DEC takes it (16 bytes, or 32 hex digits). iDeck checks the key on EBOOT.BIN first, then decrypts the
 // image in place (no second copy of a 25 GB file), several sectors at a time on
 // every core, and keeps its progress beside the image so an interrupted run
 // continues where it stopped.
@@ -60,6 +60,8 @@ enum PS3Decrypt {
             .filter { $0.pathExtension.lowercased() == "dkey" }
         if all.count == 1 { candidates += all }
         for url in candidates {
+            // Redump's .dkey download is the 16 bytes themselves; others write them in hex.
+            if let raw = try? Data(contentsOf: url), raw.count == 16 { return [UInt8](raw) }
             guard let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
             let hex = text.filter(\.isHexDigit)
             guard hex.count == 32 else { continue }
@@ -94,13 +96,17 @@ enum PS3Decrypt {
     /// Whether the image still has encrypted sectors to decrypt.
     static func needsDecryption(_ iso: URL) -> Bool {
         if FileManager.default.fileExists(atPath: progressURL(iso).path) { return true }
-        guard let regions = regions(iso), !regions.isEmpty,
-              let param = ConsoleDisc.ps3ParamSector(iso),
-              regions.contains(where: { param >= $0.first && param <= $0.last }) else { return false }
-        return !isPSF(readSector(iso, param))
+        guard let regions = regions(iso), !regions.isEmpty else { return false }
+        guard let eboot = ConsoleDisc.ps3EbootSector(iso) else {
+            AppLog.record("[ps3-decrypt] \(iso.lastPathComponent): encrypted regions but no PS3_GAME/USRDIR/EBOOT.BIN found")
+            return false
+        }
+        guard regions.contains(where: { eboot >= $0.first && eboot <= $0.last }) else { return false }
+        return !isSCE(readSector(iso, eboot))
     }
 
-    private static func isPSF(_ bytes: [UInt8]) -> Bool { bytes.count >= 4 && Array(bytes[0..<4]) == [0, 0x50, 0x53, 0x46] }
+    /// A PS3 program (SELF) starts with "SCE\0".
+    private static func isSCE(_ bytes: [UInt8]) -> Bool { bytes.count >= 4 && Array(bytes[0..<4]) == [0x53, 0x43, 0x45, 0] }
 
     private static func readSector(_ iso: URL, _ number: UInt32) -> [UInt8] {
         guard let handle = try? FileHandle(forReadingFrom: iso) else { return [] }
@@ -118,12 +124,12 @@ enum PS3Decrypt {
         var done = UInt32((try? String(contentsOf: marker, encoding: .utf8)).flatMap { UInt32($0.trimmingCharacters(in: .whitespacesAndNewlines)) } ?? 0)
         let resuming = FileManager.default.fileExists(atPath: marker.path)
         if !resuming {
-            // The key is checked on PARAM.SFO before anything is written.
-            if let param = ConsoleDisc.ps3ParamSector(iso), regions.contains(where: { param >= $0.first && param <= $0.last }) {
-                var bytes = readSector(iso, param)
+            // The key is checked on EBOOT.BIN before anything is written.
+            if let eboot = ConsoleDisc.ps3EbootSector(iso), regions.contains(where: { eboot >= $0.first && eboot <= $0.last }) {
+                var bytes = readSector(iso, eboot)
                 guard bytes.count == sector else { throw Failure.io("short read") }
-                _ = bytes.withUnsafeMutableBytes { decryptSectors($0.baseAddress!, count: 1, firstSector: param, key: key) }
-                guard isPSF(bytes) else { throw Failure.wrongKey }
+                _ = bytes.withUnsafeMutableBytes { decryptSectors($0.baseAddress!, count: 1, firstSector: eboot, key: key) }
+                guard isSCE(bytes) else { throw Failure.wrongKey }
             }
             done = 0
             try? "0".write(to: marker, atomically: true, encoding: .utf8)

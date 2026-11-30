@@ -9,7 +9,7 @@ import Foundation
 
 enum GameZip {
     enum Failure: LocalizedError {
-        case invalid, unsupported, unsafe(String)
+        case invalid, unsupported, unsafe(String), rar
         /// 3.3: which entry and why, instead of "damaged" for every failure.
         case damaged(String, String)
         case unwritable(String, String)
@@ -18,6 +18,7 @@ enum GameZip {
             case .invalid: return tr("The .zip file is damaged.")
             case .damaged(let name, let reason): return tr("The .zip file is damaged at %@ (%@).", name, reason)
             case .unwritable(let name, let reason): return tr("%@ from the .zip could not be written (%@).", name, reason)
+            case .rar: return tr("This file is a RAR archive with a .zip name. iDeck unpacks .zip and .7z: convert it to one of them.")
             case .unsupported: return tr("This .zip uses a method iDeck cannot unpack (encrypted, or not Deflate).")
             case .unsafe(let name): return tr("The .zip file has an unsafe path: %@", name)
             }
@@ -28,7 +29,27 @@ enum GameZip {
     /// 3.3: the files are written in parallel (one per core, up to 4): folders are made
     /// first, then each entry inflates on its own thread straight from the mapping.
     static func extract(archive: URL, to destination: URL) throws {
-        let data = try Data(contentsOf: archive, options: .alwaysMapped)
+        // 3.3.1: a file in iCloud Drive or another provider is fully downloaded first
+        // (a coordinated read); mapping a file still arriving gave a .zip without its end.
+        var coordinated = archive
+        var coordinationError: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: archive, options: [], error: &coordinationError) { coordinated = $0 }
+        // 3.3.1: what the file is, by its first bytes, not its name: a .7z or a RAR
+        // renamed .zip said "no end of central directory".
+        if let handle = try? FileHandle(forReadingFrom: coordinated) {
+            let magic = [UInt8]((try? handle.read(upToCount: 8)) ?? Data())
+            try? handle.close()
+            if magic.starts(with: [0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]) {
+                try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+                var message = [CChar](repeating: 0, count: 512)
+                guard ideck_7z_extract_all(coordinated.path, destination.path, &message, message.count) == 0 else {
+                    throw ConsoleGames.SevenZipError(message: String(cString: message))
+                }
+                return
+            }
+            if magic.starts(with: Array("Rar!".utf8)) { throw Failure.rar }
+        }
+        let data = try Data(contentsOf: coordinated, options: .alwaysMapped)
         let fm = FileManager.default
         try fm.createDirectory(at: destination, withIntermediateDirectories: true)
         let root = destination.standardizedFileURL.path
@@ -115,7 +136,14 @@ enum GameZip {
             if try u32(data, index) == 0x0605_4b50 { eocd = index; break }
             index -= 1
         }
-        guard eocd >= 0 else { throw Failure.damaged("-", "no end of central directory: the .zip is incomplete or split in parts") }
+        guard eocd >= 0 else {
+            // 3.3.1: no central directory (a download cut short, or written as a stream):
+            // the entries are read from their own local headers, as far as they go.
+            let local = try localEntries(data)
+            guard !local.isEmpty else { throw Failure.damaged("-", "no end of central directory: the .zip is incomplete or split in parts") }
+            AppLog.record("[game-zip] no central directory; \(local.count) entr(ies) read from their local headers")
+            return local
+        }
         var count = try u16(data, eocd + 10)
         var directory = try u32(data, eocd + 16)
         // ZIP64 end of central directory, through its locator just before the EOCD.
@@ -157,6 +185,43 @@ enum GameZip {
             }
             list.append(Entry(name: name, flags: flags, method: method, compressed: compressed, size: size, localOffset: local))
             cursor = nameStart + nameLength + extraLength + commentLength
+        }
+        return list
+    }
+
+    /// Entries from the local headers, front to back, for a .zip without its central
+    /// directory. Stops at the first entry whose size is not in its header (a data
+    /// descriptor) or whose data goes past the end.
+    static func localEntries(_ data: UnsafeRawBufferPointer) throws -> [Entry] {
+        var list: [Entry] = []
+        var cursor = 0
+        while cursor + 30 <= data.count, (try? u32(data, cursor)) == 0x0403_4b50 {
+            let flags = try u16(data, cursor + 6), method = try u16(data, cursor + 8)
+            var compressed = try u32(data, cursor + 18), size = try u32(data, cursor + 22)
+            let nameLength = try u16(data, cursor + 26), extraLength = try u16(data, cursor + 28)
+            let nameStart = cursor + 30
+            guard nameStart + nameLength + extraLength <= data.count else { break }
+            let nameBytes = UnsafeRawBufferPointer(rebasing: data[nameStart..<(nameStart + nameLength)])
+            let name = String(bytes: nameBytes, encoding: .utf8) ?? String(bytes: nameBytes, encoding: Self.cp437) ?? ""
+            var extra = nameStart + nameLength
+            let extraEnd = extra + extraLength
+            while extra + 4 <= extraEnd {
+                let id = try u16(data, extra), length = try u16(data, extra + 2)
+                if id == 0x0001 {
+                    var field = extra + 4
+                    if size == 0xFFFF_FFFF { size = try u64(data, field); field += 8 }
+                    if compressed == 0xFFFF_FFFF { compressed = try u64(data, field) }
+                }
+                extra += 4 + length
+            }
+            if flags & 8 != 0, compressed == 0, !name.hasSuffix("/") { break }
+            let end = extraEnd + compressed
+            guard end <= data.count else { break }
+            list.append(Entry(name: name, flags: flags, method: method, compressed: compressed, size: size, localOffset: cursor))
+            cursor = end
+            if flags & 8 != 0 {                     // the data descriptor after the data
+                cursor += (try? u32(data, cursor)) == 0x0807_4b50 ? 16 : 12
+            }
         }
         return list
     }
