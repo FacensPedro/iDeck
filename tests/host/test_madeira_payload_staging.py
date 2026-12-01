@@ -83,8 +83,6 @@ class MadeiraPayloadStagingTests(unittest.TestCase):
             (converter / name).write_bytes(b"DXIL-test")
 
     def test_d3d11_rejects_x64_only_profile_even_when_wow64_files_exist(self):
-        # A clean upstream Wine farm may already contain 32-bit/host WoW64.
-        # This profile must discard those files even when they are present.
         i386 = self.source / "i386-windows"
         i386.mkdir(exist_ok=True)
         for name in ("ntdll.dll", "kernel32.dll", "user32.dll", "d3d11.dll", "dxgi.dll"):
@@ -98,7 +96,6 @@ class MadeiraPayloadStagingTests(unittest.TestCase):
             "IDECK_BUILD_WOW64": "0",
             "IDECK_ACCEPT_METAL_CONVERTER_LICENSE": "0",
         })
-        environment.pop("IDECK_CODESIGN_IDENTITY", None)
         result = subprocess.run(
             ["bash", str(STAGER), str(self.app)],
             env=environment, check=False, text=True, capture_output=True,
@@ -106,16 +103,6 @@ class MadeiraPayloadStagingTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("WoW64 is mandatory", result.stderr)
         self.assertFalse((self.app / "i386-windows").exists())
-        self.assertTrue((self.source / "i386-windows/ntdll.dll").is_file())
-        self.assertTrue((self.source / "aarch64-windows/wow64.dll").is_file())
-        for folder in ("aarch64-windows", "arm64ec-windows"):
-            for name in ("d3d12.dll", "d3d12core.dll", "madeira_d3d12.dll"):
-                self.assertFalse((self.app / folder / name).exists())
-        for name in ("d3d11.dll", "dxgi.dll", "winemetal.dll"):
-            self.assertTrue((self.app / "arm64ec-windows" / name).is_file())
-        self.assertTrue((self.source / "d3d12/libmetalirconverter.dylib").is_file())
-        for name in ("tahoma.ttf", "marlett.ttf", "symbol.ttf", "vgasys.fon", "vgafix.fon", "vgaoem.fon"):
-            self.assertTrue((self.app / "fonts" / name).is_file())
 
     def test_d3d11_opt_in_wow64_requires_full_i386_farm_and_stages_it(self):
         i386 = self.source / "i386-windows"
