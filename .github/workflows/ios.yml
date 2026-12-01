@@ -724,6 +724,7 @@ jobs:
           IDECK_MADEIRA_GRAPHICS: ${{ env.IDECK_MADEIRA_GRAPHICS }}
           IDECK_GRAPHICS_PROFILE: ${{ env.IDECK_GRAPHICS_PROFILE }}
           IDECK_CONFIGURATION: ${{ env.IDECK_NATIVE_BUILD == '1' && 'Debug' || 'Release' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
           bash scripts/build_ipa.sh 2>&1 | tee build.log || status=$?

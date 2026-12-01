@@ -54,7 +54,8 @@ enum ConsoleLaunch {
     @MainActor
     static func check(_ console: GameConsole) throws {
         // The same answer at once, instead of starting Xenia to fail again after 20 s.
-        if console == .xbox360, let refused = UserDefaults.standard.object(forKey: xeniaRefusedKey) as? Date,
+        if console == .xbox360, !XeniOSCore.available,
+           let refused = UserDefaults.standard.object(forKey: xeniaRefusedKey) as? Date,
            Date().timeIntervalSince(refused) < 30 * 86_400 { throw Failure.xeniaMemory }
         if console == .xbox, let refused = UserDefaults.standard.object(forKey: xemuRefusedKey) as? Date,
            Date().timeIntervalSince(refused) < 30 * 86_400 { throw Failure.xemuGeometryShaders }
@@ -292,5 +293,36 @@ extension ConsoleGames {
             case .download: return tr("The PS3 system software could not be downloaded. Try again later.")
             }
         }
+    }
+}
+
+/// 3.4: XeniOS (Xenia for iOS) built into iDeck as XeniOSCore.framework (release
+/// "xenios-ideck", .github/workflows/xenios.yml). Xbox 360 games run with it natively,
+/// as in the XeniOS app, instead of Xenia's Windows build under Wine (whose memory
+/// layout iOS refuses). Without the framework in the IPA, Xenia under Wine is used.
+enum XeniOSCore {
+    typealias StartFunction = @convention(c) (UnsafePointer<CChar>, (@convention(c) () -> Void)?) -> Int32
+
+    static var path: String { Bundle.main.bundlePath + "/Frameworks/XeniOSCore.framework/XeniOSCore" }
+    static var available: Bool { FileManager.default.fileExists(atPath: path) }
+
+    nonisolated(unsafe) private static var handle: UnsafeMutableRawPointer?
+    /// Called on the main thread when the game exits and XeniOS's window hides.
+    nonisolated(unsafe) static var onExit: (() -> Void)?
+
+    /// Starts the game; nil when it started, else why not.
+    @MainActor
+    static func start(_ game: URL) -> String? {
+        if handle == nil { handle = dlopen(path, RTLD_NOW | RTLD_LOCAL) }
+        guard let handle else {
+            let reason = dlerror().map { String(cString: $0) } ?? "unknown"
+            AppLog.record("[xenios] XeniOSCore could not be loaded: \(reason)")
+            return reason
+        }
+        guard let symbol = dlsym(handle, "xenios_embed_start") else { return "xenios_embed_start missing" }
+        let start = unsafeBitCast(symbol, to: StartFunction.self)
+        let result = game.path.withCString { start($0, { DispatchQueue.main.async { XeniOSCore.onExit?() } }) }
+        AppLog.record("[xenios] \(game.lastPathComponent): XeniOS start returned \(result)")
+        return result == 0 ? nil : "XeniOS could not start (\(result))"
     }
 }
