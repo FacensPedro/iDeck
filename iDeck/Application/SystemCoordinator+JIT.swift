@@ -157,9 +157,10 @@ extension SystemCoordinator {
         // As Madeira: without a live debugger (none yet, or CS_DEBUGGED left
         // behind by an earlier attach, where no new authorization was requested
         // before) StikDebug is opened and the launch continues once it is attached.
+        let provider = jitMethod == "builtIn" ? "built-in StikJIT" : "StikDebug"
         setWindowsStatus(ideck_process_has_jit_permission()
-            ? "JIT is enabled, but Wine's executable RX pool is not prepared. Reconnecting StikDebug..."
-            : "JIT is not enabled for this iDeck process. Opening StikDebug...")
+            ? "JIT is enabled, but Wine's executable RX pool is not prepared. Reconnecting (provider)..."
+            : "JIT is not enabled for this iDeck process. Opening (provider)...")
         if let resume { waitForDebuggerThenResume(resume) }
         requestStikDebugJIT()
         return false
