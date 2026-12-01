@@ -23,22 +23,20 @@ export IDECK_MADEIRA_GRAPHICS="${IDECK_MADEIRA_GRAPHICS:-d3d11}"
   echo "ERROR: unsupported native graphics profile: $IDECK_MADEIRA_GRAPHICS" >&2
   exit 2
 }
+if [[ "${IDECK_BUILD_WOW64:-1}" != "1" ]]; then
+  echo "ERROR: WoW64 is mandatory in native iDeck builds; x64-only packages are unsupported." >&2
+  exit 2
+fi
+export IDECK_BUILD_WOW64=1
 if [[ "$IDECK_MADEIRA_GRAPHICS" == "d3d11" ]]; then
-  export IDECK_BUILD_WOW64="${IDECK_BUILD_WOW64:-1}"
-  [[ "$IDECK_BUILD_WOW64" == "0" || "$IDECK_BUILD_WOW64" == "1" ]] || {
-    echo "ERROR: IDECK_BUILD_WOW64 must be 0 or 1." >&2
-    exit 2
-  }
   export IDECK_PREBUILT_MODE="${IDECK_PREBUILT_MODE:-prefer}"
 else
-  export IDECK_BUILD_WOW64="${IDECK_BUILD_WOW64:-1}"
   [[ "${IDECK_ACCEPT_METAL_CONVERTER_LICENSE:-0}" == "1" ]] || {
     echo "ERROR: D3D12 requires confirmed rights for the Apple Metal Shader Converter." >&2
     exit 2
   }
 fi
-KIT_ARGS=(--graphics "$IDECK_MADEIRA_GRAPHICS")
-if [[ "$IDECK_BUILD_WOW64" == "1" ]]; then KIT_ARGS+=(--wow64); fi
+KIT_ARGS=(--graphics "$IDECK_MADEIRA_GRAPHICS" --wow64)
 if [[ "${IDECK_BUNDLE_WINE_MONO:-0}" == "1" ]]; then KIT_ARGS+=(--mono); fi
 REPO_KIT="$(python3 scripts/madeira_native_kit.py path ${KIT_ARGS[@]+"${KIT_ARGS[@]}"})"
 CACHE_KIT="$(python3 scripts/madeira_native_kit.py path --cache ${KIT_ARGS[@]+"${KIT_ARGS[@]}"})"
