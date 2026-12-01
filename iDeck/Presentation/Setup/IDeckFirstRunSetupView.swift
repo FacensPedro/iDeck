@@ -9,7 +9,7 @@ struct IDeckFirstRunSetupView: View {
     @ObservedObject var coordinator: SystemCoordinator
     let onFinish: () -> Void
 
-    @AppStorage(SystemCoordinator.jitMethodKey) var jitMethod = "stikdebug"
+    @AppStorage(SystemCoordinator.jitMethodKey) var jitMethod = "builtIn"
     @ObservedObject var wineMono = WineMonoModel.shared
     @AppStorage("firstRunSetup.step.v3") var step = 0
     /// The JIT step counts as done only after a method was picked here: the stored
