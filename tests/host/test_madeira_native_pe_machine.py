@@ -84,13 +84,11 @@ class NativePEMachineTests(unittest.TestCase):
         self.assertIn("let needsWoW64 = actualMachine == 0x014c", SWIFT.read_text())
         self.assertIn("name.hasPrefix(\"i386-windows/\")", SWIFT.read_text())
 
-    def test_native_build_defaults_wow64_on_both_graphics_backends(self):
+    def test_native_build_requires_wow64_on_both_graphics_backends(self):
         for script in ("scripts/build_ipa.sh", "scripts/build_native_runtime.sh"):
             source = (ROOT / script).read_text()
-            self.assertIn('IDECK_BUILD_WOW64="${IDECK_BUILD_WOW64:-1}"', source)
-        self.assertIn('IDECK_BUILD_WOW64 must be 0 or 1',
-                      repo_text("scripts/build_ipa.sh"))
-
+            self.assertIn("export IDECK_BUILD_WOW64=1", source)
+            self.assertIn("WoW64 is mandatory", source)
     def test_session_releases_input_and_waits_for_guest_readiness(self):
         wine = repo_text("iDeck/NativeRuntime/WineBridge.mm")
         bridge = BRIDGE.read_text()
