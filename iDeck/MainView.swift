@@ -297,6 +297,11 @@ struct WindowsWorkspaceView: View {
             // 3.3: a sidebar (iDeck, Installed, Install .exe, Stores, Settings) beside the page.
             HStack(spacing: 0) {
                 sidebar
+                if isUpdatesPresented {
+                    // 3.4: Updates is a tab of its own, beside the library.
+                    UpdatesPage()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
                         sectionPage
@@ -306,6 +311,7 @@ struct WindowsWorkspaceView: View {
                     .padding(.top, isCompact ? 16 : 28)
                     .padding(.bottom, 30)
                     .frame(maxWidth: .infinity)
+                }
                 }
             }
         }
@@ -319,9 +325,6 @@ struct WindowsWorkspaceView: View {
                 pendingStore = client
                 isSettingsPresented = false
             })
-        }
-        .sheet(isPresented: $isUpdatesPresented) {
-            UpdatesSheet()
         }
         .sheet(isPresented: $isGOGSignInPresented) {
             GOGSignInView()

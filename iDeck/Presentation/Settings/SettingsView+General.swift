@@ -42,10 +42,9 @@ extension SettingsView {
     }
 }
 
-/// 3.4: Updates, opened from the library's sidebar (it was a page in Settings).
-struct UpdatesSheet: View {
+/// 3.4: Updates, a tab of the library's sidebar (it was a page in Settings).
+struct UpdatesPage: View {
     @StateObject private var updater = UpdateChecker()
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
@@ -71,13 +70,9 @@ struct UpdatesSheet: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.black)
             .navigationTitle(tr("Updates"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(tr("Done")) { dismiss() }
-                }
-            }
         }
         .task { await updater.check() }
     }

@@ -7,12 +7,13 @@ import SwiftUI
 /// The library's two pages, chosen at its top as the initial setup's JIT choice is:
 /// Home (the stores) and Installed. 3.4: one sidebar tab holds both.
 enum LibrarySection: String, CaseIterable {
-    case stores, installed
+    case installed, stores
 
+    /// 3.4: the installed games are Home; the stores are the Library.
     var title: String {
         switch self {
-        case .stores: return "Home"
-        case .installed: return "Installed games"
+        case .installed: return "Home"
+        case .stores: return "Library"
         }
     }
 }
@@ -80,8 +81,8 @@ extension WindowsWorkspaceView {
 
             if !collapsed {
             // 3.4: one tab, the library; Home and Installed are chosen at its top.
-            sidebarRow(title: tr("Home"), symbol: "house.fill", selected: true) {
-                withAnimation(.easeInOut(duration: 0.18)) { librarySection = .installed }
+            sidebarRow(title: tr("Home"), symbol: "house.fill", selected: !isUpdatesPresented) {
+                withAnimation(.easeInOut(duration: 0.18)) { isUpdatesPresented = false }
             }
             }
 
@@ -89,8 +90,8 @@ extension WindowsWorkspaceView {
 
             if !collapsed {
             // 3.4: Updates sits here instead of in Settings.
-            sidebarRow(title: tr("Updates"), symbol: "arrow.triangle.2.circlepath", selected: false) {
-                isUpdatesPresented = true
+            sidebarRow(title: tr("Updates"), symbol: "arrow.down.app.fill", selected: isUpdatesPresented) {
+                withAnimation(.easeInOut(duration: 0.18)) { isUpdatesPresented = true }
             }
             sidebarRow(title: tr("Settings"), symbol: "gearshape.fill", selected: false) {
                 isSettingsPresented = true
@@ -142,6 +143,7 @@ extension WindowsWorkspaceView {
         }
         .pickerStyle(.segmented)
         .frame(maxWidth: 360)
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 
     @ViewBuilder
@@ -224,6 +226,7 @@ extension WindowsWorkspaceView {
                             .rotationEffect(.degrees(isCollapsed(category) ? -90 : 0))
                         Spacer(minLength: 0)
                     }
+                    .padding(.leading, 10)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

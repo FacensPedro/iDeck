@@ -210,7 +210,6 @@ enum Translations {
         "Home": ["pt": "Home", "es": "Inicio"],
         "Minimized": ["pt": "Minimizado", "es": "Minimizado"],
         "Expanded": ["pt": "Expandido", "es": "Expandido"],
-        "Installed games": ["pt": "Instalados", "es": "Instalados"],
         "File": ["pt": "Arquivo", "es": "Archivo"],
         "Title ID": ["pt": "ID do jogo", "es": "ID del juego"],
         "Console": ["pt": "Console", "es": "Consola"],
