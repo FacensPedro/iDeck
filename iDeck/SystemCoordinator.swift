@@ -332,9 +332,10 @@ class SystemCoordinator: ObservableObject {
 
     static let jitMethodKey = "jit.method"
 
-    /// "builtIn" (iDeck's own helper through LocalDevVPN) or "stikdebug".
+    /// "builtIn" (iDeck's integrated StikJIT helper) or "stikdebug".
+    /// Existing explicit user choices remain unchanged; new installs use StikJIT.
     var jitMethod: String {
-        UserDefaults.standard.string(forKey: Self.jitMethodKey) ?? "stikdebug"
+        UserDefaults.standard.string(forKey: Self.jitMethodKey) ?? "builtIn"
     }
 
     /// Retries of a built-in request whose loopback VPN did not answer.
