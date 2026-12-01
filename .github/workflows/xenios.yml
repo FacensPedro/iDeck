@@ -110,19 +110,30 @@ jobs:
         with:
           name: xenios-core
           path: out
+
+  # The token can create releases from a GitHub-hosted Linux runner (the macOS one was
+  # refused with HTTP 403), as the xemu workflow does.
+  publish:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: xenios-core
+          path: out
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        working-directory: out
         run: |
           set -euo pipefail
-          zip -q xenios-ideck-core.zip XeniOSCore.framework.zip XeniOS-LICENSE.txt *.patch
+          (cd out && zip -q ../xenios-ideck-core.zip XeniOSCore.framework.zip XeniOS-LICENSE.txt *.patch)
           notes="XeniOS (https://github.com/xenios-jp/XeniOS/commit/$XENIOS_COMMIT, BSD-3-Clause, license included) built as XeniOSCore.framework with iDeck's patches/xenios, for iDeck's Xbox 360 games."
-          cd ../ideck
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" ../out/xenios-ideck-core.zip --clobber
+            gh release upload "$RELEASE_TAG" xenios-ideck-core.zip --clobber
             gh release edit "$RELEASE_TAG" --notes "$notes"
           else
-            gh release create "$RELEASE_TAG" ../out/xenios-ideck-core.zip --prerelease \
+            gh release create "$RELEASE_TAG" xenios-ideck-core.zip --prerelease \
               --title "XeniOS core for iDeck" --notes "$notes" --target "$GITHUB_SHA"
           fi
