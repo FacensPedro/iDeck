@@ -104,7 +104,7 @@ class MadeiraPayloadStagingTests(unittest.TestCase):
         self.assertIn("WoW64 is mandatory", result.stderr)
         self.assertFalse((self.app / "i386-windows").exists())
 
-    def test_d3d11_opt_in_wow64_requires_full_i386_farm_and_stages_it(self):
+    def test_d3d11_always_stages_full_wow64_farm(self):
         i386 = self.source / "i386-windows"
         i386.mkdir()
         for name in ("ntdll.dll", "kernel32.dll", "user32.dll", "d3d11.dll", "dxgi.dll"):
@@ -128,7 +128,7 @@ class MadeiraPayloadStagingTests(unittest.TestCase):
             self.assertTrue((prefix / "aarch64-windows/xtajit.dll").is_file())
             self.assertFalse((prefix / "d3d12").exists())
 
-    def test_d3d11_opt_in_wow64_rejects_missing_i386_farm(self):
+    def test_d3d11_rejects_missing_mandatory_i386_farm(self):
         env = dict(os.environ)
         env.update({
             "IDECK_MADEIRA_APP_ROOT": str(self.source),
@@ -141,7 +141,7 @@ class MadeiraPayloadStagingTests(unittest.TestCase):
             env=env, capture_output=True, text=True, check=False,
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("requested WoW64", result.stderr)
+        self.assertIn("WoW64 is mandatory", result.stderr)
 
     def test_native_fails_when_command_interpreter_is_absent(self):
         (self.source / "arm64ec-windows/cmd.exe").unlink()
