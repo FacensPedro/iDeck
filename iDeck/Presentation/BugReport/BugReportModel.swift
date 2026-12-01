@@ -103,7 +103,7 @@ final class BugReportModel: ObservableObject {
             let last = UserDefaults.standard.string(forKey: SystemCoordinator.lastLaunchJITKey)
             lines.append((1, "JIT is not enabled in this iDeck process (CS_DEBUGGED off) at report time"
                 + (last.map { "; at the last launch: " + $0 } ?? "; no launch had JIT prepared")
-                + ". iDeck opens StikDebug itself at the next launch."))
+                + ". iDeck will request the configured JIT provider again at the next launch."))
         } else if !snapshot.debugger_attached && !snapshot.wine_pool_prepared {
             lines.append((1, "JIT permission is active but the debugger is detached, so Wine's JIT pool cannot be prepared."))
         }
