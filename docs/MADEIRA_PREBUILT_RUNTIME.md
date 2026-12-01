@@ -13,7 +13,7 @@ esteja efetivamente integrado ou funcional no iPad.
 
 Abra Actions → iOS Build → Run workflow e selecione a branch:
 `require_madeira=on`, `graphics_profile=d3d11`,
-`build_wow64=on`, `bundle_wine_mono=off`,
+`bundle_wine_mono=off`,
 `accept_converter_license=off`, `export_runtime_kit=off`, `release_tag` vazio.
 O perfil D3D11 é público e **não requer o Metal Shader Converter**.
 Somente o perfil D3D12 exige confirmação explícita das condições da Apple;
@@ -25,8 +25,8 @@ esse arquivo; nas execuções futuras com as mesmas opções e a mesma versão
 dos scripts, o build reutiliza o pacote sem executar o checkout do Madeira,
 a instalação do LLVM/Meson ou a compilação das bibliotecas.
 
-O cache D3D11 e o cache D3D12 são separados e vinculados às opções
-WoW64/Mono e aos hashes dos scripts e patches nativos. O verificador do kit
+O cache D3D11 e o cache D3D12 são separados e vinculados ao WoW64 obrigatório,
+ao estado opcional do Wine Mono e aos hashes dos scripts e patches nativos. O verificador do kit
 impede usar um pacote D3D12 no perfil D3D11 e rejeita o conversor e os
 módulos PE D3D12 no kit público. A primeira execução compila os componentes
 nativos; uma segunda execução com as mesmas opções pode reutilizar o kit
@@ -49,7 +49,7 @@ e se o licenciamento permite esse compartilhamento.
 
 ## Armazenar permanentemente no próprio repositório
 
-WoW64 é habilitado por padrão nas compilações nativas. Para D3D12, o kit `madeira-base.zip` é destinado à opção `IDECK_BUILD_WOW64=0`. Para D3D11, os pacotes usam o sufixo `-d3d11` e não incluem o Metal Shader Converter. O nome do pacote deve corresponder aos binários efetivamente compilados.
+WoW64 é obrigatório em toda compilação nativa do iDeck. Kits somente x64 não são mais aceitos pelo empacotador nem pelo verificador. Para D3D11, os pacotes usam o sufixo `-d3d11` e não incluem o Metal Shader Converter. O nome do pacote deve corresponder aos binários efetivamente compilados.
 
 Depois de uma compilação nativa bem-sucedida no Mac, os arquivos podem ter
 estes nomes:
@@ -57,11 +57,8 @@ estes nomes:
 | Configuração | Pacote |
 | --- | --- |
 | Nativo padrão (inclui WoW64 de 32 bits) | `madeira-wow64.zip` |
-| Somente 64 bits (`IDECK_BUILD_WOW64=0`) | `madeira-base.zip` |
-| Somente 64 bits + Wine Mono | `madeira-mono.zip` |
 | WoW64 + Wine Mono | `madeira-wow64-mono.zip` |
 | D3D11 com WoW64 (padrão do Actions) | `madeira-wow64-d3d11.zip` |
-| D3D11 somente 64 bits | `madeira-base-d3d11.zip` |
 | D3D11 com WoW64 e Mono | `madeira-wow64-mono-d3d11.zip` |
 
 **Somente se todas as licenças autorizarem a redistribuição** do conteúdo
