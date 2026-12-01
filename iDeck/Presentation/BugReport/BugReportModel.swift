@@ -337,11 +337,30 @@ final class BugReportModel: ObservableObject {
         let hasNTStatus = ideck_wineprocess_last_ntstatus(&ntstatus)
         let jitProvider = defaults.string(forKey: SystemCoordinator.jitMethodKey) ?? "builtIn"
         var runtimeDiagnostics = [
-            "Runtime core: Metal (native.metal_available ? "available" : "unavailable"), FEX (native.fex_linked ? "linked" : "missing") / initialized (jit.fex_initialized ? "yes" : "no"), Wine (native.wine_linked ? "linked" : "missing"), DXMT (native.dxmt_linked ? "linked" : "missing"), D3D12 (native.d3d12_linked ? "linked" : "not built"), launcher (native.launcher_linked ? "linked" : "missing")",
-            "Runtime WoW64: (wow64Enabled ? "enabled and payload present" : "missing or incomplete")",
-            "Runtime JIT: provider (jitProvider), permission (ideck_process_has_jit_permission() ? "yes" : "no"), debugger (jit.debugger_attached ? "attached" : "detached"), Wine pool (jit.wine_pool_prepared ? "ready" : "not ready") ((jit.wine_pool_mib) MiB), RX (jit.rx_executable ? "executable" : "not executable"), RW (jit.rw_writable ? "writable" : "not writable"), failure stage (jit.wine_failure_stage), RX detail (jit.wine_failure_rx_detail), Mach (jit.wine_failure_mach_code)",
-            "Runtime WineServer: (ideck_wineserver_available() ? "available" : "missing"), (serverRunning ? "running" : "stopped"), ready (serverReady ? "yes" : "no")",
-            "Runtime Wine process: (ideck_wineprocess_available() ? "available" : "missing"), (processRunning ? "running" : "stopped"), worker (processThreadFinished ? "finished" : "active")"
+            "Runtime core: Metal=" + (native.metal_available ? "yes" : "no")
+                + ", FEX linked=" + (native.fex_linked ? "yes" : "no")
+                + ", FEX initialized=" + (jit.fex_initialized ? "yes" : "no")
+                + ", Wine linked=" + (native.wine_linked ? "yes" : "no")
+                + ", DXMT linked=" + (native.dxmt_linked ? "yes" : "no")
+                + ", D3D12 linked=" + (native.d3d12_linked ? "yes" : "no")
+                + ", launcher linked=" + (native.launcher_linked ? "yes" : "no"),
+            "Runtime WoW64: " + (wow64Enabled ? "verified" : "missing or incomplete"),
+            "Runtime JIT: provider=" + jitProvider
+                + ", permission=" + (ideck_process_has_jit_permission() ? "yes" : "no")
+                + ", debugger=" + (jit.debugger_attached ? "attached" : "detached")
+                + ", Wine pool=" + (jit.wine_pool_prepared ? "ready" : "not ready")
+                + ", size=" + String(jit.wine_pool_mib) + " MiB"
+                + ", RX executable=" + (jit.rx_executable ? "yes" : "no")
+                + ", RW writable=" + (jit.rw_writable ? "yes" : "no")
+                + ", failure stage=" + String(jit.wine_failure_stage)
+                + ", RX detail=" + String(jit.wine_failure_rx_detail)
+                + ", Mach=" + String(jit.wine_failure_mach_code),
+            "Runtime WineServer: available=" + (ideck_wineserver_available() ? "yes" : "no")
+                + ", running=" + (serverRunning ? "yes" : "no")
+                + ", ready=" + (serverReady ? "yes" : "no"),
+            "Runtime Wine process: available=" + (ideck_wineprocess_available() ? "yes" : "no")
+                + ", running=" + (processRunning ? "yes" : "no")
+                + ", worker=" + (processThreadFinished ? "finished" : "active")
         ]
         if hasExitCode { runtimeDiagnostics.append(String(format: "Runtime Wine exit code: 0x%08X (%d)", UInt32(bitPattern: exitCode), exitCode)) }
         if hasNTStatus { runtimeDiagnostics.append(String(format: "Runtime Windows NTSTATUS: 0x%08X", ntstatus)) }
