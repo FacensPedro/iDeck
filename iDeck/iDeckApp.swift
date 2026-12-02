@@ -46,7 +46,6 @@ struct iDeckApp: App {
         // iOS crash reports (MetricKit) for wineserver and loader crashes in-process.
         IOSCrashDiagnostics.shared.start()
         GameOrientationLock.install()
-        VirtualPadStyle.install()
         ConsoleLaunch.install()
         SystemCoordinator.removeLegacyFailedWineLog()
         if JailbreakEnvironment.isJailbroken || JailbreakEnvironment.isTrollStore {

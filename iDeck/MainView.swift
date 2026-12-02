@@ -380,7 +380,7 @@ struct WindowsWorkspaceView: View {
                                   UTType(filenameExtension: "iso") ?? .data, UTType(filenameExtension: "xiso") ?? .data,
                                   UTType(filenameExtension: "xex") ?? .data, UTType(filenameExtension: "zar") ?? .data, .zip,
                                   UTType(filenameExtension: "7z") ?? .data, .data,
-                                  // 3.3: a PS3 game folder (PS3_GAME, USRDIR).
+                                  // 3.3: a game folder.
                                   .folder],
             allowsMultipleSelection: false
         ) { result in

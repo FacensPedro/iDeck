@@ -287,7 +287,7 @@ struct GameSessionView: View {
             if touchMouseEnabled || WindowsRendererView.installerTouchMapping {
                 TouchMouseView().ignoresSafeArea()
             }
-            // 3.3: the on-screen controller (Xbox, or the PlayStation game's DualShock), while the game runs.
+            // 3.3: the on-screen controller (Xbox), while the game runs.
             if virtualXboxController && coordinator.windowsStatus == "Running" && !coordinator.isClosingWindowsSession {
                 VirtualXboxControllerOverlay().ignoresSafeArea()
             }

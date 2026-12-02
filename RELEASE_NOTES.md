@@ -1,10 +1,4 @@
 ## What's Changed
-### PlayStation 3
-- RPCS3 starts: its Qt 6 imports Windows' own ICU (icuuc.dll), which Wine lacks, and it stopped at once (c0000135). The first time a Qt 6 emulator (RPCS3, PCSX2, DuckStation) starts, iDeck downloads the Unicode project's ICU for Windows and writes icuuc.dll and icuin.dll beside it, which forward each function to that ICU. ICU 79's download unpacks (every file of it was refused as "unsafe path: APIChangeReport.html": iOS writes the temporary folder's path two ways, and the check compared them as different). ICU comes from the newest Unicode release that has a Windows x64 build, and the start waits until icuuc.dll and icuin.dll are in place (before, a game could start without them and stop on c0000135). RPCS3's LDAP library (wldap32.dll), which Wine has but the 64-bit runtime did not carry, is built in.
-- A PS3 disc image already decrypted with PS3DEC (Game.iso.dec or Game.dec) is taken as a PS3 game and kept as .iso, instead of "Choose a Windows .exe or .msi file"; RPCS3 reads it.
-- PlayStation covers load: libretro's box art is fetched straight by the game's name (as Redump names it, then without its language tag, then with its first tag only), following a multi-disc game's "(Disc 1)" link to its picture; it went only through GitHub's API, whose 60 requests an hour ran out, and PS1 games had no cover. Games added before are looked up again.
-- A PS3 game's cover is its own picture first, PS3_GAME/ICON0.PNG from the disc image or the game folder, as RPCS3 shows it (RPCS3 looks nothing up online); libretro's box art comes after it. Games added before read theirs once.
-
 ### 32-bit games
 - A 32-bit program gets its own exceptions again. In a 32-bit process the ARM64EC ntdll handed an exception to WoW64 only through an x64 thunk, which needs the x64 emulator that such a process does not load, so the step was skipped: the 32-bit translator never turned the fault into the program's exception, and a program that handles its own faults died instead (Sonic Adventure 2 on a null read, c0000005; Ubisoft Connect, needed by Assassin's Creed IV Black Flag, on its own breakpoint, c000001d). ntdll now calls WoW64 directly with the ARM64 context, as Wine does on an ARM64 host, and passes the program's exception to its 32-bit dispatcher. MADEIRA_WOW_DIRECT_EXCEPTIONS=0 turns it off; the Wine log shows [wow-direct] for each exception passed.
 
@@ -13,17 +7,15 @@
 - Xbox 360: covers from XboxUnity by the game's title ID (the source the Xbox 360's Aurora dashboard uses), then Microsoft's own box art, which iOS had blocked over http; games added before are looked up again.
 - Xbox 360: games run with XeniOS (Xenia for iOS and macOS, BSD-3-Clause), built into iDeck: iDeck builds XeniOS's emulator as a framework with a small entry point and starts the game in it natively, with XeniOS's own Metal renderer, ARM64 translator and controls, as the XeniOS app does, instead of Xenia's Windows build under Wine, whose memory iOS could not place ("Nested Exception"). When the game exits, iDeck comes back. An IPA built without the framework keeps Xenia under Wine, and says why Xbox 360 games cannot run there.
 - Xbox: iDeck now builds its own xemu (from xemu's source, with iDeck's changes, published with the patch as GPL-2.0 asks) and downloads it instead of the official one. The official build needs geometry shaders, which the GPU on iOS (Metal, through MoltenVK) does not have, and it stopped on its first shader (Halo: "Windows program stopped (Wine exit code 3)"). iDeck's build draws without them: quads, quad strips, polygons and fans are split into triangles on the CPU, and depth and its slope are worked out in the fragment shader; and it is built for x86-64-v2 instead of AVX2, so it runs without the slower AVX translation (the official build stopped at once without it, c000001d). An official xemu installed before is replaced at the next start. If xemu still stops on a geometry shader, iDeck says so and does not start it again for 30 days.
-- PlayStation: DuckStation (and the other Qt 6 emulators) start: Qt's window plugin calls Windows' colour-management library (mscms) for the screen's profile, and calling Wine's mscms from the emulator stopped every PS1 game at once (c000001d, "The Windows runtime stopped on an internal error"). iDeck now puts a small mscms.dll beside the emulator that answers "no colour profile", and Qt draws in sRGB, as Windows does for a screen without one.
-- PlayStation: a .cue sheet saved in Latin-1 (a track name with accents) is read; before, only UTF-8 ones were, and the game's disc went unrecognised.
 - Xbox and Xbox 360 games show their name only: the file name's region, languages and dump tags ("(USA, Europe) (En,Fr,De,Es,It)") are left out.
 - A .zip or .7z iDeck unpacks (a game or system files) is kept: 3.3 deleted it once its contents were in place.
 - A game being imported is a tile on the Installed page with its name (without .zip or .7z) and the unpacking's percentage, read from the .7z and .zip unpackers as they write. If iDeck is closed during the import, the game is still there when it opens again and its import starts over. A .zip holding one disc image is unpacked once, not twice.
 - The first start of a console game no longer stops on "The network connection was lost": it downloads the emulator while StikDebug turns JIT on, iOS drops iDeck's connections while it is in the background, and the download is now tried again once iDeck is back.
 - Settings › Consoles › BIOS, Xbox: the boot ROM is called MCPX and the hard disk image HDD.
 - Importing a game no longer turns off Settings › Consoles › BIOS › Install BIOS.
-- Uninstalling a console game (a PS1 game with its tracks) no longer closes iDeck: the game leaves the list at once and its files are deleted in the background.
+- Uninstalling a console game no longer closes iDeck: the game leaves the list at once and its files are deleted in the background.
 - Nothing is written on a console game's cover any more: no title over a picture that did not load, no console name on the plain tile; the name stays under the tile.
-- Settings › Consoles › BIOS: no line after an install (the rows say what is installed), only a failure; the PS3 note says only where the system software comes from.
+- Settings › Consoles › BIOS: no line after an install (the rows say what is installed), only a failure.
 - When a console game's session ends, the emulator's own log (xenia.log and the others) goes into iDeck's log, so Bugs & logs says why an emulator stopped ("Unhandled Exception in Xenia" names no cause on screen).
 
 ### .zip files
@@ -44,7 +36,7 @@
 ### Library
 - Every game starts with its helper processes kept running (a launcher, the game it starts, a program it waits for), as installers already did; the game's "Keep helper processes running" switch is gone.
 - The library has a plain black background on every page: the selected game's cover no longer sits behind it.
-- The library is one tab, with Home (the installed games) and Library (the stores) chosen at the middle of its top; it opens on Home. Home groups games by Windows, Xbox, Xbox 360, PlayStation, PlayStation 2 and PlayStation 3: a category shows once it has a game (the first Xbox game adds Xbox), and each can be minimized.
+- The library is one tab, with Home (the installed games) and Library (the stores) chosen at the middle of its top; it opens on Home. Home groups games by Windows, Xbox and Xbox 360: a category shows once it has a game (the first Xbox game adds Xbox), and each can be minimized.
 - Updates is a tab of the sidebar instead of a page in Settings.
 
 ### Diagnostics
@@ -62,6 +54,9 @@
 - WoW64 is part of every native build; x64-only packages are no longer supported.
 - The built-in StikJIT is the default JIT method on new installs; StikDebug can still be selected.
 - The diagnostic report shows the state of the native runtime.
+
+### Removed
+- PlayStation, PlayStation 2 and PlayStation 3 support was removed.
 
 ### Version
 - Updated the application version to 0.3.4 (build 137).

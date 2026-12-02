@@ -26,7 +26,7 @@ int ideck_7z_largest_name_sized(const char *archive, const char *extensions,
                                 char *name, size_t name_size, char *error, size_t error_size);
 
 /// Every file of `archive` into `output_dir`, keeping its folders (an emulator
-/// download, a PS3 game folder, a PS1 .cue with its .bin tracks). Solid blocks are
+/// download, a game folder). Solid blocks are
 /// decoded through a file mapping, so large archives do not fill memory.
 int ideck_7z_extract_all(const char *archive, const char *output_dir, char *error, size_t error_size);
 

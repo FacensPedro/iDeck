@@ -20,16 +20,13 @@ enum LibrarySection: String, CaseIterable {
 
 /// 3.4: Installed's categories, each shown once it has a game, and minimizable.
 enum InstalledCategory: String, CaseIterable {
-    case windows, xbox, xbox360, ps1, ps2, ps3
+    case windows, xbox, xbox360
 
     var title: String {
         switch self {
         case .windows: return "Windows"
         case .xbox: return GameConsole.xbox.title
         case .xbox360: return GameConsole.xbox360.title
-        case .ps1: return GameConsole.ps1.title
-        case .ps2: return GameConsole.ps2.title
-        case .ps3: return GameConsole.ps3.title
         }
     }
 
@@ -38,9 +35,6 @@ enum InstalledCategory: String, CaseIterable {
         case .windows: return nil
         case .xbox: return .xbox
         case .xbox360: return .xbox360
-        case .ps1: return .ps1
-        case .ps2: return .ps2
-        case .ps3: return .ps3
         }
     }
 }
@@ -251,20 +245,17 @@ extension WindowsWorkspaceView {
     }
 
     /// The + tile's picker: a Windows program, or a console game (by its extension, or
-    /// a folder: a PS3 game). The console is read from the game itself where it can be.
+    /// a game folder). The console is read from the game itself where it can be.
     func addPickedFile(_ url: URL) -> Bool {
         let ext = url.pathExtension.lowercased()
         let known: GameConsole?
         switch ext {
         case "xiso": known = .xbox
         case "xex", "zar": known = .xbox360
-        case "cue", "pbp", "ecm", "m3u": known = .ps1
-        case "cso": known = .ps2
         default: known = nil
         }
         let folder = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
-        let consoleFiles: Set<String> = ["xiso", "xex", "zar", "iso", "zip", "7z", "cue", "pbp", "ecm", "m3u",
-                                         "cso", "chd", "bin", "img", "dec"]
+        let consoleFiles: Set<String> = ["xiso", "xex", "zar", "iso", "zip", "7z"]
         guard folder || consoleFiles.contains(ext) else { return false }
         importConsoleGame(url, console: known)
         return true
@@ -368,9 +359,6 @@ extension WindowsWorkspaceView {
         switch console {
         case .xbox: return [Color(red: 0.10, green: 0.32, blue: 0.12), Color(red: 0.04, green: 0.12, blue: 0.05)]
         case .xbox360: return [Color(red: 0.36, green: 0.62, blue: 0.10), Color(red: 0.08, green: 0.20, blue: 0.04)]
-        case .ps1: return [Color(white: 0.62), Color(white: 0.30)]
-        case .ps2: return [Color(red: 0.10, green: 0.16, blue: 0.42), Color(red: 0.02, green: 0.03, blue: 0.10)]
-        case .ps3: return [Color(white: 0.28), Color(white: 0.05)]
         }
     }
 
@@ -428,42 +416,17 @@ extension WindowsWorkspaceView {
             do {
                 coordinator.setWindowsStatus(tr("Downloading %@...", emulator.name))
                 let exe = try await emulator.install()
-                // 3.3: Qt 6 emulators import Windows' ICU (icuuc.dll), which Wine lacks.
-                if ICUForwarders.needed(in: exe.deletingLastPathComponent()) {
-                    coordinator.setWindowsStatus(tr("Downloading %@...", "ICU"))
-                    try await ICUForwarders.ensure(in: exe.deletingLastPathComponent())
-                }
-                // 3.4: Qt 6's window plugin imports mscms (colour profiles). Calling Wine's
-                // ARM64EC mscms from the x64 plugin ended at an empty address in the runtime
-                // (c000001d, mscms.dll+0x50580) on every PS1 start, and with mscms turned
-                // off qwindows.dll could not load at all. A small x64 mscms.dll beside the
-                // emulator answers "no colour profile" and Qt draws in sRGB.
-                if FileManager.default.fileExists(atPath: exe.deletingLastPathComponent().appendingPathComponent("Qt6Core.dll").path) {
-                    QtColorStub.install(beside: exe)
-                    if wine_process_is_running() == 0, wineserver_is_running() == 0 {
-                        let key = "Software\\Wine\\AppDefaults\\" + exe.lastPathComponent + "\\DllOverrides"
-                        _ = try? EARegistry.write([SteamInstallValue(hive: .user, key: key, name: "mscms", data: .string("native,builtin"),
-                                                                     followsInstall: true)], prefix: MadeiraDock.prefix)
-                    }
-                }
                 var profile = windowsLibrary.profile(for: "console:" + game.id, title: game.title)
                 if game.console == .xbox {
                     consoleGames.writeXemuConfig(beside: exe)
                     profile.vulkanMode = "On"      // MoltenVK for xemu's Vulkan renderer
                 }
-                let firmware = ConsoleLaunch.installsPS3Firmware(game.console)
                 profile.arguments = ConsoleLaunch.prepare(game, exe: exe)
                 // Xenia's code needs AVX, which the x86 translation then provides.
                 // Xenia's Windows build needs AVX. 3.4: iDeck's own xemu build targets x86-64-v2
                 // (no AVX), so xemu runs without the slower AVX translation.
                 if game.console == .xbox360 { profile.avxEnabled = true }
-                // 3.3: the console's own controller on screen (a DualShock for PlayStation games).
-                VirtualPadStyle.current = game.console.padStyle
                 coordinator.launchWindowsProgram(at: exe, profile: profile, detectInstaller: false)
-                if firmware {
-                    installMessage = tr("RPCS3 is installing the PlayStation 3 system software. When it finishes, close it and start the game again.")
-                    isShowingInstallResult = true
-                }
             } catch {
                 coordinator.setWindowsStatus("Windows Ready")
                 installMessage = error.localizedDescription
@@ -475,7 +438,7 @@ extension WindowsWorkspaceView {
 
 }
 
-/// A console game's page (Xbox, Xbox 360, PlayStation 1 to 3): the store games' page
+/// A console game's page (Xbox, Xbox 360): the store games' page
 /// (cover, title, Launch, Game settings, Remove), with what the disc says about the game.
 struct ConsoleGameDetailsSheet: View {
     let game: ConsoleGame
@@ -507,7 +470,7 @@ struct ConsoleGameDetailsSheet: View {
             DetailCard(title: game.console.title) {
                 DetailRow(title: tr("Console"), showsDivider: true) { Text(game.console.title).foregroundColor(.gray) }
                 if let id = game.titleID {
-                    DetailRow(title: game.console.isPlayStation ? tr("Serial") : tr("Title ID"), showsDivider: true) {
+                    DetailRow(title: tr("Title ID"), showsDivider: true) {
                         Text(id).foregroundColor(.gray).monospaced()
                     }
                 }
