@@ -1,0 +1,139 @@
+name: XeniOS core for iDeck
+
+# Builds XeniOS (https://github.com/xenios-jp/XeniOS, Xenia for iOS, BSD-3-Clause)
+# as XeniOSCore.framework with patches/xenios, and publishes it as the release
+# "xenios-ideck". iDeck's IPA build puts the framework in iDeck.app/Frameworks, and
+# iDeck runs Xbox 360 games with it natively (no Wine), as the XeniOS app does.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "patches/xenios/**"
+      - ".github/workflows/xenios.yml"
+
+permissions:
+  contents: write
+
+env:
+  XENIOS_REPO: https://github.com/xenios-jp/XeniOS.git
+  XENIOS_COMMIT: 0761cac73829cbb7dc2b85ba4060fe01e6d4bb27
+  RELEASE_TAG: xenios-ideck
+
+jobs:
+  build:
+    name: XeniOSCore.framework (iOS arm64)
+    runs-on: xcode-27
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: ideck
+      - name: Select Xcode 27
+        run: |
+          set -euo pipefail
+          xcode="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+          [ -n "$xcode" ] || { ls -d /Applications/Xcode*.app; exit 1; }
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+      - name: Install Metal Toolchain
+        run: |
+          for attempt in 1 2 3 4 5; do
+            sudo xcodebuild -downloadComponent MetalToolchain && exit 0
+            sleep $((attempt * 30))
+          done
+          exit 1
+      - name: Clone XeniOS
+        run: |
+          set -euo pipefail
+          git clone "$XENIOS_REPO" xenios
+          git -C xenios checkout --detach "$XENIOS_COMMIT"
+      - name: Apply iDeck's patches
+        working-directory: xenios
+        run: |
+          set -euo pipefail
+          for p in ../ideck/patches/xenios/*.patch; do
+            echo "Applying $p"
+            git apply --check "$p"
+            git apply "$p"
+          done
+      - name: Tools
+        run: python3 -m pip install --break-system-packages cmake ninja meson mako pyyaml || python3 -m pip install cmake ninja meson mako pyyaml
+      - name: Slang
+        working-directory: xenios
+        run: ./xenia-build.py slang
+      - name: Submodules and data
+        working-directory: xenios
+        run: |
+          set -euo pipefail
+          git submodule update --init --depth=1 -j"$(sysctl -n hw.ncpu)" \
+            $(grep -oE 'path = .+' .gitmodules | sed 's/path = //' \
+              | grep -Ev '^(third_party/DirectXShaderCompiler|third_party/mesa)$')
+          git submodule update --init --recursive --depth=1 -j"$(sysctl -n hw.ncpu)" third_party/wxWidgets
+          ./xenia-build.py fetchdata
+      - name: Host shader tool
+        working-directory: xenios
+        run: |
+          set -euo pipefail
+          cmake -S . -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-host --target xenia-shader-cc
+          tool="$(find build-host -type f -name xenia-shader-cc -perm -u+x -print -quit)"
+          echo "XENIA_SHADER_CC=$PWD/$tool" >> "$GITHUB_ENV"
+      - name: Configure (iOS, embed)
+        working-directory: xenios
+        run: |
+          set -euo pipefail
+          cmake -S . -B build-ios -G "Ninja Multi-Config" \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 \
+            -DCMAKE_CONFIGURATION_TYPES=Release \
+            -DXENIA_BUILD_IOS_TRACE_APP=OFF \
+            -DXENIA_IOS_EMBED=ON \
+            -DXENIA_IOS_COMPATIBILITY_DATA_DIR="$PWD/build/data_repos/game-compatibility" \
+            -DXENIA_IOS_HOST_SHADER_COMPILER="$XENIA_SHADER_CC"
+      - name: Build XeniOSCore.framework
+        working-directory: xenios
+        run: |
+          set -euo pipefail
+          cmake --build build-ios --config Release --target xenios-embed
+          fw="$(find build-ios -type d -name XeniOSCore.framework -print -quit)"
+          [ -n "$fw" ] || { echo "::error::XeniOSCore.framework was not built"; exit 1; }
+          nm -gU "$fw/XeniOSCore" | grep xenios_embed
+          mkdir -p ../out
+          cp -R "$fw" ../out/
+          cp LICENSE ../out/XeniOS-LICENSE.txt
+          cp ../ideck/patches/xenios/*.patch ../out/
+          (cd ../out && ditto -c -k --keepParent XeniOSCore.framework XeniOSCore.framework.zip)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: xenios-core
+          path: out
+
+  # The token can create releases from a GitHub-hosted Linux runner (the macOS one was
+  # refused with HTTP 403), as the xemu workflow does.
+  publish:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: xenios-core
+          path: out
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd out && zip -q ../xenios-ideck-core.zip XeniOSCore.framework.zip XeniOS-LICENSE.txt *.patch)
+          notes="XeniOS (https://github.com/xenios-jp/XeniOS/commit/$XENIOS_COMMIT, BSD-3-Clause, license included) built as XeniOSCore.framework with iDeck's patches/xenios, for iDeck's Xbox 360 games."
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" xenios-ideck-core.zip --clobber
+            gh release edit "$RELEASE_TAG" --notes "$notes"
+          else
+            gh release create "$RELEASE_TAG" xenios-ideck-core.zip --prerelease \
+              --title "XeniOS core for iDeck" --notes "$notes" --target "$GITHUB_SHA"
+          fi

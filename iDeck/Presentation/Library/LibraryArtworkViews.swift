@@ -137,6 +137,9 @@ struct GOGArtworkView: View {
     var fill = false
     /// Shown instead of the controller icon when no address gave a picture.
     var fallbackTitle: String? = nil
+    /// 3.3.1: keep the right side of a wide picture. Some Xbox covers are the whole
+    /// case scan (back, spine, front), and the centre showed the back and the spine.
+    var keepsRight = false
     @State var index = 0
 
     var body: some View {
@@ -145,7 +148,8 @@ struct GOGArtworkView: View {
                 ArtworkImage(url: urls[index], failed: { index += 1 }) { image in
                     if fill {
                         image.resizable().scaledToFill()
-                            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
+                                   alignment: keepsRight ? .trailing : .center)
                             .clipped()
                     } else {
                         image.resizable().scaledToFit()

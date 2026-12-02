@@ -32,12 +32,13 @@ class ActionsNativeDispatchMatrix(unittest.TestCase):
         
         self.assertEqual("false", field_default("export_runtime_kit"))
 
-    def test_native_build_not_enabled_on_pull_requests(self):
+    def test_native_build_on_pushes_and_pull_requests_once_approved(self):
+        # 3.3.1: a pull request builds the same native IPA as main (the owner's request),
+        # under the same approval variable.
         native = re.search(r"^\s+IDECK_NATIVE_BUILD: (.+)$", WORKFLOW, re.MULTILINE)
         self.assertIsNotNone(native)
         self.assertIn("(github.event_name == 'workflow_dispatch')", native.group(1))
-        self.assertIn("github.event_name == 'push' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true'", native.group(1))
-        self.assertNotIn("github.event_name == 'pull_request'", native.group(1))
+        self.assertIn("github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true'", native.group(1))
         self.assertIn("this PR build does not contain FEX, Wine, DXMT or D3D12", WORKFLOW)
 
     def test_wow64_and_mono_require_native_consent(self):

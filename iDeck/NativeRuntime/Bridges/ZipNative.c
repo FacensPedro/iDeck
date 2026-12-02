@@ -7,7 +7,22 @@
 #include <unistd.h>
 #include <zlib.h>
 
+/* 3.3.1: progress of the unpacking running now, .zip (here) and .7z (SevenZipExtract.c). */
+static volatile unsigned long long g_unpack_done = 0, g_unpack_total = 0;
+
+void ideck_unpack_progress_reset(unsigned long long total) {
+    __atomic_store_n(&g_unpack_done, 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&g_unpack_total, total, __ATOMIC_RELAXED);
+}
+void ideck_unpack_progress_add_total(unsigned long long total) { __atomic_fetch_add(&g_unpack_total, total, __ATOMIC_RELAXED); }
+void ideck_unpack_progress_add(unsigned long long bytes) { __atomic_fetch_add(&g_unpack_done, bytes, __ATOMIC_RELAXED); }
+void ideck_unpack_progress(unsigned long long *done, unsigned long long *total) {
+    if (done) *done = __atomic_load_n(&g_unpack_done, __ATOMIC_RELAXED);
+    if (total) *total = __atomic_load_n(&g_unpack_total, __ATOMIC_RELAXED);
+}
+
 static int write_all(int fd, const uint8_t *bytes, size_t length) {
+    ideck_unpack_progress_add(length);
     while (length > 0) {
         ssize_t written = write(fd, bytes, length);
         if (written < 0) {

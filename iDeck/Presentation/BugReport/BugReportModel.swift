@@ -248,6 +248,39 @@ final class BugReportModel: ObservableObject {
 
     /// Clears every log the bug list reads: iDeck's own log, the last Wine log
     /// and the benchmark reports. Live JIT state is checked again, not cleared.
+    /// 3.3.1: the folder of each game's session log, kept beside madeira-log.txt.
+    static var gameLogsFolder: URL? {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("logs", isDirectory: true)
+    }
+
+    /// "1.2 MB · 30/11 02:45" for a log file, nil when it is missing or empty.
+    static func details(_ url: URL?) -> String? {
+        guard let url, let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
+              let size = values.fileSize, size > 0 else { return nil }
+        let bytes = ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
+        guard let date = values.contentModificationDate else { return bytes }
+        return bytes + " · " + date.formatted(date: .abbreviated, time: .shortened)
+    }
+
+    /// Every diagnostic file Clear logs removes, added up, for its row.
+    static var clearableSize: String? {
+        let fm = FileManager.default
+        var total: Int64 = 0
+        func add(_ url: URL?) {
+            guard let url else { return }
+            var folder: ObjCBool = false
+            guard fm.fileExists(atPath: url.path, isDirectory: &folder) else { return }
+            if folder.boolValue, let walker = fm.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey]) {
+                for case let file as URL in walker { total += Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+            } else {
+                total += Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+            }
+        }
+        [AppLog.fileURL, wineLogURL, SystemCoordinator.failedWineLogURL, BenchmarkSession.folder, gameLogsFolder].forEach(add)
+        return total > 0 ? ByteCountFormatter.string(fromByteCount: total, countStyle: .file) : nil
+    }
+
     func clearLogs() {
         scanGeneration += 1
         lastScanStamp = nil
@@ -260,6 +293,8 @@ final class BugReportModel: ObservableObject {
         }
         // 3.3: the benchmark reports (one per game session) go with the logs.
         try? FileManager.default.removeItem(at: BenchmarkSession.folder)
+        // 3.3.1: and every game's own session log (Documents/logs/<program>-<date>.txt).
+        if let games = Self.gameLogsFolder { try? FileManager.default.removeItem(at: games) }
         hasAppLog = false
         hasWineLog = false
         wineFinding = nil

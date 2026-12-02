@@ -174,6 +174,8 @@ enum MemoryGuard {
     static let overrideKey = "compatibility.memoryOverride.v1"
     /// What the session sampler keeps while a game runs, read after iDeck restarts.
     static let sessionGameKey = "diagnostics.sessionGameID"
+    /// 3.3.1: set while the game is paused because iDeck is in the background.
+    static let backgroundKey = "diagnostics.sessionPausedInBackground"
     static let lowestAvailableKey = "diagnostics.sessionLowestAvailableMiB"
     static let peakKey = "diagnostics.sessionPeakMiB"
     /// Below this, at the last sample before iDeck stopped, the stop counts as iOS's memory limit.
@@ -207,6 +209,16 @@ enum MemoryGuard {
         guard sessionWasRunning, let game = defaults.string(forKey: sessionGameKey), !game.isEmpty else { return }
         let lowest = defaults.object(forKey: lowestAvailableKey) as? Int ?? -1
         let peak = defaults.object(forKey: peakKey) as? Int ?? -1
+        // 3.3.1: iDeck was in the background with the game paused, and iOS ended it there
+        // (as it ends any suspended app). Not the game's crash: it is not counted as one.
+        if defaults.object(forKey: backgroundKey) != nil {
+            defaults.removeObject(forKey: backgroundKey)
+            let reason = "iOS closed iDeck while it was in the background (the game was paused there); the game did not crash"
+            LaunchReport.finish(game: game, reason: reason, ntstatus: nil, runtimeTrap: false, appStopped: false)
+            AppLog.record("[memory-guard] \(game): \(reason); peak \(peak) MiB")
+            defaults.removeObject(forKey: sessionGameKey)
+            return
+        }
         let memory = wasMemoryKill(lowestAvailableMiB: lowest)
         let reason = memory
             ? "iOS stopped iDeck for lack of memory while the game ran (\(lowest) MiB left at the last sample)"
@@ -302,7 +314,11 @@ enum DependencyCheck {
     /// without a file (API sets): never reported missing.
     static let providedPrefixes = ["api-ms-", "ext-ms-", "msvcp", "msvcr", "vcruntime", "vcomp", "concrt", "ucrtbase",
                                    "mfc", "d3dx", "d3dcompiler", "xinput", "xaudio", "x3daudio", "xapofx", "steam_api",
-                                   "openal", "physxloader", "nvcuda", "nvapi", "amd_ags", "galaxy"]
+                                   "openal", "physxloader", "nvcuda", "nvapi", "amd_ags", "galaxy",
+                                   // 3.3.1: AMD's Mantle (Dragon Age: Inquisition, Battlefield 4) is
+                                   // loaded only when present, as on any non-AMD PC; wldap32 ships in
+                                   // the runtime (arm64ec_extra_modules) but not as a file the check sees.
+                                   "mantle", "wldap32"]
 
     /// Plain DirectX libraries (no COM registration, no device access) that Wine may or
     /// may not carry under every name: looked up in the system folders like any other

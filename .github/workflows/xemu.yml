@@ -1,0 +1,121 @@
+name: xemu for iDeck
+
+# Builds xemu (the original Xbox emulator) for Windows x64 with iDeck's patches and
+# publishes it as the release "xemu-ideck", which iDeck downloads for Xbox games.
+# - patches/xemu/xemu-no-geometry-shader.patch: draws without geometry shaders, which
+#   the GPU on iOS (Metal, through MoltenVK) does not have.
+# - built for x86-64-v2 (SSE4.2, no AVX/AVX2): the official build targets x86-64-v3,
+#   whose AVX the 64-bit translator on iOS runs slower and only with AVX translation on.
+# xemu is GPL-2.0: the release names the upstream commit and carries the patch.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "patches/xemu/**"
+      - ".github/workflows/xemu.yml"
+
+permissions:
+  contents: write
+
+env:
+  XEMU_REPO: https://github.com/xemu-project/xemu.git
+  XEMU_COMMIT: 7632d78ea83ba3f0aa0eeeeae40a66b87714857a
+  RELEASE_TAG: xemu-ideck
+
+jobs:
+  source:
+    name: Patched source package
+    runs-on: ubuntu-26.04
+    outputs:
+      pkg_version: ${{ steps.version.outputs.pkg_version }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Clone xemu
+        run: |
+          git clone --filter=blob:none "$XEMU_REPO" xemu
+          git -C xemu checkout --detach "$XEMU_COMMIT"
+      - name: Apply iDeck's patches
+        run: |
+          for p in patches/xemu/*.patch; do
+            echo "Applying $p"
+            git -C xemu apply --check "../$p"
+            git -C xemu apply "../$p"
+          done
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y meson zstd
+      - name: Version
+        id: version
+        working-directory: xemu
+        run: |
+          TAG=$(git describe --tags --match 'v*' 2>/dev/null || echo "v0.0.0")
+          echo "pkg_version=${TAG#v}-ideck" >> "$GITHUB_OUTPUT"
+      - name: Source package
+        working-directory: xemu
+        run: |
+          pkg="xemu-${{ steps.version.outputs.pkg_version }}"
+          ./scripts/archive-source.sh "$pkg.tar" "./$pkg/"
+          echo -n "$XEMU_COMMIT" > XEMU_COMMIT
+          echo -n "${{ steps.version.outputs.pkg_version }}" > XEMU_VERSION
+          tar -r --file "$pkg.tar" --transform "s,^./,./$pkg/," ./XEMU_COMMIT ./XEMU_VERSION
+          zstd "$pkg.tar"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: xemu-src
+          path: xemu/xemu-*.tar.zst
+          compression-level: 0
+
+  windows:
+    name: Windows x64 build
+    needs: source
+    runs-on: ubuntu-26.04
+    container:
+      image: ghcr.io/xemu-project/xemu-win64-toolchain-gcc:sha-2881edd
+    defaults:
+      run:
+        shell: bash
+    env:
+      CROSSPREFIX: x86_64-w64-mingw32.static-
+      CROSSAR: x86_64-w64-mingw32.static-gcc-ar
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: xemu-src
+      - name: Extract
+        run: |
+          apt-get update && apt-get install -qy curl zstd
+          tar -xf xemu-*.tar.zst --strip-components=2
+      - name: Compile
+        run: ./build.sh -p win64-cross -Dx86_version=2
+      - uses: actions/upload-artifact@v7
+        with:
+          name: xemu-ideck-windows-x86_64
+          path: dist
+
+  publish:
+    name: Publish release
+    needs: [source, windows]
+    runs-on: ubuntu-26.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: xemu-ideck-windows-x86_64
+          path: dist
+      - name: Package
+        run: |
+          cp patches/xemu/*.patch dist/
+          cp LICENSE dist/iDeck-LICENSE 2>/dev/null || true
+          (cd dist && zip -r ../xemu-ideck-windows-x86_64.zip .)
+      - name: Publish
+        run: |
+          notes="xemu ${{ needs.source.outputs.pkg_version }} for iDeck: upstream https://github.com/xemu-project/xemu/commit/$XEMU_COMMIT with patches/xemu (draws without geometry shaders; x86-64-v2). xemu is GPL-2.0; its source is at that commit and the patch is in the archive."
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" xemu-ideck-windows-x86_64.zip --clobber
+            gh release edit "$RELEASE_TAG" --notes "$notes"
+          else
+            gh release create "$RELEASE_TAG" xemu-ideck-windows-x86_64.zip --prerelease \
+              --title "xemu for iDeck" --notes "$notes" --target "$GITHUB_SHA"
+          fi

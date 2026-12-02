@@ -25,4 +25,12 @@ int ideck_zip_inflate_raw(const uint8_t *src, size_t src_len, uint8_t *dst, size
 /// Writes a stored ZIP entry (method 0) into an open file.
 int ideck_zip_write_to_fd(const uint8_t *src, size_t src_len, int fd);
 
+/// 3.3.1: progress of the unpacking running now (.zip writes here, .7z in
+/// SevenZipExtract.c), for "Importing ... 42%". Reset before an unpack; each entry point
+/// adds the bytes it will write to the total, and every write adds to the done count.
+void ideck_unpack_progress_reset(unsigned long long total);
+void ideck_unpack_progress_add_total(unsigned long long total);
+void ideck_unpack_progress_add(unsigned long long bytes);
+void ideck_unpack_progress(unsigned long long *done, unsigned long long *total);
+
 #endif

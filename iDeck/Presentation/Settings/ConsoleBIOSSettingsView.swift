@@ -12,7 +12,6 @@ struct ConsoleBIOSSettingsView: View {
     @ObservedObject private var consoles = ConsoleGames.shared
     @State private var picking = false
     @State private var message: String?
-    @State private var failed = false
     @State private var refresh = 0
 
     private typealias SystemFile = ConsoleGames.SystemFile
@@ -25,7 +24,7 @@ struct ConsoleBIOSSettingsView: View {
                 } label: {
                     Label(tr("Install BIOS"), systemImage: "square.and.arrow.down")
                 }
-                .disabled(consoles.importing != nil)
+                .disabled(consoles.installingSystem != nil)
             } footer: {
                 Text(tr("Pick the files together, or a .zip or .7z with them: iDeck recognises each one."))
             }
@@ -47,10 +46,8 @@ struct ConsoleBIOSSettingsView: View {
                             Task { @MainActor in
                                 do {
                                     try await consoles.downloadPS3Firmware()
-                                    failed = false
-                                    message = tr("Installed: %@", tr("System software"))
+                                    message = nil
                                 } catch {
-                                    failed = true
                                     message = error.localizedDescription
                                 }
                                 refresh += 1
@@ -60,7 +57,7 @@ struct ConsoleBIOSSettingsView: View {
                                 .font(.title3)
                         }
                         .buttonStyle(.borderless)
-                        .disabled(consoles.importing != nil)
+                        .disabled(consoles.installingSystem != nil)
                         .accessibilityLabel(tr("Download"))
                     }
                 }
@@ -68,13 +65,13 @@ struct ConsoleBIOSSettingsView: View {
             } header: {
                 Text("PlayStation 3")
             } footer: {
-                Text(tr("The PlayStation 3 system software comes from Sony's update server. RPCS3 installs it the first time a PS3 game starts."))
+                Text(tr("The PlayStation 3 system software comes from Sony's update server."))
             }
-            if let name = consoles.importing {
+            if let name = consoles.installingSystem {
                 Section { HStack { ProgressView(); Text(tr("Importing %@...", name)) } }
             }
             if let message {
-                Section { Text(message).foregroundColor(failed ? .red : .green) }
+                Section { Text(message).foregroundColor(.red) }
             }
         }
         .navigationTitle("BIOS")
@@ -82,11 +79,10 @@ struct ConsoleBIOSSettingsView: View {
             guard case .success(let urls) = result, !urls.isEmpty else { return }
             Task { @MainActor in
                 do {
-                    let installed = try await consoles.installSystemFiles(from: urls)
-                    failed = false
-                    message = tr("Installed: %@", installed.map { $0.console.title + " " + tr($0.title) }.joined(separator: ", "))
+                    // 3.3: the rows say what is installed; only a failure gets a line.
+                    try await consoles.installSystemFiles(from: urls)
+                    message = nil
                 } catch {
-                    failed = true
                     message = error.localizedDescription
                 }
                 refresh += 1

@@ -40,6 +40,38 @@ enum SteamSignIn {
         return usable(accountName: tokens.accountName, refreshToken: tokens.refreshToken, now: Date())
     }
 
+    /// 3.3.1: asks Steam for a renewed sign-in (IAuthenticationService.GenerateAccessTokenForApp,
+    /// renewal_type 1), as Valve's client does before its token runs out. Steam sends a new
+    /// refresh token when the old one is near its end or was replaced; it is stored and
+    /// returned. Nil when Steam gives none (the old one stays) or refuses (signed out elsewhere).
+    static func renewRefreshToken() async -> String? {
+        guard let tokens = SteamTokenStore().loadTokens(), let steamID = try? MadeiraDock.subject(tokens.refreshToken) else { return nil }
+        var request = URLRequest(url: URL(string: "https://api.steampowered.com/IAuthenticationService/GenerateAccessTokenForApp/v1/")!)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 15
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var form = URLComponents()
+        form.queryItems = [URLQueryItem(name: "refresh_token", value: tokens.refreshToken),
+                           URLQueryItem(name: "steamid", value: String(steamID)),
+                           URLQueryItem(name: "renewal_type", value: "1")]
+        request.httpBody = form.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").data(using: .utf8)
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let body = root["response"] as? [String: Any] else {
+            SteamLog.event("[steam-signin] renewal refused by Steam")
+            return nil
+        }
+        let access = body["access_token"] as? String ?? tokens.accessToken
+        guard let renewed = body["refresh_token"] as? String, !renewed.isEmpty else {
+            SteamLog.event("[steam-signin] renewal: the sign-in is still accepted, no new token")
+            return access.isEmpty ? nil : tokens.refreshToken
+        }
+        _ = Self.store(accountName: tokens.accountName, refreshToken: renewed, accessToken: access)
+        SteamLog.event("[steam-signin] renewal: new sign-in stored")
+        return renewed
+    }
+
     static func signOut() {
         SteamTokenStore().clearTokens()
         SteamLog.event("[steam-signin] signed out")

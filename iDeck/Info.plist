@@ -30,6 +30,20 @@
 		<true/>
 		<key>NSExceptionDomains</key>
 		<dict>
+			<key>download.xbox.com</key>
+			<dict>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+			<key>xboxunity.net</key>
+			<dict>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
 			<key>ps3.update.playstation.net</key>
 			<dict>
 				<key>NSIncludesSubdomains</key>

@@ -265,8 +265,8 @@
         "DispatchQueue",
         "dispatch_get_main_queue",
         "dispatch_async",
-        "DispatchSource",
-        "DispatchSemaphore"
+        "DispatchSemaphore",
+        "DispatchSource"
       ],
       "used": true,
       "used_via": "iDeck"
@@ -289,7 +289,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 68,
+      "api_symbols": 69,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 146,
+      "files": 148,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -787,7 +787,7 @@
         "iDeck/Application/SystemCoordinator+JIT.swift",
         "iDeck/Application/SystemCoordinator+Launch.swift"
       ],
-      "files": 36,
+      "files": 37,
       "framework": "UIKit",
       "group": "Interface",
       "linked_by_madeira": false,

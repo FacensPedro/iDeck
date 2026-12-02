@@ -320,6 +320,20 @@ extension SystemCoordinator {
                 outcome.reason = ea
             }
         }
+        // 3.3.1: Xenia puts the Xbox 360's memory at a power-of-two address (4, 8, 16 GB...),
+        // and iOS keeps every one of them for itself; say so instead of Xenia's
+        // "Nested Exception" box.
+        if let endedGame, endedGame.hasPrefix("console:xbox360:"),
+           Self.sessionLogContains(["size=0x40000000 -> 0xc0000018"], logURL: Self.wineLogURL, since: wineLogStartOffset) {
+            UserDefaults.standard.set(Date(), forKey: ConsoleLaunch.xeniaRefusedKey)
+            outcome.reason = "Execution Error: " + tr("Xenia could not place the Xbox 360's memory: it needs it at a fixed address (4, 8, 16 GB and so on) and iOS reserves all of those for itself on this device. Xbox 360 games cannot run with this version of Xenia.")
+        }
+        // 3.4: xemu needs geometry shaders, which Metal (MoltenVK) does not have; it stopped
+        // with "Windows program stopped (Wine exit code 3)" and named no cause.
+        if let endedGame, endedGame.hasPrefix("console:xbox:"), ConsoleLaunch.xemuLacksGeometryShaders() {
+            UserDefaults.standard.set(Date(), forKey: ConsoleLaunch.xemuRefusedKey)
+            outcome.reason = "Execution Error: " + tr("xemu needs geometry shaders to draw the Xbox's graphics, and the GPU on iOS (Metal, through MoltenVK) does not have them: xemu stops on its first shader with OpenGL and with Vulkan alike. Original Xbox games cannot run with this version of xemu.")
+        }
         sessionStartedAt = nil
         // A Steam game started without Steam's client that asked for it and closed
         // (SteamAPI_RestartAppIfNecessary: steam://run/<app>, then exit code 0).
@@ -338,6 +352,11 @@ extension SystemCoordinator {
             outcome.reason += " DLL check before the start: " + check.summary + "."
         }
         DependencyCheck.last = nil
+        // 3.3.1: a program of the session that died in translated code (Ubisoft Connect's
+        // upc.exe under a Steam game that kept running) gets its bytes read too, not only a
+        // launch that failed.
+        let guestLogStart = wineLogStartOffset
+        DispatchQueue.global(qos: .utility).async { Self.dumpGuestCode(since: guestLogStart) }
         // iDeck Auto DLL Manager: a DLL the start failed on (c0000135) that an official
         // component ships is downloaded now and put in place at the next start.
         if outcome.ntstatus == 0xC0000135 || outcome.reason.hasPrefix("Execution Error"),

@@ -1,0 +1,173 @@
+diff --git a/cmake/ios/App.cmake b/cmake/ios/App.cmake
+index 3eed424..1278468 100644
+--- a/cmake/ios/App.cmake
++++ b/cmake/ios/App.cmake
+@@ -190,3 +190,37 @@ add_custom_target(xenia-app-ios-package
+   DEPENDS xenia-app
+   VERBATIM)
+ xe_target_defaults(xenia-app)
++
++# iDeck: XeniOS's core as XeniOSCore.framework, for another app to load (xenios_embed.mm).
++option(XENIA_IOS_EMBED "Build XeniOSCore.framework for embedding" OFF)
++if(XENIA_IOS_EMBED)
++  get_target_property(_xe_embed_libs xenia-app LINK_LIBRARIES)
++  get_target_property(_xe_embed_sources xenia-app SOURCES)
++  list(FILTER _xe_embed_sources EXCLUDE REGEX "windowed_app_main_ios\\.mm$|\\.entitlements$")
++  add_library(xenios-embed SHARED
++    ${_xe_embed_sources}
++    ${PROJECT_SOURCE_DIR}/src/xenia/ui/ios/app/xenios_embed.mm)
++  set_target_properties(xenios-embed PROPERTIES
++    FRAMEWORK TRUE
++    OUTPUT_NAME "XeniOSCore"
++    MACOSX_FRAMEWORK_IDENTIFIER "com.xenios.core"
++    MACOSX_FRAMEWORK_BUNDLE_VERSION "1"
++    MACOSX_FRAMEWORK_SHORT_VERSION_STRING "1.0"
++    INSTALL_NAME_DIR "@rpath")
++  target_link_libraries(xenios-embed PRIVATE ${_xe_embed_libs})
++  target_include_directories(xenios-embed PRIVATE
++    "${PROJECT_SOURCE_DIR}/third_party/rapidjson/include")
++  target_compile_definitions(xenios-embed PRIVATE
++    XBYAK_NO_OP_NAMES
++    XBYAK_ENABLE_OMITTED_OPERAND)
++  target_link_options(xenios-embed PRIVATE
++    "-Wl,-u,___clear_cache"
++    "-Wl,-exported_symbol,_xenios_embed_start"
++    "-Wl,-exported_symbol,_xenios_embed_hide"
++    "-Wl,-exported_symbol,_xenios_embed_version")
++  xe_embed_compressed_bundle(xenios-embed "${XENIA_DATA_REPOS_DIR}/x360db/games.json" game_db)
++  xe_embed_compressed_bundle(xenios-embed "${PROJECT_SOURCE_DIR}/assets/xdb/games.json" xbox_db)
++  xe_embed_binary_assets(xenios-embed "${PROJECT_SOURCE_DIR}/assets/icons" icons)
++  xe_embed_compressed_bundle(xenios-embed "${XENIA_IOS_COMPATIBILITY_DATA_DIR}" game_compat)
++  xe_target_defaults(xenios-embed)
++endif()
+diff --git a/src/xenia/ui/ios/app/ios_app_delegate.mm b/src/xenia/ui/ios/app/ios_app_delegate.mm
+index 4ebdb70..79e2f68 100644
+--- a/src/xenia/ui/ios/app/ios_app_delegate.mm
++++ b/src/xenia/ui/ios/app/ios_app_delegate.mm
+@@ -34,6 +34,10 @@
+ DECLARE_path(log_file);
+ DECLARE_bool(log_to_stdout);
+ 
++// iDeck: set by xenios_embed.mm when XeniOS runs inside another app; a game's exit
++// returns to that app instead of XeniOS's launcher.
++void (*xe_ios_embed_exit_hook)(void) = nullptr;
++
+ @implementation XeniaAppDelegate {
+   std::unique_ptr<xe::ui::IOSWindowedAppContext> app_context_;
+   std::unique_ptr<xe::ui::WindowedApp> app_;
+@@ -237,7 +241,13 @@ DECLARE_bool(log_to_stdout);
+         [typed_text release];
+         return true;
+       });
+-  app_context_->set_game_exited_callback([vc]() { [vc showLauncherOverlay]; });
++  app_context_->set_game_exited_callback([vc]() {
++    if (xe_ios_embed_exit_hook) {
++      xe_ios_embed_exit_hook();
++      return;
++    }
++    [vc showLauncherOverlay];
++  });
+   app_context_->set_game_launch_failed_callback([vc](const std::string& reason) {
+     [vc presentGameLaunchFailureAlertWithMessage:ToNSString(reason)];
+   });
+diff --git b/src/xenia/ui/ios/app/xenios_embed.mm b/src/xenia/ui/ios/app/xenios_embed.mm
+new file mode 100644
+index 0000000..e236af9
+--- /dev/null
++++ b/src/xenia/ui/ios/app/xenios_embed.mm
+@@ -0,0 +1,95 @@
++/**
++ * iDeck: XeniOS as a framework inside another app (XeniOSCore.framework).
++ *
++ * The host app (iDeck) loads the framework with dlopen and calls
++ * xenios_embed_start() with a game's path: XeniOS gets its own UIWindow on the
++ * host's active window scene, boots as XeniaAppDelegate would at launch, and
++ * starts the game without the "A link wants to launch" question. When the game
++ * exits, the window is hidden and the host's callback runs.
++ */
++
++#import <UIKit/UIKit.h>
++
++#include <string>
++
++#import "xenia/ui/ios/app/ios_app_delegate.h"
++#import "xenia/ui/ios/app/ios_main_view_controller.h"
++
++#include <filesystem>
++
++extern void (*xe_ios_embed_exit_hook)(void);
++
++@interface XeniaViewController (XeniOSEmbed)
++- (void)proceedWithExternalLaunchPath:(const std::filesystem::path&)path
++                          displayName:(NSString*)display_name;
++@end
++
++static XeniaAppDelegate* g_embed_delegate = nil;
++static UIWindow* g_embed_window = nil;
++static void (*g_host_exit)(void) = nullptr;
++
++static void xenios_embed_on_exit(void) {
++  dispatch_async(dispatch_get_main_queue(), ^{
++    g_embed_window.hidden = YES;
++    if (g_host_exit) {
++      g_host_exit();
++    }
++  });
++}
++
++static UIWindowScene* xenios_embed_scene(void) {
++  UIWindowScene* fallback = nil;
++  for (UIScene* scene in UIApplication.sharedApplication.connectedScenes) {
++    if (![scene isKindOfClass:[UIWindowScene class]]) {
++      continue;
++    }
++    if (scene.activationState == UISceneActivationStateForegroundActive) {
++      return (UIWindowScene*)scene;
++    }
++    fallback = (UIWindowScene*)scene;
++  }
++  return fallback;
++}
++
++extern "C" __attribute__((visibility("default"))) int xenios_embed_start(
++    const char* game_path, void (*on_exit)(void)) {
++  if (!game_path || !*game_path || ![NSThread isMainThread]) {
++    return -1;
++  }
++  g_host_exit = on_exit;
++  xe_ios_embed_exit_hook = xenios_embed_on_exit;
++  UIWindowScene* scene = xenios_embed_scene();
++  if (!scene) {
++    return -2;
++  }
++  if (!g_embed_window) {
++    g_embed_window = [[UIWindow alloc] initWithWindowScene:scene];
++    g_embed_window.windowLevel = UIWindowLevelNormal + 1;
++  }
++  if (!g_embed_delegate) {
++    g_embed_delegate = [[XeniaAppDelegate alloc] init];
++    if (![g_embed_delegate bootstrapApplicationWithWindow:g_embed_window
++                                               launchURL:nil
++                                               sourceTag:"ideck"]) {
++      return -3;
++    }
++  }
++  g_embed_window.hidden = NO;
++  [g_embed_window makeKeyAndVisible];
++  XeniaViewController* vc = [g_embed_delegate xeniaViewController];
++  if (!vc) {
++    return -4;
++  }
++  std::filesystem::path path(game_path);
++  NSString* name = [NSString stringWithUTF8String:path.stem().string().c_str()];
++  [vc proceedWithExternalLaunchPath:path displayName:name];
++  return 0;
++}
++
++extern "C" __attribute__((visibility("default"))) void xenios_embed_hide(void) {
++  g_embed_window.hidden = YES;
++}
++
++extern "C" __attribute__((visibility("default"))) const char* xenios_embed_version(void) {
++  return "xenios-embed-1";
++}

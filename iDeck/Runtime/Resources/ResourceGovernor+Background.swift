@@ -31,6 +31,8 @@ extension ResourceGovernor {
         do {
             try AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
             pausedForBackground = true
+            // 3.3.1: if iOS ends iDeck from here, the next start knows it was iOS, not the game.
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: MemoryGuard.backgroundKey)
             AppLog.record("[resources] game paused in the background (audio session off; iOS suspends iDeck)")
         } catch {
             AppLog.record("[resources] could not pause the game in the background: \(error.localizedDescription)")
@@ -38,6 +40,7 @@ extension ResourceGovernor {
     }
 
     func enteringForeground() {
+        UserDefaults.standard.removeObject(forKey: MemoryGuard.backgroundKey)
         if pausedForBackground {
             pausedForBackground = false
             do {

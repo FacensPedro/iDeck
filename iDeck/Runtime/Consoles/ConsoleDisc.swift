@@ -21,7 +21,7 @@ enum ConsoleDisc {
     static func inspect(_ url: URL) -> ConsoleDiscInfo? {
         // A .cue names its tracks: the first one holds the disc's file system.
         if url.pathExtension.lowercased() == "cue" {
-            guard let text = try? String(contentsOf: url, encoding: .utf8) ?? String(contentsOf: url, encoding: .isoLatin1),
+            guard let text = (try? String(contentsOf: url, encoding: .utf8)) ?? (try? String(contentsOf: url, encoding: .isoLatin1)),
                   let range = text.range(of: #"FILE\s+"([^"]+)""#, options: .regularExpression) else { return nil }
             let line = String(text[range])
             guard let first = line.firstIndex(of: "\""), let last = line.lastIndex(of: "\""), first < last else { return nil }
@@ -202,6 +202,33 @@ enum ConsoleDisc {
         return info
     }
 
+    /// 3.3: a PS3 game's own icon, PS3_GAME/ICON0.PNG, which RPCS3 shows as the game's
+    /// picture (it looks nothing up online): from a game folder or a disc image.
+    static func ps3Icon(_ url: URL) -> Data? {
+        let fm = FileManager.default
+        var isFolder: ObjCBool = false
+        guard fm.fileExists(atPath: url.path, isDirectory: &isFolder) else { return nil }
+        if isFolder.boolValue {
+            guard let walker = fm.enumerator(at: url, includingPropertiesForKeys: nil) else { return nil }
+            var fallback: URL?
+            for case let file as URL in walker {
+                if walker.level > 4 { walker.skipDescendants(); continue }
+                guard file.lastPathComponent.uppercased() == "ICON0.PNG" else { continue }
+                if file.deletingLastPathComponent().lastPathComponent.uppercased() == "PS3_GAME" { return try? Data(contentsOf: file) }
+                if fallback == nil { fallback = file }
+            }
+            return fallback.flatMap { try? Data(contentsOf: $0) }
+        }
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let (iso, pvd) = iso9660(handle), let rootLBA = le32(pvd, 156 + 2), let rootSize = le32(pvd, 156 + 10),
+              let game = iso.entries(rootLBA, rootSize).first(where: { $0.folder && $0.name == "PS3_GAME" }),
+              let icon = iso.entries(game.lba, game.size).first(where: { $0.name == "ICON0.PNG" }),
+              icon.size > 0, icon.size < 4 << 20 else { return nil }
+        let data = Data(iso.read(icon.lba, Int(icon.size)))
+        return data.starts(with: [0x89, 0x50, 0x4E, 0x47]) ? data : nil
+    }
+
     /// A PS3 PARAM.SFO: the TITLE and TITLE_ID entries.
     static func sfo(_ b: [UInt8]) -> (id: String?, title: String?)? {
         guard b.count >= 0x14, Array(b[0..<4]) == [0, 0x50, 0x53, 0x46],          // "\0PSF"
@@ -263,7 +290,7 @@ enum ConsoleDisc {
 /// Box art for console games, as a list of addresses tried in order (GOGArtworkView).
 /// 3.3: the first sources often had nothing for a game; each console now has
 /// several, found by the title ID read from the disc, then by the game's name.
-/// - Xbox: MobCat's original Xbox list (covers by XMID, the publisher letters and
+/// - Xbox (3.3.1): xemu's xdb covers by title ID first, as xemu.app shows them; then MobCat's original Xbox list (covers by XMID, the publisher letters and
 ///   serial number the title ID holds; backgrounds by title ID), then libretro's
 ///   box art by name.
 /// - Xbox 360: Microsoft's own box art by title ID, then libretro's box art by name.
@@ -281,6 +308,12 @@ enum ConsoleCovers {
         switch console {
         case .xbox:
             if let id = info?.titleID {
+                // 3.3.1: as xemu does (xemu.app's covers come from its xdb list): the front
+                // cover at titles/<publisher>/<serial>/cover_front, by the XBE's title ID.
+                if let prefix = xmidPrefix(titleID: id) {
+                    let folder = "https://raw.githubusercontent.com/xemu-project/xdb/main/titles/\(prefix.prefix(2))/\(prefix.dropFirst(2))/"
+                    urls += ["cover_front.jpg", "cover_front.png"].compactMap { URL(string: folder + $0) }
+                }
                 urls += await mobcatCovers(titleID: id)
                 if let url = URL(string: "https://raw.githubusercontent.com/\(mobcat)/main/background/\(id.prefix(4))/\(id).jpg") {
                     urls.append(url)
@@ -288,6 +321,10 @@ enum ConsoleCovers {
             }
             for name in names { if let url = await libretro(libretroXbox, name: name) { urls.append(url); break } }
         case .xbox360:
+            // 3.3.1: XboxUnity's covers by title ID first, the source the Xbox 360's own
+            // Aurora dashboard uses; Microsoft's marketplace art after it (http needed the
+            // ATS exception it now has); libretro has almost no Xbox 360 box art.
+            if let id = info?.titleID { urls += await xboxUnityCovers(titleID: id) }
             if let id = info?.titleID?.lowercased() {
                 for scheme in ["https", "http"] {
                     if let url = URL(string: "\(scheme)://download.xbox.com/content/images/66acd000-77fe-1000-9115-d802\(id)/1033/boxartlg.jpg") {
@@ -299,9 +336,40 @@ enum ConsoleCovers {
         case .ps1, .ps2, .ps3:
             // libretro's box art by name: the PS3 disc's own title, else the file's name.
             let repository = libretroPS[console == .ps1 ? 0 : console == .ps2 ? 1 : 2]
-            for name in names { if let url = await libretro(repository, name: name) { urls.append(url); break } }
+            // 3.3.1: the picture by its exact name first, straight from the repository (no
+            // GitHub API: its 60 requests an hour ran out and PS1 games got no cover).
+            if let url = await libretroDirect(repository, names: names) { urls.append(url) }
+            for name in names { if let url = await libretro(repository, name: name), !urls.contains(url) { urls.append(url); break } }
         }
         return urls
+    }
+
+    /// XboxUnity's cover list for a title (CoverInfo.php), best rated first, as large covers.
+    /// The JSON is read for any "CoverID" field, wherever it sits.
+    private static func xboxUnityCovers(titleID: String) async -> [URL] {
+        guard let list = URL(string: "http://xboxunity.net/Resources/Lib/CoverInfo.php?titleid=\(titleID.uppercased())") else { return [] }
+        var request = URLRequest(url: list, timeoutInterval: 15)
+        request.setValue("iDeck", forHTTPHeaderField: "User-Agent")
+        guard let (data, _) = try? await URLSession.shared.data(for: request),
+              let json = try? JSONSerialization.jsonObject(with: data) else { return [] }
+        var found: [(id: String, rank: Double)] = []
+        func walk(_ value: Any) {
+            if let dict = value as? [String: Any] {
+                if let key = dict.keys.first(where: { $0.lowercased() == "coverid" }), let raw = dict[key] {
+                    let id = "\(raw)"
+                    let rating = dict.first(where: { $0.key.lowercased() == "rating" }).map { Double("\($0.value)") ?? 0 } ?? 0
+                    let official = dict.first(where: { $0.key.lowercased() == "official" }).map { "\($0.value)" == "1" } ?? false
+                    if id.allSatisfy(\.isNumber), !id.isEmpty { found.append((id, rating + (official ? 1000 : 0))) }
+                }
+                dict.values.forEach(walk)
+            } else if let array = value as? [Any] {
+                array.forEach(walk)
+            }
+        }
+        walk(json)
+        return found.sorted { $0.rank > $1.rank }.prefix(3).compactMap {
+            URL(string: "http://xboxunity.net/Resources/Lib/Cover.php?size=large&cid=\($0.id)")
+        }
     }
 
     /// The XMID prefix of an Xbox title ID: 0x4D530004 is "MS" and serial 004.
@@ -330,6 +398,47 @@ enum ConsoleCovers {
             $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
                 .flatMap { URL(string: "https://raw.githubusercontent.com/\(mobcat)/main/\($0)") }
         }
+    }
+
+    /// libretro's box art addressed by name, without the GitHub API: the file's own name
+    /// (Redump's, which libretro uses), then without its language tag, then with only its
+    /// first tag. A multi-disc game's "(Disc 1)" picture is a link whose text names the real
+    /// picture; that one is returned.
+    static func libretroDirect(_ repository: String, names: [String]) async -> URL? {
+        func candidates(_ name: String) -> [String] {
+            var list = [name]
+            let languages = name.replacingOccurrences(of: #"\s*\((?:[A-Z][a-z](?:-[A-Z][a-z])?)(?:,[A-Z][a-z](?:-[A-Z][a-z])?)*\)"#,
+                                                      with: "", options: .regularExpression)
+            list.append(languages)
+            if let first = name.range(of: #"^[^(]*\([^)]*\)"#, options: .regularExpression) { list.append(String(name[first])) }
+            var seen = Set<String>()
+            return list.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && seen.insert($0).inserted }
+        }
+        let base = "https://raw.githubusercontent.com/\(repository)/master/Named_Boxarts/"
+        func address(_ name: String) -> URL? {
+            // libretro writes these characters as "_" in its file names.
+            let safe = String(name.map { "&*/:`<>?\\|\"".contains($0) ? "_" : $0 })
+            return safe.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed).flatMap { URL(string: base + $0 + ".png") }
+        }
+        var tried = 0
+        for name in names {
+            for candidate in candidates(name) {
+                guard tried < 6, let url = address(candidate) else { return nil }
+                tried += 1
+                var request = URLRequest(url: url, timeoutInterval: 15)
+                request.setValue("iDeck", forHTTPHeaderField: "User-Agent")
+                guard let (data, response) = try? await URLSession.shared.data(for: request),
+                      (response as? HTTPURLResponse)?.statusCode == 200 else { continue }
+                if data.starts(with: [0x89, 0x50, 0x4E, 0x47]) { return url }
+                // A link: its text is the picture's file name in the same folder.
+                if data.count < 512, let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   text.hasSuffix(".png"), !text.contains("/"),
+                   let target = text.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed).flatMap({ URL(string: base + $0) }) {
+                    return target
+                }
+            }
+        }
+        return nil
     }
 
     private static func normalized(_ text: String) -> String {
