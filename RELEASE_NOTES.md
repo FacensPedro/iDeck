@@ -58,5 +58,10 @@
 ### Builds
 - A pull request builds the same native IPA as main (FEX, Wine, DXMT and Direct3D 12 included, under the same approval), so the IPA can be tried before the merge.
 
+### WoW64 and JIT
+- WoW64 is part of every native build; x64-only packages are no longer supported.
+- The built-in StikJIT is the default JIT method on new installs; StikDebug can still be selected.
+- The diagnostic report shows the state of the native runtime.
+
 ### Version
-- Updated the application version to 3.4 (build 136).
+- Updated the application version to 0.3.4 (build 137).
