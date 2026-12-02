@@ -59,4 +59,4 @@
 - The Wine log of the last failed launch is kept inside iDeck, for Bugs & logs, instead of as madeira-log.failed.txt in the Files app; the file earlier versions left there is removed.
 
 ### Version
-- Updated the application version to 3.3 (build 134).
+- Updated the application version to 0.3.4 (build 135).
