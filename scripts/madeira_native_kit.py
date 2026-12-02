@@ -502,7 +502,8 @@ def install(archive: Path, output: Path, wow64: bool, mono: bool, graphics: str 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=("create", "install", "inspect", "path"))
-    parser.add_argument("--wow64", action="store_true")
+    parser.add_argument("--wow64", action="store_true", default=True,
+                        help="WoW64 is mandatory in native iDeck runtime kits")
     parser.add_argument("--mono", action="store_true")
     parser.add_argument("--graphics", choices=("d3d11", "d3d12", "unified"), default="d3d12")
     parser.add_argument("--cache", action="store_true")

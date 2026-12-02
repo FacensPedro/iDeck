@@ -82,11 +82,9 @@ class MadeiraPayloadStagingTests(unittest.TestCase):
                      "canary_layout_vs.dxil", "canary_layout_ps.dxil"):
             (converter / name).write_bytes(b"DXIL-test")
 
-    def test_d3d11_stages_without_redistributing_converter_or_d3d12(self):
-        # A clean upstream Wine farm may already contain 32-bit/host WoW64.
-        # This profile must discard those files even when they are present.
+    def test_d3d11_rejects_x64_only_profile_even_when_wow64_files_exist(self):
         i386 = self.source / "i386-windows"
-        i386.mkdir()
+        i386.mkdir(exist_ok=True)
         for name in ("ntdll.dll", "kernel32.dll", "user32.dll", "d3d11.dll", "dxgi.dll"):
             (i386 / name).write_bytes(b"MZ" + bytes(128))
         for name in ("xtajit.dll", "wow64.dll", "wow64win.dll"):
@@ -98,29 +96,15 @@ class MadeiraPayloadStagingTests(unittest.TestCase):
             "IDECK_BUILD_WOW64": "0",
             "IDECK_ACCEPT_METAL_CONVERTER_LICENSE": "0",
         })
-        environment.pop("IDECK_CODESIGN_IDENTITY", None)
-        subprocess.run(
+        result = subprocess.run(
             ["bash", str(STAGER), str(self.app)],
-            env=environment, check=True, text=True, capture_output=True,
+            env=environment, check=False, text=True, capture_output=True,
         )
-        self.assertFalse((self.app / "d3d12").exists())
-        self.assertFalse((self.app / "MadeiraRuntime").exists())
-        for prefix in (self.app,):
-            self.assertFalse((prefix / "i386-windows").exists())
-            for name in ("xtajit.dll", "wow64.dll", "wow64win.dll"):
-                self.assertFalse((prefix / "aarch64-windows" / name).exists())
-        self.assertTrue((self.source / "i386-windows/ntdll.dll").is_file())
-        self.assertTrue((self.source / "aarch64-windows/wow64.dll").is_file())
-        for folder in ("aarch64-windows", "arm64ec-windows"):
-            for name in ("d3d12.dll", "d3d12core.dll", "madeira_d3d12.dll"):
-                self.assertFalse((self.app / folder / name).exists())
-        for name in ("d3d11.dll", "dxgi.dll", "winemetal.dll"):
-            self.assertTrue((self.app / "arm64ec-windows" / name).is_file())
-        self.assertTrue((self.source / "d3d12/libmetalirconverter.dylib").is_file())
-        for name in ("tahoma.ttf", "marlett.ttf", "symbol.ttf", "vgasys.fon", "vgafix.fon", "vgaoem.fon"):
-            self.assertTrue((self.app / "fonts" / name).is_file())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("WoW64 is mandatory", result.stderr)
+        self.assertFalse((self.app / "i386-windows").exists())
 
-    def test_d3d11_opt_in_wow64_requires_full_i386_farm_and_stages_it(self):
+    def test_d3d11_always_stages_full_wow64_farm(self):
         i386 = self.source / "i386-windows"
         i386.mkdir()
         for name in ("ntdll.dll", "kernel32.dll", "user32.dll", "d3d11.dll", "dxgi.dll"):
@@ -144,7 +128,7 @@ class MadeiraPayloadStagingTests(unittest.TestCase):
             self.assertTrue((prefix / "aarch64-windows/xtajit.dll").is_file())
             self.assertFalse((prefix / "d3d12").exists())
 
-    def test_d3d11_opt_in_wow64_rejects_missing_i386_farm(self):
+    def test_d3d11_rejects_missing_mandatory_i386_farm(self):
         env = dict(os.environ)
         env.update({
             "IDECK_MADEIRA_APP_ROOT": str(self.source),
@@ -157,7 +141,7 @@ class MadeiraPayloadStagingTests(unittest.TestCase):
             env=env, capture_output=True, text=True, check=False,
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("requested WoW64", result.stderr)
+        self.assertIn("WoW64 is mandatory", result.stderr)
 
     def test_native_fails_when_command_interpreter_is_absent(self):
         (self.source / "arm64ec-windows/cmd.exe").unlink()
@@ -193,8 +177,15 @@ class MadeiraPayloadStagingTests(unittest.TestCase):
         source.mkdir()
         (source / "vcruntime140.dll").write_bytes(b"MZ" + bytes(128))
         environment = dict(os.environ)
+        i386 = self.source / "i386-windows"
+        i386.mkdir(exist_ok=True)
+        for name in ("ntdll.dll", "kernel32.dll", "user32.dll", "d3d11.dll", "dxgi.dll"):
+            (i386 / name).write_bytes(b"MZ" + bytes(128))
+        for name in ("xtajit.dll", "wow64.dll", "wow64win.dll"):
+            (self.source / "aarch64-windows" / name).write_bytes(b"MZ" + bytes(128))
         environment.update({
             "IDECK_MADEIRA_APP_ROOT": str(self.source),
+            "IDECK_BUILD_WOW64": "1",
             "IDECK_ACCEPT_METAL_CONVERTER_LICENSE": "1",
         })
         result = subprocess.run(
@@ -206,8 +197,15 @@ class MadeiraPayloadStagingTests(unittest.TestCase):
 
     def test_native_payload_has_no_madeira_symlinks(self):
         environment = dict(os.environ)
+        i386 = self.source / "i386-windows"
+        i386.mkdir(exist_ok=True)
+        for name in ("ntdll.dll", "kernel32.dll", "user32.dll", "d3d11.dll", "dxgi.dll"):
+            (i386 / name).write_bytes(b"MZ" + bytes(128))
+        for name in ("xtajit.dll", "wow64.dll", "wow64win.dll"):
+            (self.source / "aarch64-windows" / name).write_bytes(b"MZ" + bytes(128))
         environment.update({
             "IDECK_MADEIRA_APP_ROOT": str(self.source),
+            "IDECK_BUILD_WOW64": "1",
             "IDECK_ACCEPT_METAL_CONVERTER_LICENSE": "1",
         })
         environment.pop("IDECK_CODESIGN_IDENTITY", None)

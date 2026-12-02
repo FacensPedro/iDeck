@@ -103,7 +103,7 @@ final class BugReportModel: ObservableObject {
             let last = UserDefaults.standard.string(forKey: SystemCoordinator.lastLaunchJITKey)
             lines.append((1, "JIT is not enabled in this iDeck process (CS_DEBUGGED off) at report time"
                 + (last.map { "; at the last launch: " + $0 } ?? "; no launch had JIT prepared")
-                + ". iDeck opens StikDebug itself at the next launch."))
+                + ". iDeck will request the configured JIT provider again at the next launch."))
         } else if !snapshot.debugger_attached && !snapshot.wine_pool_prepared {
             lines.append((1, "JIT permission is active but the debugger is detached, so Wine's JIT pool cannot be prepared."))
         }
@@ -351,17 +351,66 @@ final class BugReportModel: ObservableObject {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
         let free = (try? documents?.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
             .volumeAvailableCapacityForImportantUsage
+        // Capture live runtime state, not only compile-time symbol presence.
+        let native = ideck_native_capabilities()
+        let jit = ideck_jit_snapshot()
+        let serverRunning = ideck_wineserver_running()
+        let serverReady = ideck_wineserver_ready()
+        let processRunning = ideck_wineprocess_running()
+        let processThreadFinished = ideck_wineprocess_thread_finished()
+        let wow64Files = [
+            "i386-windows/ntdll.dll", "i386-windows/kernel32.dll",
+            "i386-windows/user32.dll", "i386-windows/d3d11.dll",
+            "i386-windows/dxgi.dll", "aarch64-windows/xtajit.dll",
+            "aarch64-windows/wow64.dll", "aarch64-windows/wow64win.dll"
+        ]
+        let wow64FilesPresent = wow64Files.allSatisfy { MadeiraRuntime.exists($0) }
+        let wow64Enabled = (runtime["wow64Enabled"] as? Bool) == true && wow64FilesPresent
+        var exitCode: Int32 = 0
+        let hasExitCode = ideck_wineprocess_last_exit_code(&exitCode)
+        var ntstatus: UInt32 = 0
+        let hasNTStatus = ideck_wineprocess_last_ntstatus(&ntstatus)
+        let jitProvider = defaults.string(forKey: SystemCoordinator.jitMethodKey) ?? "builtIn"
+        var runtimeDiagnostics = [
+            "Runtime core: Metal=" + (native.metal_available ? "yes" : "no")
+                + ", FEX linked=" + (native.fex_linked ? "yes" : "no")
+                + ", FEX initialized=" + (jit.fex_initialized ? "yes" : "no")
+                + ", Wine linked=" + (native.wine_linked ? "yes" : "no")
+                + ", DXMT linked=" + (native.dxmt_linked ? "yes" : "no")
+                + ", D3D12 linked=" + (native.d3d12_linked ? "yes" : "no")
+                + ", launcher linked=" + (native.launcher_linked ? "yes" : "no"),
+            "Runtime WoW64: " + (wow64Enabled ? "verified" : "missing or incomplete"),
+            "Runtime JIT: provider=" + jitProvider
+                + ", permission=" + (ideck_process_has_jit_permission() ? "yes" : "no")
+                + ", debugger=" + (jit.debugger_attached ? "attached" : "detached")
+                + ", Wine pool=" + (jit.wine_pool_prepared ? "ready" : "not ready")
+                + ", size=" + String(jit.wine_pool_mib) + " MiB"
+                + ", RX executable=" + (jit.rx_executable ? "yes" : "no")
+                + ", RW writable=" + (jit.rw_writable ? "yes" : "no")
+                + ", failure stage=" + String(jit.wine_failure_stage)
+                + ", RX detail=" + String(jit.wine_failure_rx_detail)
+                + ", Mach=" + String(jit.wine_failure_mach_code),
+            "Runtime WineServer: available=" + (ideck_wineserver_available() ? "yes" : "no")
+                + ", running=" + (serverRunning ? "yes" : "no")
+                + ", ready=" + (serverReady ? "yes" : "no"),
+            "Runtime Wine process: available=" + (ideck_wineprocess_available() ? "yes" : "no")
+                + ", running=" + (processRunning ? "yes" : "no")
+                + ", worker=" + (processThreadFinished ? "finished" : "active")
+        ]
+        if hasExitCode { runtimeDiagnostics.append(String(format: "Runtime Wine exit code: 0x%08X (%d)", UInt32(bitPattern: exitCode), exitCode)) }
+        if hasNTStatus { runtimeDiagnostics.append(String(format: "Runtime Windows NTSTATUS: 0x%08X", ntstatus)) }
+
         return [
             "Build: commit \(runtime["sourceCommit"] as? String ?? "unknown"), graphics \(MadeiraBundleIdentity.graphicsProfile)",
             "Memory: \(physical) MiB physical, \(ResourceGovernor.availableMiB()) MiB still allowed by iOS",
             "iDeck RAM now: " + (currentMiB >= 0 ? "\(currentMiB) MiB" : "unavailable"),
             (defaults.bool(forKey: "diagnostics.kernelPeak") ? "Last game session, iOS peak iDeck RAM: " : "Last game session, highest sampled iDeck RAM: ") + (peakMiB.map { "\($0) MiB" } ?? "unavailable"),
             "Memory+: increased limit \(name(MemoryPlus.increasedLimit)), extended addressing \(name(MemoryPlus.extendedAddressing)) (\(AddressSpaceCheck.diagnostics))",
-            "JIT: method \(defaults.string(forKey: SystemCoordinator.jitMethodKey) ?? "stikdebug"), pool \(pool)",
+            "JIT: method \(defaults.string(forKey: SystemCoordinator.jitMethodKey) ?? "builtIn"), pool \(pool)",
             "Windows runtime: x64 \(MadeiraRuntime.installed("wine-x64") ? "installed" : "missing"), x86 \(MadeiraRuntime.installed("wine-x86") ? "installed" : "missing")",
             "Device language: \(Locale.preferredLanguages.first ?? "unknown")"
                 + (free.map { ", storage free: \($0 / 1_073_741_824) GB" } ?? ""),
-        ] + sessionMemoryLines
+        ] + runtimeDiagnostics + sessionMemoryLines
     }
 
     /// The last sessions' memory records and the last game's learned profile.

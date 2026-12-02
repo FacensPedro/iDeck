@@ -8,11 +8,6 @@ on:
         type: boolean
         required: false
         default: false
-      build_wow64:
-        description: "Bundle WoW64 (i386 FEX and Wine) in the native IPA (enabled by default; disable only for 64-bit-only builds)"
-        type: boolean
-        required: false
-        default: true
       export_runtime_kit:
         description: "Export native runtime ZIP as an artifact for authorized Git LFS storage (requires distribution rights)"
         type: boolean
@@ -448,7 +443,8 @@ jobs:
       # Wine's Windows files stay inside the IPA: no runtime-* GitHub releases.
       IDECK_SPLIT_RUNTIME: '0'
       IDECK_NATIVE_BUILD: ${{ ((github.event_name == 'workflow_dispatch') || (github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
-      IDECK_BUILD_WOW64: ${{ ((github.event_name == 'workflow_dispatch' && inputs.build_wow64) || (github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
+      # WoW64 is part of every native runtime; interface-only PR builds do not use it.
+      IDECK_BUILD_WOW64: '1'
       # The Madeira runtime is always in a native IPA. Wine Mono is never bundled:
       # the initial setup downloads and installs it on the device.
       # The Visual C++ runtimes are downloaded on the device when first needed.

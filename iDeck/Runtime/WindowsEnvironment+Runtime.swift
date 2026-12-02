@@ -41,7 +41,7 @@ extension WindowsEnvironment {
         }
         guard assets.allSatisfy({
             MadeiraRuntime.exists($0)
-        }) else { return false }
+        }), hasWoW64Runtime() else { return false }
         // Wine's ntdll reads these three NLS files before anything else; without
         // them the wineserver dies at start. Never start Wine without them.
         guard MadeiraRuntime.missingNLSFiles().isEmpty, MadeiraRuntime.installedProblems().isEmpty else { return false }
@@ -152,6 +152,18 @@ extension WindowsEnvironment {
             if !MadeiraRuntime.exists(relativePath) {
                 missing.append(label)
             }
+        }
+        let wow64Assets = [
+            "i386-windows/ntdll.dll", "i386-windows/kernel32.dll",
+            "i386-windows/user32.dll", "i386-windows/d3d11.dll",
+            "i386-windows/dxgi.dll", "aarch64-windows/xtajit.dll",
+            "aarch64-windows/wow64.dll", "aarch64-windows/wow64win.dll"
+        ]
+        for relativePath in wow64Assets where !MadeiraRuntime.exists(relativePath) {
+            missing.append("WoW64: " + relativePath)
+        }
+        if !hasWoW64Runtime() {
+            missing.append("Verified mandatory WoW64 runtime manifest / PE payload")
         }
         let native = ideck_native_capabilities()
         if !native.fex_linked { missing.append("FEX") }

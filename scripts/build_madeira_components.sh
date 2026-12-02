@@ -19,11 +19,11 @@ GRAPHICS="${IDECK_MADEIRA_GRAPHICS:-d3d12}"
 [[ "$GRAPHICS" == "d3d11" || "$GRAPHICS" == "d3d12" ]] || {
   echo "ERROR: IDECK_MADEIRA_GRAPHICS must be d3d11 or d3d12." >&2; exit 2;
 }
-[[ "${IDECK_BUILD_WOW64:-0}" == "0" || "${IDECK_BUILD_WOW64:-0}" == "1" ]] || {
-  echo "ERROR: IDECK_BUILD_WOW64 must be 0 or 1." >&2
+if [[ "${IDECK_BUILD_WOW64:-1}" != "1" ]]; then
+  echo "ERROR: WoW64 is mandatory; the x64-only native runtime is no longer supported." >&2
   exit 2
-}
-export IDECK_BUILD_WOW64="${IDECK_BUILD_WOW64:-0}"
+fi
+export IDECK_BUILD_WOW64=1
 
 [[ "$(uname -s)" == "Darwin" ]] || { echo "ERROR: iOS native toolchains require macOS." >&2; exit 2; }
 for tool in xcrun xcodebuild cmake ninja meson python3; do

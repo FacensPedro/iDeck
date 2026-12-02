@@ -329,14 +329,8 @@ def inspect(app: Path, require_wow64: bool = False, graphics: str = "d3d12") -> 
 
     if graphics == "d3d11":
         for directory in (app,):
-            if not require_wow64:
-                wow64_dir = directory / "i386-windows"
-                if wow64_dir.exists() or wow64_dir.is_symlink():
-                    errors.append(f"D3D11 x86-64-only profile must not bundle WoW64: {wow64_dir}")
-                for module in ("xtajit.dll", "wow64.dll", "wow64win.dll"):
-                    wow64_host = directory / "aarch64-windows" / module
-                    if wow64_host.exists() or wow64_host.is_symlink():
-                        errors.append(f"D3D11 x86-64-only profile must not bundle WoW64: {wow64_host}")
+            # WoW64 is mandatory for every graphics profile. D3D11 only excludes
+            # D3D12 and its converter; it must never remove the x86 Wine farm.
             for name in D3D12_PROHIBITED:
                 asset = directory / name
                 if asset.exists() or asset.is_symlink():
@@ -392,7 +386,8 @@ def main() -> int:
     if manifest.exists():
         manifest.unlink()
 
-    errors = inspect(app, require_wow64=options.require_wow64, graphics=options.graphics)
+    require_wow64 = options.require or options.require_wow64
+    errors = inspect(app, require_wow64=require_wow64, graphics=options.graphics)
     if errors:
         for error in errors:
             print(f"Madeira check: {error}", file=sys.stderr)
@@ -415,7 +410,7 @@ def main() -> int:
             "d3d11Available": True,
             "d3d12Available": options.graphics == "d3d12",
             "graphicsProfile": graphics_profile(options),
-            "wow64Enabled": (app / "i386-windows/ntdll.dll").is_file(),
+            "wow64Enabled": require_wow64 and (app / "i386-windows/ntdll.dll").is_file(),
         }, handle)
     print("Native payload and symbols found. Device integration testing is still required.")
     return 0

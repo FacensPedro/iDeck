@@ -27,7 +27,7 @@ class ActionsNativeDispatchMatrix(unittest.TestCase):
         self.assertNotIn("require_madeira:", header)
         self.assertNotIn("bundle_wine_mono:", header)
         self.assertNotIn("graphics_profile:", header)
-        self.assertEqual("true", field_default("build_wow64"))
+        self.assertNotIn("build_wow64:", header)
         self.assertEqual("false", field_default("accept_converter_license"))
         
         self.assertEqual("false", field_default("export_runtime_kit"))
@@ -41,13 +41,12 @@ class ActionsNativeDispatchMatrix(unittest.TestCase):
         self.assertIn("github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true'", native.group(1))
         self.assertIn("this PR build does not contain FEX, Wine, DXMT or D3D12", WORKFLOW)
 
-    def test_wow64_and_mono_require_native_consent(self):
-        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.build_wow64", WORKFLOW)
+    def test_wow64_is_mandatory_for_native_builds(self):
+        self.assertNotIn("inputs.build_wow64", WORKFLOW)
+        self.assertIn("IDECK_BUILD_WOW64:", WORKFLOW)
         self.assertNotIn("inputs.bundle_wine_mono", WORKFLOW)
         self.assertIn("env.IDECK_BUILD_WOW64 == '1'", WORKFLOW)
-        self.assertIn("if os.environ[\"IDECK_BUILD_WOW64\"] == \"1\":", WORKFLOW)
-        self.assertIn('export IDECK_BUILD_WOW64="${IDECK_BUILD_WOW64:-1}"', BUILDER)
-
+        self.assertIn("WoW64 is mandatory in native iDeck builds", BUILDER)
     def test_unlicensed_d3d12_still_exits_two(self):
         start = WORKFLOW.index("- name: Validate native runtime requirements")
         end = WORKFLOW.index("- name: Restore incremental Xcode build intermediates", start)
