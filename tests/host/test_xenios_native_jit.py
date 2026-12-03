@@ -41,6 +41,18 @@ class XeniOSNativeJITTests(unittest.TestCase):
         self.assertIn('name: xenios-core', xenios_workflow)
         self.assertIn('if: ${{ inputs.publish_release }}', xenios_workflow)
 
+    def test_xenios_slang_download_is_cached_and_retried(self):
+        workflow = (ROOT / ".github/workflows/xenios.yml").read_text()
+        self.assertIn("SLANG_VERSION: 2026.8", workflow)
+        self.assertIn("path: xenios/.slang", workflow)
+        self.assertIn("xenios-slang-v1-", workflow)
+        self.assertIn("curl --fail --location --silent --show-error", workflow)
+        self.assertIn("--retry 10 --retry-all-errors --retry-delay 5 --retry-max-time 900", workflow)
+        self.assertIn("--connect-timeout 30 --max-time 900", workflow)
+        self.assertIn("unzip -tq", workflow)
+        self.assertIn("does not contain bin/slangc", workflow)
+        self.assertIn("./xenia-build.py slang", workflow)
+
     def test_wow64_cache_requires_a_complete_pe_farm(self):
         build = (ROOT / "scripts/build_madeira_components.sh").read_text()
         self.assertIn("I386_CACHE_VALID=1", build)
