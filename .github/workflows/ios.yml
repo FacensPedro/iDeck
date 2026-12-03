@@ -315,10 +315,21 @@ jobs:
 
       - name: Build Visual C++ bundle (extracted, never run)
         run: |
+          set -euo pipefail
           mkdir -p /tmp/vcrt-app
-          bash scripts/bundle_vcruntime.sh /tmp/vcrt-app
-          test -f /tmp/vcrt-app/vcruntime-bundle/vcruntime140.dll
-          test -f /tmp/vcrt-app/vcruntime-bundle/x86/msvcp140.dll
+          for attempt in 1 2 3; do
+            echo "Building Visual C++ bundle (attempt $attempt/3)"
+            if bash scripts/bundle_vcruntime.sh /tmp/vcrt-app; then
+              test -f /tmp/vcrt-app/vcruntime-bundle/vcruntime140.dll
+              test -f /tmp/vcrt-app/vcruntime-bundle/x86/msvcp140.dll
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "::error::Visual C++ bundle failed after 3 attempts; check Microsoft CDN connectivity."
+          exit 1
 
       - name: Verify no second Wine launch before guest and wineserver exit
         run: python3 -m unittest discover -s tests/host -p 'test_madeira_second_launch_close_contract.py' -v
