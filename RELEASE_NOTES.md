@@ -60,3 +60,17 @@
 
 ### Version
 - Updated the application version to 0.3.4 (build 137).
+
+
+### Steam, Wine and launch lifecycle
+- Steam now uses a stable, installation-local machine identity instead of deriving its client identity from the device's changeable display name. This keeps the same iDeck installation recognizable across launches.
+- Each Wine prefix now stores a persistent iDeck identity in `.ideck-prefix-id`; the normalized prefix path and identity are recorded in the runtime log for diagnostics.
+- Session cleanup now waits for the Wine worker, wineserver and native runtime cleanup to finish before discarding the active session identity. A launcher process exiting by itself no longer causes an active guest session to be treated as finished.
+- EA's `DisplayName field missing from registry` activation dialog is reported as an EA product activation/registry-metadata problem. iDeck does not fabricate product ownership, entitlement or licence registry values.
+- The no-first-frame diagnostic now distinguishes a running Wine worker from graphics presentation readiness and records whether the native display is linked and the frame-present counter is available.
+
+### Dependency scanning
+- PE import parsing now deduplicates imported DLL names with a set, avoiding repeated linear searches while parsing x86 and x64/ARM64EC executables.
+- Dependency traversal uses an indexed queue instead of repeatedly removing the first array element.
+- Game-folder DLL resolution caches case-insensitive directory indexes during each scan, and system DLL names are indexed once rather than checking every system folder for every import.
+- Host regression tests cover the indexed dependency scanner, persistent Steam/prefix identities, session cleanup ordering and EA activation diagnostics.
