@@ -192,6 +192,21 @@ extension WindowsEnvironment {
 
     func configureWine(prefix: String) {
         self.winePrefixPath = prefix
+        let prefixURL = URL(fileURLWithPath: prefix, isDirectory: true)
+        let identityURL = prefixURL.appendingPathComponent(".ideck-prefix-id", isDirectory: false)
+        let prefixIdentity: String
+        if let saved = try? String(contentsOf: identityURL, encoding: .utf8),
+           UUID(uuidString: saved.trimmingCharacters(in: .whitespacesAndNewlines)) != nil {
+            prefixIdentity = saved.trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
+            prefixIdentity = UUID().uuidString.lowercased()
+            do {
+                try prefixIdentity.write(to: identityURL, atomically: true, encoding: .utf8)
+            } catch {
+                SteamLog.event("[wine-prefix] identity could not be persisted: \(error.localizedDescription)")
+            }
+        }
+        SteamLog.event("[wine-prefix] path=\(prefixURL.standardizedFileURL.path) identity=\(prefixIdentity)")
         setenv("WINEPREFIX", prefix, 1)
         // 2.13.1: MADEIRA_DEBUG_VERBOSE=1 made Madeira's Wine thread REPLACE the value
         // below with its verbose set (trace+syscall, trace+file, trace+module,
