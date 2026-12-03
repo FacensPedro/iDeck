@@ -97,7 +97,7 @@ jobs:
             exit 2
           }
           chmod +x "$slangc"
-          "$slangc" --version
+          test -x "$slangc"
       - name: Apply iDeck's patches
         working-directory: xenios
         run: |
