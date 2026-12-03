@@ -319,6 +319,9 @@ class SystemCoordinator: ObservableObject {
     /// stale and never starts Wine into a session that is being torn down.
     var launchGeneration = 0
     var pendingJITLaunchGeneration = 0
+    /// Set once a native console core asked for the debugger: iDeck then no longer
+    /// prepares Wine's pool by itself, which ends with the debugger detached.
+    var nativeCoreOwnsDebugger = false
 
     /// JIT is ready for a launch: CS_DEBUGGED is set and the pool is prepared or a
     /// debugger is attached to prepare it.

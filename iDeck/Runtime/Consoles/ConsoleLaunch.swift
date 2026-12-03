@@ -104,8 +104,8 @@ enum XeniaCore {
     /// Starts the game; nil when it started, else why not.
     @MainActor
     static func start(_ game: URL) -> String? {
-        guard ideck_process_has_jit_permission() || JailbreakEnvironment.providesJIT else {
-            AppLog.record("[xenia] launch refused: iDeck process has no JIT permission")
+        guard SystemCoordinator.nativeCoreCanStart() else {
+            AppLog.record("[xenia] launch refused: no JIT debugger attached")
             return "Xenia requires JIT to be enabled for iDeck. Enable JIT and try again."
         }
         if handle == nil { handle = dlopen(path, RTLD_NOW | RTLD_LOCAL) }

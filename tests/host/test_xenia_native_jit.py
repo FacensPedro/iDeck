@@ -13,18 +13,20 @@ class XeniaNativeJITTests(unittest.TestCase):
         self.assertIn("guard XeniaCore.available else", launch)
         self.assertIn("XeniaCore.start(game.launchURL)", launch)
         core = (ROOT / "iDeck/Runtime/Consoles/ConsoleLaunch.swift").read_text()
-        self.assertIn("guard ideck_process_has_jit_permission() || JailbreakEnvironment.providesJIT", core)
+        self.assertIn("guard SystemCoordinator.nativeCoreCanStart()", core)
         self.assertIn("ensureJITForNativeRuntimeLaunch", launch)
 
-    def test_native_console_jit_uses_process_permission_not_wine_pool(self):
+    def test_native_console_jit_needs_a_live_debugger_not_the_wine_pool(self):
         jit = (ROOT / "iDeck/Application/SystemCoordinator+JIT.swift").read_text()
         start = jit.index("func ensureJITForNativeRuntimeLaunch")
         end = jit.index("func ensureJITForGameLaunch", start)
         method = jit[start:end]
-        self.assertIn("ideck_process_has_jit_permission()", method)
+        self.assertIn("ideck_process_has_jit_permission() && isDebuggerAttached()", method)
         self.assertIn("JailbreakEnvironment.providesJIT", method)
         self.assertIn("requestStikDebugJIT()", method)
         self.assertNotIn("MadeiraWinePool.prepare()", method)
+        # The early Wine pool ends by detaching the debugger a console core needs.
+        self.assertIn("!wineReady && !self.nativeCoreOwnsDebugger", jit)
 
     def test_ipa_build_requires_the_native_xenia_core(self):
         build = (ROOT / "scripts/build_ipa.sh").read_text()
