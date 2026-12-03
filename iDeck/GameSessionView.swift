@@ -445,7 +445,7 @@ struct GameSessionView: View {
                            metrics.secondsSinceLaunch >= 20 && !metrics.receivedNewFrames {
                     VStack(alignment: .leading, spacing: 9) {
                         Text(tr(coordinator.isSteamSession
-                            ? "Wine started, but no game frame was detected. The selected executable may require Steam, a different working folder or missing runtime DLLs."
+                            ? "Wine is still running, but no game frame was captured. The executable may be waiting for the official Steam or EA client, showing an activation/entitlement dialog, using a different working folder, or missing runtime DLLs. This is a launch or graphics-capture problem, not proof that Wine has exited."
                             : "Wine started, but no game frame was detected. The selected executable may need a different working folder or missing runtime DLLs."))
                             .foregroundColor(.yellow)
                         Text(tr("Wine is still active. Check its log before closing the session."))
