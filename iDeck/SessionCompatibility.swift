@@ -451,9 +451,9 @@ enum DependencyCheck {
             // An import may name a path relative to the program; resolve components
             // through cached directory indexes instead of listing the folder per DLL.
             var localFile = localNames[name]
-            if localFile == nil, name.contains("\\\\") || name.contains("/") {
+            if localFile == nil, name.contains("\\") || name.contains("/") {
                 var url: URL? = gameFolder
-                for part in name.split(whereSeparator: { $0 == "\\\\" || $0 == "/" }).map(String.init) where !part.isEmpty {
+                for part in name.split(whereSeparator: { $0 == "\\" || $0 == "/" }).map(String.init) where !part.isEmpty {
                     guard let folder = url, part != "..", let match = actualName(part, in: folder) else {
                         url = nil
                         break
