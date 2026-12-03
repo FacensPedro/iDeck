@@ -326,6 +326,16 @@ extension SystemCoordinator {
             }
         }
         var outcome = wineExitResult()
+        // EA's activation dialog can surface the product's registry metadata error
+        // ("DisplayName field missing from registry"). This is an EA entitlement /
+        // activation failure, not evidence that Steam itself failed or that a made-up
+        // DisplayName value should be written into an unknown product registry key.
+        if Self.sessionLogContains(["DisplayName field missing from registry",
+                                   "DisplayName Field Missing From Registry"],
+                                  logURL: Self.wineLogURL, since: wineLogStartOffset) {
+            outcome.reason = "Execution Error: EA activation failed because the EA product DisplayName registry metadata is missing or unreadable. Verify the EA account owns/activated this game and that its official EA app session is valid. iDeck does not fabricate EA licence or ownership registry values."
+            SteamLog.event("[ea-activation] DisplayName field missing from registry; reported as EA activation failure, no registry values fabricated")
+        }
         // EA app games that close by themselves (licence, anti-cheat, missing EA app)
         // used to return to the library with no word: say what went wrong and keep
         // the session screen open on it.
