@@ -419,10 +419,21 @@ if [[ "$REBUILD" == "1" ]]; then
     # The i386 farm (719 modules, ~10 min) depends only on the pinned Madeira
     # sources and iDeck's patches; CI restores it from IDECK_I386_FARM_CACHE.
     I386_CACHE="${IDECK_I386_FARM_CACHE:-}"
-    if [[ -n "$I386_CACHE" && -s "$I386_CACHE/kernel32.dll" && -s "$I386_CACHE/d3d11.dll" ]]; then
+    I386_CACHE_VALID=1
+    if [[ -n "$I386_CACHE" ]]; then
+      for required in ntdll.dll kernel32.dll kernelbase.dll user32.dll advapi32.dll gdi32.dll                       d3d11.dll dxgi.dll d3d9.dll ws2_32.dll; do
+        [[ -s "$I386_CACHE/$required" && "$(head -c 2 "$I386_CACHE/$required")" == "MZ" ]] || {
+          I386_CACHE_VALID=0
+          break
+        }
+      done
+    else
+      I386_CACHE_VALID=0
+    fi
+    if [[ "$I386_CACHE_VALID" == "1" ]]; then
       mkdir -p "$MD/app/Madeira/i386-windows"
       cp -R "$I386_CACHE/." "$MD/app/Madeira/i386-windows/"
-      echo "Restored the compiled i386 Wine farm from $I386_CACHE"
+      echo "Restored verified i386 Wine farm from $I386_CACHE"
     else
       bash "$MD/build/wine-i386/build.sh"
       if [[ -n "$I386_CACHE" ]]; then
