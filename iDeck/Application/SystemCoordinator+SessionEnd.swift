@@ -320,14 +320,6 @@ extension SystemCoordinator {
                 outcome.reason = ea
             }
         }
-        // 3.3.1: Xenia puts the Xbox 360's memory at a power-of-two address (4, 8, 16 GB...),
-        // and iOS keeps every one of them for itself; say so instead of Xenia's
-        // "Nested Exception" box.
-        if let endedGame, endedGame.hasPrefix("console:xbox360:"),
-           Self.sessionLogContains(["size=0x40000000 -> 0xc0000018"], logURL: Self.wineLogURL, since: wineLogStartOffset) {
-            UserDefaults.standard.set(Date(), forKey: ConsoleLaunch.xeniaRefusedKey)
-            outcome.reason = "Execution Error: " + tr("Xenia could not place the Xbox 360's memory: it needs it at a fixed address (4, 8, 16 GB and so on) and iOS reserves all of those for itself on this device. Xbox 360 games cannot run with this version of Xenia.")
-        }
         // 3.4: xemu needs geometry shaders, which Metal (MoltenVK) does not have; it stopped
         // with "Windows program stopped (Wine exit code 3)" and named no cause.
         if let endedGame, endedGame.hasPrefix("console:xbox:"), ConsoleLaunch.xemuLacksGeometryShaders() {
