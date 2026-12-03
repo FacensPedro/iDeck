@@ -428,8 +428,13 @@ jobs:
       - name: Test IPA distribution integrity receipts
         run: python3 -m unittest discover -s tests/host -p 'test_ipa_distribution_audit.py' -v
 
+  xenios:
+    name: Build XeniOS core for iDeck
+    uses: ./.github/workflows/xenios.yml
+
   build:
     name: Build iDeck IPA
+    needs: xenios
     runs-on: xcode-27
     outputs:
       ipa_kind: ${{ steps.detect_ipa_kind.outputs.kind }}
@@ -490,6 +495,12 @@ jobs:
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: 'latest-stable'
+
+      - name: Download XeniOS native core
+        uses: actions/download-artifact@v8
+        with:
+          name: xenios-core
+          path: build/xenios-core
 
       - name: Validate native runtime requirements
         if: ${{ env.IDECK_NATIVE_BUILD == '1' }}
@@ -720,6 +731,7 @@ jobs:
           IDECK_MADEIRA_GRAPHICS: ${{ env.IDECK_MADEIRA_GRAPHICS }}
           IDECK_GRAPHICS_PROFILE: ${{ env.IDECK_GRAPHICS_PROFILE }}
           IDECK_CONFIGURATION: ${{ env.IDECK_NATIVE_BUILD == '1' && 'Debug' || 'Release' }}
+          IDECK_XENIOS_CORE_DIR: ${{ github.workspace }}/build/xenios-core
           GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
