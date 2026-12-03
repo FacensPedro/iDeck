@@ -115,9 +115,9 @@ class MadeiraWoW64ImportClosureTests(unittest.TestCase):
         result = self.run_patched_audit()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(self.calls.read_text(encoding="utf-8").splitlines()), 2)
-        self.assertIn("24,000", result.stdout) if "24,000" in result.stdout else self.assertIn(
-            "missing import: ntdll.dll -> Missing.DLL", result.stdout,
-        )
+        self.assertEqual(result.stdout.count("missing import:"), 1)
+        self.assertNotIn("API-MS-WIN", result.stdout)
+        self.assertIn("missing import: ntdll.dll -> Missing.DLL", result.stdout)
 
 
 if __name__ == "__main__":
