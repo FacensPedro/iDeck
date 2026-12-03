@@ -230,22 +230,33 @@ embed_entitlements() {
   fi
   echo "Embedded $(basename "$entitlements") into $(basename "$binary")"
 }
-# iDeck 3.4: XeniOS's core (release "xenios-ideck", built by .github/workflows/xenios.yml)
-# runs Xbox 360 games natively. Without it Xbox 360 games use Xenia under Wine as before.
-if [[ "${IDECK_XENIOS_CORE:-1}" != "0" ]] && command -v gh >/dev/null 2>&1; then
-  rm -rf build/xenios && mkdir -p build/xenios
-  if gh release download xenios-ideck --pattern xenios-ideck-core.zip --dir build/xenios 2>/dev/null \
-     && (cd build/xenios && unzip -q xenios-ideck-core.zip && unzip -q XeniOSCore.framework.zip); then
-    mkdir -p "$APP/Frameworks"
-    rm -rf "$APP/Frameworks/XeniOSCore.framework"
-    cp -R build/xenios/XeniOSCore.framework "$APP/Frameworks/"
-    cp build/xenios/XeniOS-LICENSE.txt "$APP/XeniOS-LICENSE.txt"
-    codesign --force --sign - --timestamp=none "$APP/Frameworks/XeniOSCore.framework"
-    echo "XeniOSCore.framework added for Xbox 360 games"
-  else
-    echo "WARNING: XeniOSCore.framework not available; Xbox 360 games use Xenia under Wine"
-  fi
+# Xbox 360 is native-only: every iDeck IPA must contain XeniOSCore.framework.
+# CI supplies the framework built from this commit; standalone builds may use the
+# explicitly published xenios-ideck release. There is no Windows Xenia fallback.
+rm -rf build/xenios
+mkdir -p build/xenios
+if [[ -n "${IDECK_XENIOS_CORE_DIR:-}" ]]; then
+  XENIOS_SOURCE="${IDECK_XENIOS_CORE_DIR}"
+  [[ -d "$XENIOS_SOURCE/XeniOSCore.framework" && -s "$XENIOS_SOURCE/XeniOS-LICENSE.txt" ]] \
+    || { echo "ERROR: XeniOS core artifact is incomplete: $XENIOS_SOURCE" >&2; exit 2; }
+  cp -R "$XENIOS_SOURCE/XeniOSCore.framework" build/xenios/
+  cp "$XENIOS_SOURCE/XeniOS-LICENSE.txt" build/xenios/
+else
+  command -v gh >/dev/null 2>&1 \
+    || { echo "ERROR: XeniOSCore.framework is required; provide IDECK_XENIOS_CORE_DIR or install gh and publish xenios-ideck." >&2; exit 2; }
+  gh release download xenios-ideck --pattern xenios-ideck-core.zip --dir build/xenios \
+    || { echo "ERROR: required xenios-ideck release is unavailable." >&2; exit 2; }
+  (cd build/xenios && unzip -q xenios-ideck-core.zip && unzip -q XeniOSCore.framework.zip) \
+    || { echo "ERROR: failed to extract the required XeniOSCore.framework." >&2; exit 2; }
 fi
+[[ -f build/xenios/XeniOSCore.framework/XeniOSCore ]] \
+  || { echo "ERROR: XeniOSCore.framework binary is missing." >&2; exit 2; }
+mkdir -p "$APP/Frameworks"
+rm -rf "$APP/Frameworks/XeniOSCore.framework"
+cp -R build/xenios/XeniOSCore.framework "$APP/Frameworks/"
+cp build/xenios/XeniOS-LICENSE.txt "$APP/XeniOS-LICENSE.txt"
+codesign --force --sign - --timestamp=none "$APP/Frameworks/XeniOSCore.framework"
+echo "Required XeniOSCore.framework embedded for Xbox 360 games"
 
 VPN_EXE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/PlugIns/VPNExtension.appex/Info.plist")"
 APP_EXE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
