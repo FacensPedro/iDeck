@@ -32,6 +32,16 @@ class DependencyCheckTests(unittest.TestCase):
         self.assertIn('if localFile == nil, name.contains("\\\\") || name.contains("/") {', CHECK)
         self.assertIn(".first(where: { $0.lowercased() == part })", CHECK)
 
+    def test_dependency_scan_uses_linear_queue_and_indexed_dll_sets(self):
+        self.assertIn("var queueIndex = 0", CHECK)
+        self.assertIn("while queueIndex < queue.count", CHECK)
+        self.assertNotIn("queue.removeFirst()", CHECK)
+        self.assertIn("var importedNames = Set<String>()", CHECK)
+        self.assertIn("importedNames.insert(name).inserted", CHECK)
+        self.assertIn("let systemNames = Set(systemFolders.flatMap", CHECK)
+        self.assertIn("if !systemNames.contains(name)", CHECK)
+        self.assertIn("var directoryNames: [String: [String: String]] = [:]", CHECK)
+
     def test_runs_at_launch_and_explains_an_early_end(self):
         self.assertIn("DependencyCheck.run(program: binary, prefix: MadeiraDock.prefix)", ENV)
         self.assertIn('outcome.reason += " DLL check before the start: " + check.summary + "."', COORD)
