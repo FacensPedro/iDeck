@@ -12,6 +12,8 @@ class XeniOSNativeJITTests(unittest.TestCase):
         self.assertIn('name: "XeniOS"', emulators)
         self.assertIn("guard XeniOSCore.available else", launch)
         self.assertIn("XeniOSCore.start(game.launchURL)", launch)
+        core = (ROOT / "iDeck/Runtime/Consoles/ConsoleLaunch.swift").read_text()
+        self.assertIn("guard ideck_process_has_jit_permission() || JailbreakEnvironment.providesJIT", core)
         self.assertIn("ensureJITForNativeRuntimeLaunch", launch)
 
     def test_native_console_jit_uses_process_permission_not_wine_pool(self):
@@ -20,6 +22,7 @@ class XeniOSNativeJITTests(unittest.TestCase):
         end = jit.index("func ensureJITForGameLaunch", start)
         method = jit[start:end]
         self.assertIn("ideck_process_has_jit_permission()", method)
+        self.assertIn("JailbreakEnvironment.providesJIT", method)
         self.assertIn("requestStikDebugJIT()", method)
         self.assertNotIn("MadeiraWinePool.prepare()", method)
 
