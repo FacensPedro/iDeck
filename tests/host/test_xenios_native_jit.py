@@ -51,6 +51,8 @@ class XeniOSNativeJITTests(unittest.TestCase):
         self.assertIn("--connect-timeout 30 --max-time 900", workflow)
         self.assertIn("unzip -tq", workflow)
         self.assertIn("does not contain bin/slangc", workflow)
+        self.assertIn('test -x "$slangc"', workflow)
+        self.assertNotIn('"$slangc" --version', workflow)
         self.assertIn("./xenia-build.py slang", workflow)
 
     def test_wow64_cache_requires_a_complete_pe_farm(self):
