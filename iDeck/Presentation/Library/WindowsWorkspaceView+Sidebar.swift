@@ -403,12 +403,21 @@ extension WindowsWorkspaceView {
             isShowingInstallResult = true
             return
         }
-        // 3.4: Xbox 360 games run with XeniOS, built into iDeck, when the IPA has it.
-        if game.console == .xbox360, XeniOSCore.available {
-            if let failure = XeniOSCore.start(game.launchURL) {
-                installMessage = failure
+        // Xbox 360 is native-only: never route it through Windows Xenia/Wine.
+        if game.console == .xbox360 {
+            guard XeniOSCore.available else {
+                installMessage = tr("XeniOS Core is missing from this iDeck IPA. Rebuild the native IPA with the XeniOS framework included.")
                 isShowingInstallResult = true
+                return
             }
+            let startXeniOS = { [weak coordinator] in
+                guard let coordinator else { return }
+                if let failure = XeniOSCore.start(game.launchURL) {
+                    coordinator.setWindowsStatus("XeniOS: " + failure)
+                }
+            }
+            guard coordinator.ensureJITForNativeRuntimeLaunch(startXeniOS) else { return }
+            startXeniOS()
             return
         }
         coordinator.prewarmJITForLaunch()
