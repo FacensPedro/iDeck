@@ -363,11 +363,13 @@ enum DependencyCheck {
             return nil
         }
         var imports: [String] = []
+        var importedNames = Set<String>()
         func addName(at nameOffset: Int) {
+            guard nameOffset >= 0, nameOffset < data.count else { return }
             var end = nameOffset
             while end < data.count, data[end] != 0, end - nameOffset < 256 { end += 1 }
             let name = String(decoding: data[nameOffset..<end], as: UTF8.self).lowercased()
-            if !name.isEmpty && !imports.contains(name) { imports.append(name) }
+            if !name.isEmpty && importedNames.insert(name).inserted { imports.append(name) }
         }
         if magic == 0x10B || magic == 0x20B, let importRVA = u32(directories + 8), importRVA != 0, var d = offset(importRVA) {
             for _ in 0..<512 {
@@ -425,21 +427,37 @@ enum DependencyCheck {
                 .filter { $0.pathExtension.lowercased() == "dll" }.map { ($0.lastPathComponent.lowercased(), $0) },
             uniquingKeysWith: { first, _ in first })
         var queue = info.imports
+        var queueIndex = 0
         var seen = Set<String>()
         var localScanned = 0
-        while let name = queue.first {
-            queue.removeFirst()
+        var directoryNames: [String: [String: String]] = [:]
+        let systemNames = Set(systemFolders.flatMap {
+            (try? FileManager.default.contentsOfDirectory(atPath: $0.path))?.map { $0.lowercased() } ?? []
+        })
+        func actualName(_ component: String, in folder: URL) -> String? {
+            let key = folder.standardizedFileURL.path
+            if directoryNames[key] == nil {
+                let names = (try? FileManager.default.contentsOfDirectory(atPath: key)) ?? []
+                directoryNames[key] = Dictionary(names.map { ($0.lowercased(), $0) },
+                                                  uniquingKeysWith: { first, _ in first })
+            }
+            return directoryNames[key]?[component.lowercased()]
+        }
+        while queueIndex < queue.count {
+            let name = queue[queueIndex]
+            queueIndex += 1
             guard seen.insert(name).inserted, seen.count <= 400 else { continue }
             result.checked += 1
-            // An import may name a path relative to the program ("Core\\Activation64.dll",
-            // EA's activation library): look it up there, by each component's case.
+            // An import may name a path relative to the program; resolve components
+            // through cached directory indexes instead of listing the folder per DLL.
             var localFile = localNames[name]
-            if localFile == nil, name.contains("\\") || name.contains("/") {
+            if localFile == nil, name.contains("\\\\") || name.contains("/") {
                 var url: URL? = gameFolder
-                for part in name.split(whereSeparator: { $0 == "\\" || $0 == "/" }).map(String.init) where !part.isEmpty {
-                    guard let folder = url, part != "..",
-                          let match = (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?
-                            .first(where: { $0.lowercased() == part }) else { url = nil; break }
+                for part in name.split(whereSeparator: { $0 == "\\\\" || $0 == "/" }).map(String.init) where !part.isEmpty {
+                    guard let folder = url, part != "..", let match = actualName(part, in: folder) else {
+                        url = nil
+                        break
+                    }
                     url = folder.appendingPathComponent(match)
                 }
                 localFile = url
@@ -456,8 +474,7 @@ enum DependencyCheck {
                 continue
             }
             if isProvided(name) { continue }
-            let found = systemFolders.contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent(name).path) }
-            if !found { result.missing.append(name) }
+            if !systemNames.contains(name) { result.missing.append(name) }
         }
         return result
     }
