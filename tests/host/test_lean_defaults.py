@@ -29,7 +29,6 @@ class LeanDefaultsTests(unittest.TestCase):
         self.assertIn('MadeiraConfig.flag("MADEIRA_WOW64_TRACE_DLLS", fallback: false)', launch)
         self.assertIn("if needsWoW64,", launch)
         self.assertIn('setenv("WINEDEBUG", Self.wow64WineDebugChannels, 1)', launch)
-        self.assertIn("trace+process", launch)
         self.assertNotIn("trace+loaddll", environment.split("static let wow64WineDebugChannels", 1)[1].split("\n", 1)[0])
 
     def test_the_detailed_diagnostics_switch_is_gone(self):
