@@ -55,6 +55,17 @@ class XeniOSNativeJITTests(unittest.TestCase):
         self.assertNotIn('"$slangc" --version', workflow)
         self.assertIn("./xenia-build.py slang", workflow)
 
+    def test_xenios_core_is_reused_until_its_inputs_change(self):
+        workflow = (ROOT / ".github/workflows/xenios.yml").read_text()
+        key = next(line for line in workflow.splitlines() if "key: xenios-core-v1-" in line)
+        for part in ("steps.xcode.outputs.build", "env.XENIOS_COMMIT", "env.SLANG_VERSION",
+                     "ideck/patches/xenios/**", "ideck/.github/workflows/xenios.yml"):
+            self.assertIn(part, key)
+        build = workflow[workflow.index("- name: Build XeniOSCore.framework"):]
+        self.assertIn("steps.core.outputs.cache-hit != 'true'", build.split("run:")[0])
+        self.assertLess(workflow.index("test -s out/XeniOSCore.framework/XeniOSCore"),
+                        workflow.index("uses: actions/cache/save@v5"))
+
     def test_wow64_cache_requires_a_complete_pe_farm(self):
         build = (ROOT / "scripts/build_madeira_components.sh").read_text()
         self.assertIn("I386_CACHE_VALID=1", build)

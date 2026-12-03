@@ -46,7 +46,20 @@ jobs:
           [ -n "$xcode" ] || { ls -d /Applications/Xcode*.app; exit 1; }
           sudo xcode-select -s "$xcode"
           xcodebuild -version
+      # Building XeniOS takes about 25 minutes and its inputs rarely change: reuse
+      # the finished framework until the pinned commit, Slang, iDeck's patches,
+      # this workflow or Xcode change.
+      - name: Identify Xcode build
+        id: xcode
+        run: echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
+      - name: Restore built XeniOSCore.framework
+        id: core
+        uses: actions/cache/restore@v5
+        with:
+          path: out
+          key: xenios-core-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-${{ env.XENIOS_COMMIT }}-${{ env.SLANG_VERSION }}-${{ hashFiles('ideck/patches/xenios/**', 'ideck/.github/workflows/xenios.yml') }}
       - name: Install Metal Toolchain
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
         run: |
           for attempt in 1 2 3 4 5; do
             sudo xcodebuild -downloadComponent MetalToolchain && exit 0
@@ -54,16 +67,19 @@ jobs:
           done
           exit 1
       - name: Clone XeniOS
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
         run: |
           set -euo pipefail
           git clone "$XENIOS_REPO" xenios
           git -C xenios checkout --detach "$XENIOS_COMMIT"
       - name: Restore Slang shader compiler cache
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
         uses: actions/cache@v5
         with:
           path: xenios/.slang
           key: xenios-slang-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.SLANG_VERSION }}-${{ env.XENIOS_COMMIT }}
       - name: Download Slang with retries and validate archive
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
         working-directory: xenios
         shell: bash
         run: |
@@ -99,6 +115,7 @@ jobs:
           chmod +x "$slangc"
           test -x "$slangc"
       - name: Apply iDeck's patches
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
         working-directory: xenios
         run: |
           set -euo pipefail
@@ -108,11 +125,14 @@ jobs:
             git apply "$p"
           done
       - name: Tools
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
         run: python3 -m pip install --break-system-packages cmake ninja meson mako pyyaml || python3 -m pip install cmake ninja meson mako pyyaml
       - name: Register Slang compiler in Xenia build
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
         working-directory: xenios
         run: ./xenia-build.py slang
       - name: Submodules and data
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
         working-directory: xenios
         run: |
           set -euo pipefail
@@ -122,6 +142,7 @@ jobs:
           git submodule update --init --recursive --depth=1 -j"$(sysctl -n hw.ncpu)" third_party/wxWidgets
           ./xenia-build.py fetchdata
       - name: Host shader tool
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
         working-directory: xenios
         run: |
           set -euo pipefail
@@ -130,6 +151,7 @@ jobs:
           tool="$(find build-host -type f -name xenia-shader-cc -perm -u+x -print -quit)"
           echo "XENIA_SHADER_CC=$PWD/$tool" >> "$GITHUB_ENV"
       - name: Configure (iOS, embed)
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
         working-directory: xenios
         run: |
           set -euo pipefail
@@ -144,6 +166,7 @@ jobs:
             -DXENIA_IOS_COMPATIBILITY_DATA_DIR="$PWD/build/data_repos/game-compatibility" \
             -DXENIA_IOS_HOST_SHADER_COMPILER="$XENIA_SHADER_CC"
       - name: Build XeniOSCore.framework
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
         working-directory: xenios
         run: |
           set -euo pipefail
@@ -156,6 +179,18 @@ jobs:
           cp LICENSE ../out/XeniOS-LICENSE.txt
           cp ../ideck/patches/xenios/*.patch ../out/
           (cd ../out && ditto -c -k --keepParent XeniOSCore.framework XeniOSCore.framework.zip)
+      - name: Verify XeniOSCore output
+        run: |
+          set -euo pipefail
+          test -s out/XeniOSCore.framework/XeniOSCore
+          test -s out/XeniOS-LICENSE.txt
+          test -s out/XeniOSCore.framework.zip
+      - name: Save built XeniOSCore.framework
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v5
+        with:
+          path: out
+          key: ${{ steps.core.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v7
         with:
           name: xenios-core

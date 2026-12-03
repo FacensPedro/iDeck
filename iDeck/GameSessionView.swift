@@ -79,7 +79,7 @@ private final class GameRuntimeMetrics: ObservableObject {
         if !receivedNewFrames, elapsed >= 20, !noFirstFrameLogged {
             noFirstFrameLogged = true
             AppLog.record("[graphics] no first frame after \(Int(elapsed)) s; "
-                          + "wine_worker=\(ideck_wineprocess_running() != 0) "
+                          + "wine_worker=\(ideck_wineprocess_running()) "
                           + "native_display=\(WindowsRendererView.isNativeDisplayLinked) "
                           + "present_counter=\(Self.presentCount != nil)")
         }
