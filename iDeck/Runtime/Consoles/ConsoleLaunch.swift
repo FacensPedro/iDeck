@@ -1,25 +1,17 @@
 // ConsoleLaunch.swift
-// 3.3: how each console's emulator is set up and started under Wine.
-// - Every emulator runs portable: its settings and game saves stay beside it, and
-//   ConsoleEmulator.kept keeps them when it is downloaded again.
-// - Automatic saves: xemu keeps saves on the Xbox hard disk image and Xenia Canary
-//   in its content folder, both kept.
-// - Controls: the virtual controller (or a real one) reaches each emulator as an
-//   XInput pad.
+// Original Xbox runs through xemu under Wine. Xbox 360 runs only through the
+// native XeniOSCore framework and uses iDeck's process-level JIT permission.
 
 import Foundation
 
 enum ConsoleLaunch {
     enum Failure: LocalizedError {
         case missing(GameConsole, [ConsoleGames.SystemFile])
-        case xeniaMemory
         case xemuGeometryShaders
         var errorDescription: String? {
             switch self {
             case .xemuGeometryShaders:
                 return tr("xemu needs geometry shaders to draw the Xbox's graphics, and the GPU on iOS (Metal, through MoltenVK) does not have them: xemu stops on its first shader with OpenGL and with Vulkan alike. Original Xbox games cannot run with this version of xemu.")
-            case .xeniaMemory:
-                return tr("Xenia could not place the Xbox 360's memory: it needs it at a fixed address (4, 8, 16 GB and so on) and iOS reserves all of those for itself on this device. Xbox 360 games cannot run with this version of Xenia.")
             case .missing(let console, let files):
                 return tr("Add your %@'s system files first in Settings › Consoles › BIOS: %@.",
                           console.title, files.map { tr($0.title) }.joined(separator: ", "))
@@ -27,9 +19,6 @@ enum ConsoleLaunch {
         }
     }
 
-    /// 3.4: set once Xenia's memory was refused on this device (the session's end found it);
-    /// tried again after 30 days, when a newer Xenia build may place it elsewhere.
-    static let xeniaRefusedKey = "consoles.xeniaMemoryRefused.v1"
     /// 3.4: set once xemu stopped for want of geometry shaders on this device; tried again
     /// after 30 days, as with Xenia.
     static let xemuRefusedKey = "consoles.xemuGeometryShaders.v2"
@@ -47,10 +36,6 @@ enum ConsoleLaunch {
     /// The system files the game needs, or why it cannot start yet.
     @MainActor
     static func check(_ console: GameConsole) throws {
-        // The same answer at once, instead of starting Xenia to fail again after 20 s.
-        if console == .xbox360, !XeniOSCore.available,
-           let refused = UserDefaults.standard.object(forKey: xeniaRefusedKey) as? Date,
-           Date().timeIntervalSince(refused) < 30 * 86_400 { throw Failure.xeniaMemory }
         if console == .xbox, let refused = UserDefaults.standard.object(forKey: xemuRefusedKey) as? Date,
            Date().timeIntervalSince(refused) < 30 * 86_400 { throw Failure.xemuGeometryShaders }
         let missing = ConsoleGames.shared.missingFiles(console)
@@ -61,8 +46,7 @@ enum ConsoleLaunch {
     /// The emulator folder of the console game started last, for its log at the session's end.
     nonisolated(unsafe) static var lastEmulatorFolder: URL?
 
-    /// 3.3: when a console game's session ends, the emulator's own log (xenia.log, the
-    /// one that says why Xenia stopped) goes into iDeck's log, for Bugs & logs.
+    /// When an xemu session ends, its log is copied into iDeck's diagnostics.
     nonisolated static func install() {
         SessionLifecycle.shared.observe { _, next in
             guard next == .idle || next == .failed, let folder = lastEmulatorFolder else { return }
@@ -72,7 +56,7 @@ enum ConsoleLaunch {
     }
 
     nonisolated static func recordEmulatorLog(_ folder: URL) {
-        let names = ["xenia.log", "xemu.log"]
+        let names = ["xemu.log"]
         guard let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil) else { return }
         for case let url as URL in walker {
             if walker.level > 3 { walker.skipDescendants(); continue }
@@ -107,8 +91,7 @@ enum ConsoleLaunch {
 
 /// 3.4: XeniOS (Xenia for iOS) built into iDeck as XeniOSCore.framework (release
 /// "xenios-ideck", .github/workflows/xenios.yml). Xbox 360 games run with it natively,
-/// as in the XeniOS app, instead of Xenia's Windows build under Wine (whose memory
-/// layout iOS refuses). Without the framework in the IPA, Xenia under Wine is used.
+/// as in the XeniOS app. There is deliberately no Windows Xenia fallback under Wine.
 enum XeniOSCore {
     typealias StartFunction = @convention(c) (UnsafePointer<CChar>, (@convention(c) () -> Void)?) -> Int32
 
