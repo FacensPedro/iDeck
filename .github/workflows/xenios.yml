@@ -28,6 +28,7 @@ env:
   XENIOS_REPO: https://github.com/xenios-jp/XeniOS.git
   XENIOS_COMMIT: 0761cac73829cbb7dc2b85ba4060fe01e6d4bb27
   RELEASE_TAG: xenios-ideck
+  SLANG_VERSION: 2026.8
 
 jobs:
   build:
@@ -57,6 +58,46 @@ jobs:
           set -euo pipefail
           git clone "$XENIOS_REPO" xenios
           git -C xenios checkout --detach "$XENIOS_COMMIT"
+      - name: Restore Slang shader compiler cache
+        uses: actions/cache@v5
+        with:
+          path: xenios/.slang
+          key: xenios-slang-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.SLANG_VERSION }}-${{ env.XENIOS_COMMIT }}
+      - name: Download Slang with retries and validate archive
+        working-directory: xenios
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$(uname -m)" in
+            arm64|aarch64) slang_arch=aarch64 ;;
+            x86_64|amd64) slang_arch=x86_64 ;;
+            *) echo "::error::Unsupported Slang host architecture: $(uname -m)"; exit 2 ;;
+          esac
+          archive_name="slang-$SLANG_VERSION-macos-$slang_arch.zip"
+          slang_root=".slang/$SLANG_VERSION"
+          mkdir -p "$slang_root"
+          slangc="$(find "$slang_root" -type f -path '*/bin/slangc' -print -quit || true)"
+          if [[ -z "$slangc" ]]; then
+            archive="$RUNNER_TEMP/$archive_name"
+            url="https://github.com/shader-slang/slang/releases/download/v$SLANG_VERSION/$archive_name"
+            echo "Downloading $archive_name with bounded retries"
+            curl --fail --location --silent --show-error \
+              --retry 10 --retry-all-errors --retry-delay 5 --retry-max-time 900 \
+              --connect-timeout 30 --max-time 900 \
+              --output "$archive" "$url"
+            unzip -tq "$archive"
+            unzip -q "$archive" -d "$slang_root"
+            rm -f "$archive"
+            slangc="$(find "$slang_root" -type f -path '*/bin/slangc' -print -quit || true)"
+          else
+            echo "Using cached Slang compiler: $slangc"
+          fi
+          [[ -n "$slangc" && -f "$slangc" ]] || {
+            echo "::error::Slang $SLANG_VERSION archive does not contain bin/slangc"
+            exit 2
+          }
+          chmod +x "$slangc"
+          "$slangc" --version
       - name: Apply iDeck's patches
         working-directory: xenios
         run: |
@@ -68,7 +109,7 @@ jobs:
           done
       - name: Tools
         run: python3 -m pip install --break-system-packages cmake ninja meson mako pyyaml || python3 -m pip install cmake ninja meson mako pyyaml
-      - name: Slang
+      - name: Register Slang compiler in Xenia build
         working-directory: xenios
         run: ./xenia-build.py slang
       - name: Submodules and data
