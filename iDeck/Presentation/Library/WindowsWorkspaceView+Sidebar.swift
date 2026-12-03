@@ -410,7 +410,7 @@ extension WindowsWorkspaceView {
                 isShowingInstallResult = true
                 return
             }
-            let startXeniOS = { [weak coordinator] in
+            let startXeniOS = { [weak coordinator = self.coordinator] in
                 guard let coordinator else { return }
                 if let failure = XeniOSCore.start(game.launchURL) {
                     coordinator.setWindowsStatus("XeniOS: " + failure)
