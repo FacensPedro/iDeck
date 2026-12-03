@@ -277,9 +277,13 @@ extension SystemCoordinator {
             _ = appID
             steamPrerequisiteProgress = MainActor.assumeIsolated { DockInstallers.poll(drive: MadeiraDock.drive) }
                 ?? steamPrerequisiteProgress
-            if !ideck_wineprocess_running() {
-                if ideck_wineserver_running() && ideck_wineprocess_thread_finished() {
+            if !ideck_wineprocess_running() && ideck_wineprocess_thread_finished() {
+                if ideck_wineserver_running() {
                     _ = ideck_wineserver_stop_if_idle()
+                }
+                guard !ideck_wineserver_running(), ideck_runtime_complete_session() else {
+                    SteamLog.event("[steam-prerequisite] worker ended; waiting for wineserver/runtime cleanup")
+                    return
                 }
                 _ = finishSteamPrerequisiteSession()
             }
@@ -288,6 +292,17 @@ extension SystemCoordinator {
         guard windowsStatus == "Running" || windowsStatus == "Steam Running" ||
               windowsStatus == "Wine started; waiting for game..." else { return }
         guard !ideck_wineprocess_running() else { return }
+        guard ideck_wineprocess_thread_finished() else {
+            SteamLog.event("[wine-session] launcher exited; guest worker is still active, preserving session identity")
+            return
+        }
+        if ideck_wineserver_running() {
+            _ = ideck_wineserver_stop_if_idle()
+        }
+        guard !ideck_wineserver_running(), ideck_runtime_complete_session() else {
+            SteamLog.event("[wine-session] guest worker ended; wineserver/runtime cleanup is still active, preserving session identity")
+            return
+        }
         let endedGame = activeWindowsProfile?.id ?? activeSteamGameID.map { "steam:\($0)" }
         activeSteamGameID = nil
         activeSteamPrefix = nil
