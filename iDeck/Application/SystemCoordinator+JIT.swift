@@ -121,7 +121,7 @@ extension SystemCoordinator {
             setWindowsStatus("Close the current Windows session before starting a console core.")
             return false
         }
-        if ideck_process_has_jit_permission() {
+        if ideck_process_has_jit_permission() || JailbreakEnvironment.providesJIT {
             AppLog.record("[jit] native runtime launch accepted: iDeck process already has JIT permission")
             return true
         }
