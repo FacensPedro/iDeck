@@ -341,7 +341,7 @@ class SteamSession {
         var logon = CMsgClientLogon()
         logon.accountName = accountName
         logon.accessToken = accessToken
-        logon.machineName = SteamDevice.name
+        logon.machineName = SteamDevice.machineName
         logon.clientOSType = -102  // macOS
 
         let logonData = SteamMessageCodec.encodeClientMessage(
