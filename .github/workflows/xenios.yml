@@ -6,11 +6,20 @@ name: XeniOS core for iDeck
 # iDeck runs Xbox 360 games with it natively (no Wine), as the XeniOS app does.
 
 on:
+  workflow_call:
+    inputs:
+      publish_release:
+        description: "Publish the built XeniOS framework as the xenios-ideck release"
+        type: boolean
+        required: false
+        default: false
   workflow_dispatch:
-  push:
-    paths:
-      - "patches/xenios/**"
-      - ".github/workflows/xenios.yml"
+    inputs:
+      publish_release:
+        description: "Publish the built XeniOS framework as the xenios-ideck release"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write
@@ -116,6 +125,7 @@ jobs:
   publish:
     name: Publish release
     needs: build
+    if: ${{ inputs.publish_release }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v5
