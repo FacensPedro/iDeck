@@ -108,7 +108,7 @@ extension SystemCoordinator {
         jitResume = nil
     }
 
-    /// Native console cores such as XeniOS share iDeck's process and its
+    /// Native console cores such as Xenia share iDeck's process and its
     /// code-signing JIT permission. They do not use Wine/FEX, so do not allocate
     /// Madeira's Wine RX/RW pool just to start their ARM64 code translator.
     @discardableResult
@@ -127,7 +127,7 @@ extension SystemCoordinator {
         }
         pendingJITLaunch = launch
         pendingJITLaunchGeneration = launchGeneration
-        setWindowsStatus("JIT is not enabled for this iDeck process. Requesting \(jitMethod == "builtIn" ? "built-in StikJIT" : "StikDebug") for XeniOS...")
+        setWindowsStatus("JIT is not enabled for this iDeck process. Requesting \(jitMethod == "builtIn" ? "built-in StikJIT" : "StikDebug") for Xenia...")
         requestStikDebugJIT()
         return false
     }

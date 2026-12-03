@@ -1,6 +1,6 @@
 // ConsoleLaunch.swift
 // Original Xbox runs through xemu under Wine. Xbox 360 runs only through the
-// native XeniOSCore framework and uses iDeck's process-level JIT permission.
+// native XeniaCore framework and uses iDeck's process-level JIT permission.
 
 import Foundation
 
@@ -89,36 +89,35 @@ enum ConsoleLaunch {
     }
 }
 
-/// 3.4: XeniOS (Xenia for iOS) built into iDeck as XeniOSCore.framework (release
-/// "xenios-ideck", .github/workflows/xenios.yml). Xbox 360 games run with it natively,
-/// as in the XeniOS app. There is deliberately no Windows Xenia fallback under Wine.
-enum XeniOSCore {
+/// 3.4: Xenia built into iDeck as XeniaCore.framework, from the XeniOS fork for iOS
+/// (release "xenia-ideck", .github/workflows/xenia.yml). Xbox 360 games run with it natively. There is deliberately no Windows Xenia fallback under Wine.
+enum XeniaCore {
     typealias StartFunction = @convention(c) (UnsafePointer<CChar>, (@convention(c) () -> Void)?) -> Int32
 
-    static var path: String { Bundle.main.bundlePath + "/Frameworks/XeniOSCore.framework/XeniOSCore" }
+    static var path: String { Bundle.main.bundlePath + "/Frameworks/XeniaCore.framework/XeniaCore" }
     static var available: Bool { FileManager.default.fileExists(atPath: path) }
 
     nonisolated(unsafe) private static var handle: UnsafeMutableRawPointer?
-    /// Called on the main thread when the game exits and XeniOS's window hides.
+    /// Called on the main thread when the game exits and Xenia's window hides.
     nonisolated(unsafe) static var onExit: (() -> Void)?
 
     /// Starts the game; nil when it started, else why not.
     @MainActor
     static func start(_ game: URL) -> String? {
         guard ideck_process_has_jit_permission() || JailbreakEnvironment.providesJIT else {
-            AppLog.record("[xenios] launch refused: iDeck process has no JIT permission")
-            return "XeniOS requires JIT to be enabled for iDeck. Enable JIT and try again."
+            AppLog.record("[xenia] launch refused: iDeck process has no JIT permission")
+            return "Xenia requires JIT to be enabled for iDeck. Enable JIT and try again."
         }
         if handle == nil { handle = dlopen(path, RTLD_NOW | RTLD_LOCAL) }
         guard let handle else {
             let reason = dlerror().map { String(cString: $0) } ?? "unknown"
-            AppLog.record("[xenios] XeniOSCore could not be loaded: \(reason)")
+            AppLog.record("[xenia] XeniaCore could not be loaded: \(reason)")
             return reason
         }
-        guard let symbol = dlsym(handle, "xenios_embed_start") else { return "xenios_embed_start missing" }
+        guard let symbol = dlsym(handle, "xenia_embed_start") else { return "xenia_embed_start missing" }
         let start = unsafeBitCast(symbol, to: StartFunction.self)
-        let result = game.path.withCString { start($0, { DispatchQueue.main.async { XeniOSCore.onExit?() } }) }
-        AppLog.record("[xenios] \(game.lastPathComponent): XeniOS start returned \(result)")
-        return result == 0 ? nil : "XeniOS could not start (\(result))"
+        let result = game.path.withCString { start($0, { DispatchQueue.main.async { XeniaCore.onExit?() } }) }
+        AppLog.record("[xenia] \(game.lastPathComponent): Xenia start returned \(result)")
+        return result == 0 ? nil : "Xenia could not start (\(result))"
     }
 }

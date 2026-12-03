@@ -62,11 +62,11 @@ struct ConsoleEmulator {
     static let ownBuildMarker = ".ideck-build"
     var needsOwnBuild: Bool { repository == "FacensPedro/iDeck" }
 
-    // Xbox 360 is handled exclusively by XeniOSCore.framework in-process.
+    // Xbox 360 is handled exclusively by XeniaCore.framework in-process.
     // This descriptor exists only for library metadata; no Windows Xenia binary is downloaded.
     static let xenia = ConsoleEmulator(
-        console: .xbox360, name: "XeniOS", repository: "xenios-jp/XeniOS",
-        assetMatches: { _ in false }, executable: "", stem: "xenios",
+        console: .xbox360, name: "Xenia", repository: "xenios-jp/XeniOS",
+        assetMatches: { _ in false }, executable: "", stem: "xenia",
         kept: ["system", "content", "cache"])
 
     static func of(_ console: GameConsole) -> ConsoleEmulator {
@@ -125,7 +125,7 @@ struct ConsoleEmulator {
     /// Downloads and unpacks the latest Windows release into C:\iDeck\Emulators.
     func install() async throws -> URL {
         guard console == .xbox else {
-            throw InstallError.missingExecutable("XeniOSCore.framework")
+            throw InstallError.missingExecutable("XeniaCore.framework")
         }
         let marker = folder.appendingPathComponent(Self.ownBuildMarker)
         if let existing = installedExecutable,

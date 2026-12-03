@@ -405,19 +405,19 @@ extension WindowsWorkspaceView {
         }
         // Xbox 360 is native-only: never route it through Windows Xenia/Wine.
         if game.console == .xbox360 {
-            guard XeniOSCore.available else {
-                installMessage = tr("XeniOS Core is missing from this iDeck IPA. Rebuild the native IPA with the XeniOS framework included.")
+            guard XeniaCore.available else {
+                installMessage = tr("Xenia Core is missing from this iDeck IPA. Rebuild the native IPA with the Xenia framework included.")
                 isShowingInstallResult = true
                 return
             }
-            let startXeniOS = { [weak coordinator = self.coordinator] in
+            let startXenia = { [weak coordinator = self.coordinator] in
                 guard let coordinator else { return }
-                if let failure = XeniOSCore.start(game.launchURL) {
-                    coordinator.setWindowsStatus("XeniOS: " + failure)
+                if let failure = XeniaCore.start(game.launchURL) {
+                    coordinator.setWindowsStatus("Xenia: " + failure)
                 }
             }
-            guard coordinator.ensureJITForNativeRuntimeLaunch(startXeniOS) else { return }
-            startXeniOS()
+            guard coordinator.ensureJITForNativeRuntimeLaunch(startXenia) else { return }
+            startXenia()
             return
         }
         coordinator.prewarmJITForLaunch()

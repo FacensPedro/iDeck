@@ -4,14 +4,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-class XeniOSNativeJITTests(unittest.TestCase):
+class XeniaNativeJITTests(unittest.TestCase):
     def test_xbox_360_has_no_windows_xenia_fallback(self):
         emulators = (ROOT / "iDeck/Runtime/Consoles/ConsoleEmulators.swift").read_text()
         launch = (ROOT / "iDeck/Presentation/Library/WindowsWorkspaceView+Sidebar.swift").read_text()
         self.assertNotIn("xenia-canary/xenia-canary-releases", emulators)
-        self.assertIn('name: "XeniOS"', emulators)
-        self.assertIn("guard XeniOSCore.available else", launch)
-        self.assertIn("XeniOSCore.start(game.launchURL)", launch)
+        self.assertIn('name: "Xenia"', emulators)
+        self.assertIn("guard XeniaCore.available else", launch)
+        self.assertIn("XeniaCore.start(game.launchURL)", launch)
         core = (ROOT / "iDeck/Runtime/Consoles/ConsoleLaunch.swift").read_text()
         self.assertIn("guard ideck_process_has_jit_permission() || JailbreakEnvironment.providesJIT", core)
         self.assertIn("ensureJITForNativeRuntimeLaunch", launch)
@@ -26,26 +26,26 @@ class XeniOSNativeJITTests(unittest.TestCase):
         self.assertIn("requestStikDebugJIT()", method)
         self.assertNotIn("MadeiraWinePool.prepare()", method)
 
-    def test_ipa_build_requires_the_native_xenios_core(self):
+    def test_ipa_build_requires_the_native_xenia_core(self):
         build = (ROOT / "scripts/build_ipa.sh").read_text()
         workflow = (ROOT / ".github/workflows/ios.yml").read_text()
-        xenios_workflow = (ROOT / ".github/workflows/xenios.yml").read_text()
-        self.assertIn('IDECK_XENIOS_CORE_DIR', build)
-        self.assertIn('required xenios-ideck release is unavailable', build)
-        self.assertIn('XeniOSCore.framework binary is missing', build)
+        xenia_workflow = (ROOT / ".github/workflows/xenia.yml").read_text()
+        self.assertIn('IDECK_XENIA_CORE_DIR', build)
+        self.assertIn('required xenia-ideck release is unavailable', build)
+        self.assertIn('XeniaCore.framework binary is missing', build)
         self.assertNotIn('Xbox 360 games use Xenia under Wine', build)
-        self.assertIn('uses: ./.github/workflows/xenios.yml', workflow)
-        self.assertIn('needs: xenios', workflow)
-        self.assertIn('name: Download XeniOS native core', workflow)
-        self.assertIn('workflow_call:', xenios_workflow)
-        self.assertIn('name: xenios-core', xenios_workflow)
-        self.assertIn('if: ${{ inputs.publish_release }}', xenios_workflow)
+        self.assertIn('uses: ./.github/workflows/xenia.yml', workflow)
+        self.assertIn('needs: xenia', workflow)
+        self.assertIn('name: Download Xenia native core', workflow)
+        self.assertIn('workflow_call:', xenia_workflow)
+        self.assertIn('name: xenia-core', xenia_workflow)
+        self.assertIn('if: ${{ inputs.publish_release }}', xenia_workflow)
 
-    def test_xenios_slang_download_is_cached_and_retried(self):
-        workflow = (ROOT / ".github/workflows/xenios.yml").read_text()
+    def test_xenia_slang_download_is_cached_and_retried(self):
+        workflow = (ROOT / ".github/workflows/xenia.yml").read_text()
         self.assertIn("SLANG_VERSION: 2026.8", workflow)
-        self.assertIn("path: xenios/.slang", workflow)
-        self.assertIn("xenios-slang-v1-", workflow)
+        self.assertIn("path: xenia/.slang", workflow)
+        self.assertIn("xenia-slang-v1-", workflow)
         self.assertIn("curl --fail --location --silent --show-error", workflow)
         self.assertIn("--retry 10 --retry-all-errors --retry-delay 5 --retry-max-time 900", workflow)
         self.assertIn("--connect-timeout 30 --max-time 900", workflow)
@@ -55,15 +55,15 @@ class XeniOSNativeJITTests(unittest.TestCase):
         self.assertNotIn('"$slangc" --version', workflow)
         self.assertIn("./xenia-build.py slang", workflow)
 
-    def test_xenios_core_is_reused_until_its_inputs_change(self):
-        workflow = (ROOT / ".github/workflows/xenios.yml").read_text()
-        key = next(line for line in workflow.splitlines() if "key: xenios-core-v1-" in line)
-        for part in ("steps.xcode.outputs.build", "env.XENIOS_COMMIT", "env.SLANG_VERSION",
-                     "ideck/patches/xenios/**", "ideck/.github/workflows/xenios.yml"):
+    def test_xenia_core_is_reused_until_its_inputs_change(self):
+        workflow = (ROOT / ".github/workflows/xenia.yml").read_text()
+        key = next(line for line in workflow.splitlines() if "key: xenia-core-v1-" in line)
+        for part in ("steps.xcode.outputs.build", "env.XENIA_COMMIT", "env.SLANG_VERSION",
+                     "ideck/patches/xenia/**", "ideck/.github/workflows/xenia.yml"):
             self.assertIn(part, key)
-        build = workflow[workflow.index("- name: Build XeniOSCore.framework"):]
+        build = workflow[workflow.index("- name: Build XeniaCore.framework"):]
         self.assertIn("steps.core.outputs.cache-hit != 'true'", build.split("run:")[0])
-        self.assertLess(workflow.index("test -s out/XeniOSCore.framework/XeniOSCore"),
+        self.assertLess(workflow.index("test -s out/XeniaCore.framework/XeniaCore"),
                         workflow.index("uses: actions/cache/save@v5"))
 
     def test_wow64_cache_requires_a_complete_pe_farm(self):

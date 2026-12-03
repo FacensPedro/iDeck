@@ -1,22 +1,22 @@
-name: XeniOS core for iDeck
+name: Xenia core for iDeck
 
-# Builds XeniOS (https://github.com/xenios-jp/XeniOS, Xenia for iOS, BSD-3-Clause)
-# as XeniOSCore.framework with patches/xenios, and publishes it as the release
-# "xenios-ideck". iDeck's IPA build puts the framework in iDeck.app/Frameworks, and
-# iDeck runs Xbox 360 games with it natively (no Wine), as the XeniOS app does.
+# Builds Xenia for iOS from the XeniOS fork (https://github.com/xenios-jp/XeniOS, BSD-3-Clause)
+# as XeniaCore.framework with patches/xenia, and publishes it as the release
+# "xenia-ideck". iDeck's IPA build puts the framework in iDeck.app/Frameworks, and
+# iDeck runs Xbox 360 games with it natively (no Wine), as that app does.
 
 on:
   workflow_call:
     inputs:
       publish_release:
-        description: "Publish the built XeniOS framework as the xenios-ideck release"
+        description: "Publish the built Xenia framework as the xenia-ideck release"
         type: boolean
         required: false
         default: false
   workflow_dispatch:
     inputs:
       publish_release:
-        description: "Publish the built XeniOS framework as the xenios-ideck release"
+        description: "Publish the built Xenia framework as the xenia-ideck release"
         type: boolean
         required: false
         default: true
@@ -25,14 +25,14 @@ permissions:
   contents: write
 
 env:
-  XENIOS_REPO: https://github.com/xenios-jp/XeniOS.git
-  XENIOS_COMMIT: 0761cac73829cbb7dc2b85ba4060fe01e6d4bb27
-  RELEASE_TAG: xenios-ideck
+  XENIA_REPO: https://github.com/xenios-jp/XeniOS.git
+  XENIA_COMMIT: 0761cac73829cbb7dc2b85ba4060fe01e6d4bb27
+  RELEASE_TAG: xenia-ideck
   SLANG_VERSION: 2026.8
 
 jobs:
   build:
-    name: XeniOSCore.framework (iOS arm64)
+    name: XeniaCore.framework (iOS arm64)
     runs-on: xcode-27
     timeout-minutes: 360
     steps:
@@ -46,18 +46,18 @@ jobs:
           [ -n "$xcode" ] || { ls -d /Applications/Xcode*.app; exit 1; }
           sudo xcode-select -s "$xcode"
           xcodebuild -version
-      # Building XeniOS takes about 25 minutes and its inputs rarely change: reuse
+      # Building Xenia takes about 25 minutes and its inputs rarely change: reuse
       # the finished framework until the pinned commit, Slang, iDeck's patches,
       # this workflow or Xcode change.
       - name: Identify Xcode build
         id: xcode
         run: echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
-      - name: Restore built XeniOSCore.framework
+      - name: Restore built XeniaCore.framework
         id: core
         uses: actions/cache/restore@v5
         with:
           path: out
-          key: xenios-core-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-${{ env.XENIOS_COMMIT }}-${{ env.SLANG_VERSION }}-${{ hashFiles('ideck/patches/xenios/**', 'ideck/.github/workflows/xenios.yml') }}
+          key: xenia-core-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-${{ env.XENIA_COMMIT }}-${{ env.SLANG_VERSION }}-${{ hashFiles('ideck/patches/xenia/**', 'ideck/.github/workflows/xenia.yml') }}
       - name: Install Metal Toolchain
         if: ${{ steps.core.outputs.cache-hit != 'true' }}
         run: |
@@ -66,21 +66,21 @@ jobs:
             sleep $((attempt * 30))
           done
           exit 1
-      - name: Clone XeniOS
+      - name: Clone Xenia (XeniOS fork)
         if: ${{ steps.core.outputs.cache-hit != 'true' }}
         run: |
           set -euo pipefail
-          git clone "$XENIOS_REPO" xenios
-          git -C xenios checkout --detach "$XENIOS_COMMIT"
+          git clone "$XENIA_REPO" xenia
+          git -C xenia checkout --detach "$XENIA_COMMIT"
       - name: Restore Slang shader compiler cache
         if: ${{ steps.core.outputs.cache-hit != 'true' }}
         uses: actions/cache@v5
         with:
-          path: xenios/.slang
-          key: xenios-slang-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.SLANG_VERSION }}-${{ env.XENIOS_COMMIT }}
+          path: xenia/.slang
+          key: xenia-slang-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.SLANG_VERSION }}-${{ env.XENIA_COMMIT }}
       - name: Download Slang with retries and validate archive
         if: ${{ steps.core.outputs.cache-hit != 'true' }}
-        working-directory: xenios
+        working-directory: xenia
         shell: bash
         run: |
           set -euo pipefail
@@ -116,10 +116,10 @@ jobs:
           test -x "$slangc"
       - name: Apply iDeck's patches
         if: ${{ steps.core.outputs.cache-hit != 'true' }}
-        working-directory: xenios
+        working-directory: xenia
         run: |
           set -euo pipefail
-          for p in ../ideck/patches/xenios/*.patch; do
+          for p in ../ideck/patches/xenia/*.patch; do
             echo "Applying $p"
             git apply --check "$p"
             git apply "$p"
@@ -129,11 +129,11 @@ jobs:
         run: python3 -m pip install --break-system-packages cmake ninja meson mako pyyaml || python3 -m pip install cmake ninja meson mako pyyaml
       - name: Register Slang compiler in Xenia build
         if: ${{ steps.core.outputs.cache-hit != 'true' }}
-        working-directory: xenios
+        working-directory: xenia
         run: ./xenia-build.py slang
       - name: Submodules and data
         if: ${{ steps.core.outputs.cache-hit != 'true' }}
-        working-directory: xenios
+        working-directory: xenia
         run: |
           set -euo pipefail
           git submodule update --init --depth=1 -j"$(sysctl -n hw.ncpu)" \
@@ -143,7 +143,7 @@ jobs:
           ./xenia-build.py fetchdata
       - name: Host shader tool
         if: ${{ steps.core.outputs.cache-hit != 'true' }}
-        working-directory: xenios
+        working-directory: xenia
         run: |
           set -euo pipefail
           cmake -S . -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -152,7 +152,7 @@ jobs:
           echo "XENIA_SHADER_CC=$PWD/$tool" >> "$GITHUB_ENV"
       - name: Configure (iOS, embed)
         if: ${{ steps.core.outputs.cache-hit != 'true' }}
-        working-directory: xenios
+        working-directory: xenia
         run: |
           set -euo pipefail
           cmake -S . -B build-ios -G "Ninja Multi-Config" \
@@ -165,27 +165,27 @@ jobs:
             -DXENIA_IOS_EMBED=ON \
             -DXENIA_IOS_COMPATIBILITY_DATA_DIR="$PWD/build/data_repos/game-compatibility" \
             -DXENIA_IOS_HOST_SHADER_COMPILER="$XENIA_SHADER_CC"
-      - name: Build XeniOSCore.framework
+      - name: Build XeniaCore.framework
         if: ${{ steps.core.outputs.cache-hit != 'true' }}
-        working-directory: xenios
+        working-directory: xenia
         run: |
           set -euo pipefail
-          cmake --build build-ios --config Release --target xenios-embed
-          fw="$(find build-ios -type d -name XeniOSCore.framework -print -quit)"
-          [ -n "$fw" ] || { echo "::error::XeniOSCore.framework was not built"; exit 1; }
-          nm -gU "$fw/XeniOSCore" | grep xenios_embed
+          cmake --build build-ios --config Release --target xenia-embed
+          fw="$(find build-ios -type d -name XeniaCore.framework -print -quit)"
+          [ -n "$fw" ] || { echo "::error::XeniaCore.framework was not built"; exit 1; }
+          nm -gU "$fw/XeniaCore" | grep xenia_embed
           mkdir -p ../out
           cp -R "$fw" ../out/
-          cp LICENSE ../out/XeniOS-LICENSE.txt
-          cp ../ideck/patches/xenios/*.patch ../out/
-          (cd ../out && ditto -c -k --keepParent XeniOSCore.framework XeniOSCore.framework.zip)
-      - name: Verify XeniOSCore output
+          cp LICENSE ../out/Xenia-LICENSE.txt
+          cp ../ideck/patches/xenia/*.patch ../out/
+          (cd ../out && ditto -c -k --keepParent XeniaCore.framework XeniaCore.framework.zip)
+      - name: Verify XeniaCore output
         run: |
           set -euo pipefail
-          test -s out/XeniOSCore.framework/XeniOSCore
-          test -s out/XeniOS-LICENSE.txt
-          test -s out/XeniOSCore.framework.zip
-      - name: Save built XeniOSCore.framework
+          test -s out/XeniaCore.framework/XeniaCore
+          test -s out/Xenia-LICENSE.txt
+          test -s out/XeniaCore.framework.zip
+      - name: Save built XeniaCore.framework
         if: ${{ steps.core.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v5
         with:
@@ -193,7 +193,7 @@ jobs:
           key: ${{ steps.core.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v7
         with:
-          name: xenios-core
+          name: xenia-core
           path: out
 
   # The token can create releases from a GitHub-hosted Linux runner (the macOS one was
@@ -207,19 +207,19 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v8
         with:
-          name: xenios-core
+          name: xenia-core
           path: out
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          (cd out && zip -q ../xenios-ideck-core.zip XeniOSCore.framework.zip XeniOS-LICENSE.txt *.patch)
-          notes="XeniOS (https://github.com/xenios-jp/XeniOS/commit/$XENIOS_COMMIT, BSD-3-Clause, license included) built as XeniOSCore.framework with iDeck's patches/xenios, for iDeck's Xbox 360 games."
+          (cd out && zip -q ../xenia-ideck-core.zip XeniaCore.framework.zip Xenia-LICENSE.txt *.patch)
+          notes="Xenia, from the XeniOS fork (https://github.com/xenios-jp/XeniOS/commit/$XENIA_COMMIT, BSD-3-Clause, license included) built as XeniaCore.framework with iDeck's patches/xenia, for iDeck's Xbox 360 games."
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" xenios-ideck-core.zip --clobber
+            gh release upload "$RELEASE_TAG" xenia-ideck-core.zip --clobber
             gh release edit "$RELEASE_TAG" --notes "$notes"
           else
-            gh release create "$RELEASE_TAG" xenios-ideck-core.zip --prerelease \
-              --title "XeniOS core for iDeck" --notes "$notes" --target "$GITHUB_SHA"
+            gh release create "$RELEASE_TAG" xenia-ideck-core.zip --prerelease \
+              --title "Xenia core for iDeck" --notes "$notes" --target "$GITHUB_SHA"
           fi
