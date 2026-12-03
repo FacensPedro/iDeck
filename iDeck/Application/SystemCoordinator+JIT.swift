@@ -108,6 +108,30 @@ extension SystemCoordinator {
         jitResume = nil
     }
 
+    /// Native console cores such as XeniOS share iDeck's process and its
+    /// code-signing JIT permission. They do not use Wine/FEX, so do not allocate
+    /// Madeira's Wine RX/RW pool just to start their ARM64 code translator.
+    @discardableResult
+    func ensureJITForNativeRuntimeLaunch(_ launch: @escaping () -> Void) -> Bool {
+        guard !isClosingWindowsSession else {
+            setWindowsStatus("Waiting for the previous Windows session to finish…")
+            return false
+        }
+        guard !ideck_wineprocess_running() else {
+            setWindowsStatus("Close the current Windows session before starting a console core.")
+            return false
+        }
+        if ideck_process_has_jit_permission() {
+            AppLog.record("[jit] native runtime launch accepted: iDeck process already has JIT permission")
+            return true
+        }
+        pendingJITLaunch = launch
+        pendingJITLaunchGeneration = launchGeneration
+        setWindowsStatus("JIT is not enabled for this iDeck process. Requesting \(jitMethod == "builtIn" ? "built-in StikJIT" : "StikDebug") for XeniOS...")
+        requestStikDebugJIT()
+        return false
+    }
+
     /// Madeira's readiness: StikJITHelper.ready (CS_DEBUGGED and a live
     /// debugger) or a pool already exported. The pool itself is allocated at
     /// launch (MadeiraWinePool), followed by Madeira's early detach.
