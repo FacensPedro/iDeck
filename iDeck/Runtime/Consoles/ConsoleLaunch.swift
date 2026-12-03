@@ -105,6 +105,10 @@ enum XeniOSCore {
     /// Starts the game; nil when it started, else why not.
     @MainActor
     static func start(_ game: URL) -> String? {
+        guard ideck_process_has_jit_permission() || JailbreakEnvironment.providesJIT else {
+            AppLog.record("[xenios] launch refused: iDeck process has no JIT permission")
+            return "XeniOS requires JIT to be enabled for iDeck. Enable JIT and try again."
+        }
         if handle == nil { handle = dlopen(path, RTLD_NOW | RTLD_LOCAL) }
         guard let handle else {
             let reason = dlerror().map { String(cString: $0) } ?? "unknown"
