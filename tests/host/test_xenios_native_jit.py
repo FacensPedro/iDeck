@@ -26,6 +26,21 @@ class XeniOSNativeJITTests(unittest.TestCase):
         self.assertIn("requestStikDebugJIT()", method)
         self.assertNotIn("MadeiraWinePool.prepare()", method)
 
+    def test_ipa_build_requires_the_native_xenios_core(self):
+        build = (ROOT / "scripts/build_ipa.sh").read_text()
+        workflow = (ROOT / ".github/workflows/ios.yml").read_text()
+        xenios_workflow = (ROOT / ".github/workflows/xenios.yml").read_text()
+        self.assertIn('IDECK_XENIOS_CORE_DIR', build)
+        self.assertIn('required xenios-ideck release is unavailable', build)
+        self.assertIn('XeniOSCore.framework binary is missing', build)
+        self.assertNotIn('Xbox 360 games use Xenia under Wine', build)
+        self.assertIn('uses: ./.github/workflows/xenios.yml', workflow)
+        self.assertIn('needs: xenios', workflow)
+        self.assertIn('name: Download XeniOS native core', workflow)
+        self.assertIn('workflow_call:', xenios_workflow)
+        self.assertIn('name: xenios-core', xenios_workflow)
+        self.assertIn('if: ${{ inputs.publish_release }}', xenios_workflow)
+
     def test_wow64_cache_requires_a_complete_pe_farm(self):
         build = (ROOT / "scripts/build_madeira_components.sh").read_text()
         self.assertIn("I386_CACHE_VALID=1", build)
