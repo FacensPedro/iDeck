@@ -24,6 +24,8 @@ class WindowsEnvironment {
 
     /// Wine's log channels for every session (see configureWine).
     static let wineDebugChannels = "err+all,err-ole,err-winediag,fixme-all,warn-all,trace+process,trace+loaddll"
+    /// WoW64 default: keep error and process diagnostics, but avoid one log event per PE DLL load.
+    static let wow64WineDebugChannels = "err+all,err-ole,err-winediag,fixme-all,warn-all,trace+process"
 
     
     
@@ -164,6 +166,17 @@ class WindowsEnvironment {
             SteamLog.event("[wine-launch] rejected PE32 i386 executable: complete WoW64 runtime is missing")
             completion(Int(ENOTSUP))
             return
+        }
+        // i386 startup loads hundreds of PE modules through FEX/Wine. Per-DLL
+        // trace logging adds avoidable string formatting and log I/O on this path.
+        // Preserve user/game diagnostics: only replace the untouched baseline.
+        let configuredWineDebug = getenv("WINEDEBUG").map { String(cString: $0) }
+        if needsWoW64,
+           configuredWineDebug == Self.wineDebugChannels,
+           MadeiraConfig.get("env.WINEDEBUG") == nil,
+           !MadeiraConfig.flag("MADEIRA_WOW64_TRACE_DLLS", fallback: false) {
+            setenv("WINEDEBUG", Self.wow64WineDebugChannels, 1)
+            SteamLog.event("[wow64] reduced loader logging enabled; per-DLL tracing is disabled")
         }
         // iDeck: the JIT pool list matches games by program name too.
         if binary.lastPathComponent.lowercased() != "dockhost.exe" && binary.lastPathComponent.lowercased() != "cmd.exe" {
