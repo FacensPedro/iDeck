@@ -57,7 +57,7 @@ class MadeiraSteamClientFirstFrameTests(unittest.TestCase):
         self.assertIn('coordinator.windowsStatus == "Wine started; waiting for game..."', SESSION)
         self.assertIn('coordinator.setWindowsStatus("Running")', SESSION)
         self.assertIn('metrics.secondsSinceLaunch >= 20 && !metrics.receivedNewFrames', SESSION)
-        self.assertIn('Wine is still running, but no game frame was captured.', SESSION)
+        self.assertIn('Wine started, but no game frame was detected.', SESSION)
         self.assertIn('WindowsRendererView.refreshNativeDisplay()', SESSION)
 
     def test_wine_launch_waits_for_attached_metal_display(self):
