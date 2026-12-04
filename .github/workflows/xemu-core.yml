@@ -7,7 +7,7 @@ on:
   workflow_call:
   push:
     branches: [ideck-0.3.4-unificada]
-    paths: [.github/workflows/xemu-core.yml]
+    paths: [.github/workflows/xemu-core.yml, "scripts/xemu_ios/**"]
 
 permissions:
   contents: read
@@ -36,52 +36,32 @@ jobs:
           xcodebuild -version
       - name: Build tools
         run: HOMEBREW_NO_AUTO_UPDATE=1 brew install ninja pkg-config autoconf automake libtool autoconf-archive
-      - name: Restore iOS libraries
-        id: libs
+      # vcpkg's binary cache: each library built is kept, also when a later one fails.
+      - name: Restore built iOS libraries
         uses: actions/cache/restore@v5
         with:
-          path: vcpkg/installed
-          key: xemu-vcpkg-v1-${{ runner.os }}-${{ env.VCPKG_TAG }}-${{ hashFiles('ideck/.github/workflows/xemu-core.yml') }}
-          restore-keys: xemu-vcpkg-v1-${{ runner.os }}-${{ env.VCPKG_TAG }}-
+          path: vcpkg-cache
+          key: xemu-vcpkg-v2-${{ runner.os }}-${{ env.VCPKG_TAG }}-${{ github.sha }}
+          restore-keys: xemu-vcpkg-v2-${{ runner.os }}-${{ env.VCPKG_TAG }}-
       - name: Build iOS libraries
         run: |
           set -euo pipefail
           git clone --quiet --branch "$VCPKG_TAG" https://github.com/microsoft/vcpkg.git vcpkg-src
-          # GLib 2.85 misclassifies an iOS cross-build as broken frexpl on Darwin.
-          # Apply GNOME's upstream cross-compilation fix before vcpkg extracts/builds GLib.
-          python3 - <<'PY'
-          from pathlib import Path
-
-          port = Path("vcpkg-src/ports/glib/portfile.cmake")
-          content = port.read_text(encoding="utf-8")
-          marker = 'vcpkg_extract_source_archive(SOURCE_PATH\n    ARCHIVE "${GLIB_ARCHIVE}"\n    PATCHES\n        use-libiconv-on-windows.patch\n        libintl.patch\n)\n'
-          patch = '''file(READ "${SOURCE_PATH}/glib/gnulib/gl_cv_func_frexpl_works/meson.build" GLIB_FREXPL_MESON)
-          set(GLIB_DARWIN_FREXPL_CHECK "      host_system.startswith ('darwin') or\\n")
-          string(FIND "${GLIB_FREXPL_MESON}" "${GLIB_DARWIN_FREXPL_CHECK}" GLIB_DARWIN_FREXPL_POSITION)
-          if(GLIB_DARWIN_FREXPL_POSITION EQUAL -1)
-              message(FATAL_ERROR "Expected GLib Darwin frexpl cross-build check was not found")
-          endif()
-          string(REPLACE "${GLIB_DARWIN_FREXPL_CHECK}" "" GLIB_FREXPL_MESON "${GLIB_FREXPL_MESON}")
-          file(WRITE "${SOURCE_PATH}/glib/gnulib/gl_cv_func_frexpl_works/meson.build" "${GLIB_FREXPL_MESON}")
-          '''
-          if content.count(marker) != 1:
-              raise SystemExit("Unexpected vcpkg GLib portfile; refusing to patch an unknown revision")
-          content = content.replace(marker, marker + patch, 1)
-          port.write_text(content, encoding="utf-8")
-          print("Applied GLib iOS frexpl cross-compilation fix")
-          PY
           mkdir -p vcpkg/installed
+          mkdir -p vcpkg-cache
+          export VCPKG_DEFAULT_BINARY_CACHE="$GITHUB_WORKSPACE/vcpkg-cache"
           ./vcpkg-src/bootstrap-vcpkg.sh -disableMetrics
           ./vcpkg-src/vcpkg install --triplet arm64-ios --host-triplet arm64-osx --allow-unsupported \
+            --overlay-triplets="$GITHUB_WORKSPACE/ideck/scripts/xemu_ios/triplets" \
             --x-install-root="$GITHUB_WORKSPACE/vcpkg/installed" \
             glib pixman zlib libepoxy libpcap libsamplerate \
-            || { tail -n 60 vcpkg-src/buildtrees/*/*-err.log 2>/dev/null; exit 1; }
-      - name: Save iOS libraries
-        if: ${{ steps.libs.outputs.cache-hit != 'true' }}
+            || { log="$(ls -t vcpkg-src/buildtrees/*/*-err.log | head -n 1)"; echo "== $log"; tail -n 60 "$log"; exit 1; }
+      - name: Save built iOS libraries
+        if: ${{ always() && hashFiles('vcpkg-cache/**') != '' }}
         uses: actions/cache/save@v5
         with:
-          path: vcpkg/installed
-          key: ${{ steps.libs.outputs.cache-primary-key }}
+          path: vcpkg-cache
+          key: xemu-vcpkg-v2-${{ runner.os }}-${{ env.VCPKG_TAG }}-${{ github.sha }}
       - name: MoltenVK
         env:
           GH_TOKEN: ${{ github.token }}
