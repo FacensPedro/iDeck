@@ -38,7 +38,7 @@ enum StikJITHelper {
     /// Check whether StikDebug is installed. `stikdebug` is its canonical scheme;
     /// the older `stikjit` alias remains declared for compatibility.
     static var isAvailable: Bool {
-        ["stikdebug", "stikjit"].contains { scheme in
+        ["hedgehog", "stikdebug", "stikjit"].contains { scheme in
             guard let url = URL(string: "\(scheme)://enable-jit") else { return false }
             return UIApplication.shared.canOpenURL(url)
         }
@@ -54,7 +54,7 @@ enum StikJITHelper {
             return
         }
         var components = URLComponents()
-        components.scheme = "stikdebug"
+        components.scheme = "hedgehog"
         components.host = "enable-jit"
         components.queryItems = [
             URLQueryItem(name: "bundle-id", value: bundleID),
@@ -67,29 +67,41 @@ enum StikJITHelper {
             return
         }
 
-        LogStore.shared.log("Opening StikDebug to enable JIT...")
+        LogStore.shared.log("Opening Hedgehog/StikDebug to enable JIT...")
 
         whenActive {
-        UIApplication.shared.open(url, options: [:]) { success in
-            if !success {
-                var legacy = components
-                legacy.scheme = "stikjit"
-                guard let legacyURL = legacy.url else {
-                    completion(.failure(RequestError.invalidRequest))
+            openRequest(components, schemes: ["hedgehog", "stikdebug", "stikjit"]) { opened in
+                guard opened else {
+                    LogStore.shared.log("Hedgehog or StikDebug is not installed.", level: .error)
+                    completion(.failure(RequestError.unavailable))
                     return
                 }
-                UIApplication.shared.open(legacyURL, options: [:]) { opened in
-                    guard opened else {
-                        LogStore.shared.log("Neither StikDebug URL scheme could be opened. Install or reinstall StikDebug.", level: .error)
-                        completion(.failure(RequestError.unavailable))
-                        return
-                    }
-                    waitForDebugger(completion: completion)
-                }
-                return
+                waitForDebugger(completion: completion)
             }
-            waitForDebugger(completion: completion)
         }
+    }
+
+    private static func openRequest(
+        _ original: URLComponents,
+        schemes: [String],
+        completion: @escaping (Bool) -> Void
+    ) {
+        guard let scheme = schemes.first else {
+            completion(false)
+            return
+        }
+        var components = original
+        components.scheme = scheme
+        guard let url = components.url else {
+            openRequest(original, schemes: Array(schemes.dropFirst()), completion: completion)
+            return
+        }
+        UIApplication.shared.open(url, options: [:]) { opened in
+            if opened {
+                completion(true)
+            } else {
+                openRequest(original, schemes: Array(schemes.dropFirst()), completion: completion)
+            }
         }
     }
 
@@ -134,14 +146,12 @@ enum StikJITHelper {
             ]
             return components.url
         }
-        guard let primary = url("stikdebug") else { completion(false); return }
+        guard url("hedgehog") != nil else { completion(false); return }
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: relaunchRequestedAtKey)
         whenActive {
-            UIApplication.shared.open(primary, options: [:]) { opened in
-                if opened { completion(true); return }
-                guard let legacy = url("stikjit") else { completion(false); return }
-                UIApplication.shared.open(legacy, options: [:]) { completion($0) }
-            }
+            openRequest(URLComponents(url: url("hedgehog")!, resolvingAgainstBaseURL: false)!,
+                        schemes: ["hedgehog", "stikdebug", "stikjit"],
+                        completion: completion)
         }
     }
 
