@@ -136,22 +136,15 @@ enum StikJITHelper {
         guard let bundleID = Bundle.main.bundleIdentifier, let scriptData else {
             completion(false); return
         }
-        func url(_ scheme: String) -> URL? {
-            var components = URLComponents()
-            components.scheme = scheme
-            components.host = "enable-jit"
-            components.queryItems = [
-                URLQueryItem(name: "bundle-id", value: bundleID),
-                URLQueryItem(name: "script-data", value: scriptData.base64EncodedString()),
-            ]
-            return components.url
-        }
-        guard url("hedgehog") != nil else { completion(false); return }
+        var components = URLComponents()
+        components.host = "enable-jit"
+        components.queryItems = [
+            URLQueryItem(name: "bundle-id", value: bundleID),
+            URLQueryItem(name: "script-data", value: scriptData.base64EncodedString()),
+        ]
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: relaunchRequestedAtKey)
         whenActive {
-            openRequest(URLComponents(url: url("hedgehog")!, resolvingAgainstBaseURL: false)!,
-                        schemes: ["hedgehog", "stikdebug", "stikjit"],
-                        completion: completion)
+            openRequest(components, schemes: ["hedgehog", "stikdebug", "stikjit"], completion: completion)
         }
     }
 
