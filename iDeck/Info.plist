@@ -19,6 +19,7 @@
     <array>
         <string>stikdebug</string>
         <string>stikjit</string>
+        <string>hedgehog</string>
     </array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
