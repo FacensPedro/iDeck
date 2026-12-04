@@ -47,6 +47,29 @@ jobs:
         run: |
           set -euo pipefail
           git clone --quiet --branch "$VCPKG_TAG" https://github.com/microsoft/vcpkg.git vcpkg-src
+          # GLib 2.85 misclassifies an iOS cross-build as broken frexpl on Darwin.
+          # Apply GNOME's upstream cross-compilation fix before vcpkg extracts/builds GLib.
+          python3 - <<'PY'
+          from pathlib import Path
+
+          port = Path("vcpkg-src/ports/glib/portfile.cmake")
+          content = port.read_text(encoding="utf-8")
+          marker = 'vcpkg_extract_source_archive(SOURCE_PATH\n    ARCHIVE "${GLIB_ARCHIVE}"\n    PATCHES\n        use-libiconv-on-windows.patch\n        libintl.patch\n)\n'
+          patch = '''file(READ "${SOURCE_PATH}/glib/gnulib/gl_cv_func_frexpl_works/meson.build" GLIB_FREXPL_MESON)
+          set(GLIB_DARWIN_FREXPL_CHECK "      host_system.startswith ('darwin') or\\n")
+          string(FIND "${GLIB_FREXPL_MESON}" "${GLIB_DARWIN_FREXPL_CHECK}" GLIB_DARWIN_FREXPL_POSITION)
+          if(GLIB_DARWIN_FREXPL_POSITION EQUAL -1)
+              message(FATAL_ERROR "Expected GLib Darwin frexpl cross-build check was not found")
+          endif()
+          string(REPLACE "${GLIB_DARWIN_FREXPL_CHECK}" "" GLIB_FREXPL_MESON "${GLIB_FREXPL_MESON}")
+          file(WRITE "${SOURCE_PATH}/glib/gnulib/gl_cv_func_frexpl_works/meson.build" "${GLIB_FREXPL_MESON}")
+          '''
+          if content.count(marker) != 1:
+              raise SystemExit("Unexpected vcpkg GLib portfile; refusing to patch an unknown revision")
+          content = content.replace(marker, marker + patch, 1)
+          port.write_text(content, encoding="utf-8")
+          print("Applied GLib iOS frexpl cross-compilation fix")
+          PY
           mkdir -p vcpkg/installed
           ./vcpkg-src/bootstrap-vcpkg.sh -disableMetrics
           ./vcpkg-src/vcpkg install --triplet arm64-ios --host-triplet arm64-osx --allow-unsupported \
