@@ -61,7 +61,7 @@ enum StikJITHelper {
             URLQueryItem(name: "pid", value: String(getpid())),
             URLQueryItem(name: "script-data", value: scriptData.base64EncodedString()),
         ]
-        guard let url = components.url else {
+        guard components.url != nil else {
             LogStore.shared.log("Failed to build StikJIT URL", level: .error)
             completion(.failure(RequestError.invalidRequest))
             return
