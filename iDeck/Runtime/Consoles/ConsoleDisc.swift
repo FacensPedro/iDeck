@@ -122,11 +122,10 @@ enum ConsoleDisc {
 /// - Xbox (3.3.1): xemu's xdb covers by title ID first, as xemu.app shows them; then MobCat's original Xbox list (covers by XMID, the publisher letters and
 ///   serial number the title ID holds; backgrounds by title ID), then libretro's
 ///   box art by name.
-/// - Xbox 360: Microsoft's own box art by title ID, then libretro's box art by name.
+/// - Xbox 360: the front box art XeniOS shows (x360db, then the marketplace).
 enum ConsoleCovers {
     private static let mobcat = "MobCat/MobCats-original-xbox-game-list"
     private static let libretroXbox = "libretro-thumbnails/Microsoft_-_Xbox"
-    private static let libretro360 = "libretro-thumbnails/Microsoft_-_Xbox_360"
     static func candidates(console: GameConsole, info: ConsoleDiscInfo?, fileName: String) async -> [URL] {
         var urls: [URL] = []
         let names = [info?.titleName, (fileName as NSString).deletingPathExtension].compactMap { $0 }
@@ -146,48 +145,73 @@ enum ConsoleCovers {
             }
             for name in names { if let url = await libretro(libretroXbox, name: name) { urls.append(url); break } }
         case .xbox360:
-            // 3.3.1: XboxUnity's covers by title ID first, the source the Xbox 360's own
-            // Aurora dashboard uses; Microsoft's marketplace art after it (http needed the
-            // ATS exception it now has); libretro has almost no Xbox 360 box art.
-            if let id = info?.titleID { urls += await xboxUnityCovers(titleID: id) }
-            if let id = info?.titleID?.lowercased() {
-                for scheme in ["https", "http"] {
-                    if let url = URL(string: "\(scheme)://download.xbox.com/content/images/66acd000-77fe-1000-9115-d802\(id)/1033/boxartlg.jpg") {
-                        urls.append(url)
-                    }
-                }
-            }
-            for name in names { if let url = await libretro(libretro360, name: name) { urls.append(url); break } }
+            urls += await xbox360Covers(titleID: info?.titleID, names: names)
         }
         return urls
     }
 
-    /// XboxUnity's cover list for a title (CoverInfo.php), best rated first, as large covers.
-    /// The JSON is read for any "CoverID" field, wherever it sits.
-    private static func xboxUnityCovers(titleID: String) async -> [URL] {
-        guard let list = URL(string: "http://xboxunity.net/Resources/Lib/CoverInfo.php?titleid=\(titleID.uppercased())") else { return [] }
-        var request = URLRequest(url: list, timeoutInterval: 15)
-        request.setValue("iDeck", forHTTPHeaderField: "User-Agent")
-        guard let (data, _) = try? await URLSession.shared.data(for: request),
-              let json = try? JSONSerialization.jsonObject(with: data) else { return [] }
-        var found: [(id: String, rank: Double)] = []
-        func walk(_ value: Any) {
-            if let dict = value as? [String: Any] {
-                if let key = dict.keys.first(where: { $0.lowercased() == "coverid" }), let raw = dict[key] {
-                    let id = "\(raw)"
-                    let rating = dict.first(where: { $0.key.lowercased() == "rating" }).map { Double("\($0.value)") ?? 0 } ?? 0
-                    let official = dict.first(where: { $0.key.lowercased() == "official" }).map { "\($0.value)" == "1" } ?? false
-                    if id.allSatisfy(\.isNumber), !id.isEmpty { found.append((id, rating + (official ? 1000 : 0))) }
+    /// One game in x360db's games.json, the title database XeniOS embeds.
+    private struct X360Game: Decodable {
+        let id: String
+        let alternative_id: [String]?
+        let title: String?
+        let boxart: String?
+    }
+
+    /// The Xbox 360 covers XeniOS shows, from the same sources in the same order
+    /// (its xe::app::GetBoxArtUrls): x360db's front box art kept under the game's
+    /// primary title ID (its site, then GitHub), then the marketplace address in
+    /// x360db's games.json. A game whose file gives no title ID is found by name.
+    private static func xbox360Covers(titleID: String?, names: [String]) async -> [URL] {
+        let games = await x360Games()
+        var id = titleID?.uppercased()
+        var game: X360Game?
+        if let wanted = id {
+            game = games.first { $0.id.uppercased() == wanted }
+                ?? games.first { $0.alternative_id?.contains { $0.uppercased() == wanted } == true }
+        } else {
+            for name in names {
+                let wanted = normalized(name)
+                if !wanted.isEmpty, let found = games.first(where: { normalized($0.title ?? "") == wanted }) {
+                    game = found
+                    break
                 }
-                dict.values.forEach(walk)
-            } else if let array = value as? [Any] {
-                array.forEach(walk)
             }
         }
-        walk(json)
-        return found.sorted { $0.rank > $1.rank }.prefix(3).compactMap {
-            URL(string: "http://xboxunity.net/Resources/Lib/Cover.php?size=large&cid=\($0.id)")
+        id = game?.id.uppercased() ?? id
+        guard let id, id.count == 8, id.allSatisfy(\.isHexDigit) else { return [] }
+        var addresses = ["https://xenia-manager.github.io/x360db/titles/\(id)/artwork/boxart.jpg",
+                         "https://raw.githubusercontent.com/xenia-manager/x360db/main/titles/\(id)/artwork/boxart.jpg"]
+        if let boxart = game?.boxart, !boxart.isEmpty { addresses.append(boxart) }
+        return addresses.compactMap { URL(string: $0) }
+    }
+
+    private static var x360Database: [X360Game] = []
+
+    /// x360db's games.json, cached in Caches for a week; an older copy serves offline.
+    private static func x360Games() async -> [X360Game] {
+        if !x360Database.isEmpty { return x360Database }
+        let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("covers-x360db-games.json")
+        func decoded(_ data: Data?) -> [X360Game] {
+            data.flatMap { try? JSONDecoder().decode([X360Game].self, from: $0) } ?? []
         }
+        let saved = decoded(try? Data(contentsOf: cache))
+        if !saved.isEmpty,
+           let date = (try? cache.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
+           Date().timeIntervalSince(date) < 7 * 86_400 {
+            x360Database = saved
+            return saved
+        }
+        var request = URLRequest(url: URL(string: "https://raw.githubusercontent.com/xenia-manager/x360db/main/games.json")!,
+                                 timeoutInterval: 30)
+        request.setValue("iDeck", forHTTPHeaderField: "User-Agent")
+        let data = (try? await URLSession.shared.data(for: request))?.0
+        let fresh = decoded(data)
+        guard !fresh.isEmpty, let data else { return saved }
+        try? data.write(to: cache)
+        x360Database = fresh
+        return fresh
     }
 
     /// The XMID prefix of an Xbox title ID: 0x4D530004 is "MS" and serial 004.

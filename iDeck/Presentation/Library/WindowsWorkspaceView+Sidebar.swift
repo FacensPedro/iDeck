@@ -369,7 +369,7 @@ extension WindowsWorkspaceView {
                 ZStack(alignment: .bottom) {
                     if !game.covers.isEmpty {
                         // 3.3: nothing written on a console game's cover (the name is under the tile).
-                        GOGArtworkView(urls: game.covers, fallbackColor: panelColor, fill: true, keepsRight: true)
+                        GOGArtworkView(urls: game.covers, fallbackColor: panelColor, fill: true, keepsRight: game.console == .xbox)
                     } else {
                     LinearGradient(colors: Self.consoleColors(game.console), startPoint: .top, endPoint: .bottom)
                     Image(systemName: "gamecontroller.fill")
