@@ -28,6 +28,16 @@ class XeniaNativeJITTests(unittest.TestCase):
         # The early Wine pool ends by detaching the debugger a console core needs.
         self.assertIn("!wineReady && !self.nativeCoreOwnsDebugger", jit)
 
+    def test_xenia_core_starts_without_its_own_jit_wait_or_library(self):
+        patch = (ROOT / "patches/xenia/xenia-embed.patch").read_text()
+        removed = [line[1:].strip() for line in patch.splitlines() if line.startswith("-")]
+        added = [line[1:].strip() for line in patch.splitlines() if line.startswith("+")]
+        for gate in ("[self startJITPoll];", "if (!self.jitAcquired) {",
+                     "if ([self noteJITTurnedOff]) {", "[self runAppearanceTasks];"):
+            self.assertIn(gate, removed)
+        self.assertIn("self.launcherOverlayView.hidden = YES;", added)
+        self.assertIn("if (xe_ios_embed_failure_shown) {", added)
+
     def test_ipa_build_requires_the_native_xenia_core(self):
         build = (ROOT / "scripts/build_ipa.sh").read_text()
         workflow = (ROOT / ".github/workflows/ios.yml").read_text()
