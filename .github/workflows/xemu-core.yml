@@ -47,6 +47,10 @@ jobs:
         run: |
           set -euo pipefail
           git clone --quiet --branch "$VCPKG_TAG" https://github.com/microsoft/vcpkg.git vcpkg-src
+          # vcpkg turns GLX, EGL and X11 on for libepoxy on iOS, which has none of them.
+          port=vcpkg-src/ports/libepoxy/portfile.cmake
+          grep -q '^if (VCPKG_TARGET_IS_WINDOWS OR VCPKG_TARGET_IS_OSX)$' "$port"
+          sed -i '' 's/^if (VCPKG_TARGET_IS_WINDOWS OR VCPKG_TARGET_IS_OSX)$/if (VCPKG_TARGET_IS_WINDOWS OR VCPKG_TARGET_IS_OSX OR VCPKG_TARGET_IS_IOS)/' "$port"
           mkdir -p vcpkg/installed
           mkdir -p vcpkg-cache
           export VCPKG_DEFAULT_BINARY_CACHE="$GITHUB_WORKSPACE/vcpkg-cache"
