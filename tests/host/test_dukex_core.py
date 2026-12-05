@@ -43,6 +43,15 @@ class DukeXCoreTests(unittest.TestCase):
         # SDL built for iOS, not DukeX's fallback, which configured it for macOS.
         self.assertIn("'sdl3[core,vulkan]'", workflow)
 
+    def test_the_ipa_carries_the_core_what_it_links_and_its_license(self):
+        workflow = (ROOT / ".github/workflows/ios.yml").read_text()
+        self.assertIn("uses: ./.github/workflows/dukex.yml", workflow)
+        self.assertIn("IDECK_DUKEX_CORE_DIR:", workflow)
+        script = (ROOT / "scripts/build_ipa.sh").read_text()
+        for item in ("libxemu-ios-core.dylib", "libslirp.0.dylib", "MoltenVK.framework",
+                     "DukeX-LICENSE.txt", "DukeX-SOURCE.txt"):
+            self.assertIn(item, script)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -48,7 +48,7 @@ class XeniaNativeJITTests(unittest.TestCase):
         self.assertIn('XeniaCore.framework binary is missing', build)
         self.assertNotIn('Xbox 360 games use Xenia under Wine', build)
         self.assertIn('uses: ./.github/workflows/xenia.yml', workflow)
-        self.assertIn('needs: xenia', workflow)
+        self.assertIn('needs: [xenia, dukex]', workflow)
         self.assertIn('name: Download Xenia native core', workflow)
         self.assertIn('workflow_call:', xenia_workflow)
         self.assertIn('name: xenia-core', xenia_workflow)
