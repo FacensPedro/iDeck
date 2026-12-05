@@ -6,7 +6,10 @@ import UIKit
 /// then allocates JIT memory and detaches the debugger.
 enum StikJITHelper {
 
-    // madeira-jit.js in Copy Bundle Resources is the only script source.
+    // universal.jitscript in Copy Bundle Resources is the only script source.
+
+    /// The JIT apps iDeck hands over to, in order of preference.
+    static let jitSchemes = ["hedgehog", "stikdebug", "stikjit"]
 
     enum RequestError: LocalizedError {
         case scriptMissing
@@ -19,11 +22,11 @@ enum StikJITHelper {
             case .scriptMissing:
                 return "Madeira's JIT script is missing from this installation. Reinstall Madeira."
             case .invalidRequest:
-                return "Madeira could not create the StikDebug request."
+                return "iDeck could not create the JIT request."
             case .unavailable:
-                return "StikDebug is not installed. Install it, or configure Built-in StikJIT."
+                return "Neither Hedgehog nor StikDebug is installed. Install one, or configure Built-in StikJIT."
             case .timedOut:
-                return "StikDebug did not attach to Madeira within 90 seconds. Check its pairing file and LocalDevVPN, then try again."
+                return "Hedgehog or StikDebug did not attach to iDeck within 90 seconds. Check its pairing file and LocalDevVPN, then try again."
             }
         }
     }
@@ -35,10 +38,10 @@ enum StikJITHelper {
         return try? Data(contentsOf: url)
     }
 
-    /// Check whether StikDebug is installed. `stikdebug` is its canonical scheme;
-    /// the older `stikjit` alias remains declared for compatibility.
+    /// Whether Hedgehog or StikDebug is installed. `stikdebug` is StikDebug's canonical
+    /// scheme; its older `stikjit` alias remains declared for compatibility.
     static var isAvailable: Bool {
-        ["hedgehog", "stikdebug", "stikjit"].contains { scheme in
+        jitSchemes.contains { scheme in
             guard let url = URL(string: "\(scheme)://enable-jit") else { return false }
             return UIApplication.shared.canOpenURL(url)
         }
@@ -70,7 +73,7 @@ enum StikJITHelper {
         LogStore.shared.log("Opening Hedgehog/StikDebug to enable JIT...")
 
         whenActive {
-            openRequest(components, schemes: ["hedgehog", "stikdebug", "stikjit"]) { opened in
+            openRequest(components, schemes: jitSchemes) { opened in
                 guard opened else {
                     LogStore.shared.log("Hedgehog or StikDebug is not installed.", level: .error)
                     completion(.failure(RequestError.unavailable))
@@ -92,12 +95,17 @@ enum StikJITHelper {
         }
         var components = original
         components.scheme = scheme
+        // Hedgehog returns to iDeck (CFBundleURLTypes) once its debugger is attached.
+        if scheme == "hedgehog" {
+            components.queryItems?.append(URLQueryItem(name: "callback", value: "ideck"))
+        }
         guard let url = components.url else {
             openRequest(original, schemes: Array(schemes.dropFirst()), completion: completion)
             return
         }
         UIApplication.shared.open(url, options: [:]) { opened in
             if opened {
+                LogStore.shared.log("[jit-handoff] request opened with \(scheme)://")
                 completion(true)
             } else {
                 openRequest(original, schemes: Array(schemes.dropFirst()), completion: completion)
@@ -144,7 +152,7 @@ enum StikJITHelper {
         ]
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: relaunchRequestedAtKey)
         whenActive {
-            openRequest(components, schemes: ["hedgehog", "stikdebug", "stikjit"], completion: completion)
+            openRequest(components, schemes: jitSchemes, completion: completion)
         }
     }
 
