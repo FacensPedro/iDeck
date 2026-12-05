@@ -41,7 +41,7 @@ extension WindowsEnvironment {
         }
         guard assets.allSatisfy({
             MadeiraRuntime.exists($0)
-        }) else { return false }
+        }), hasWoW64Runtime() else { return false }
         // Wine's ntdll reads these three NLS files before anything else; without
         // them the wineserver dies at start. Never start Wine without them.
         guard MadeiraRuntime.missingNLSFiles().isEmpty, MadeiraRuntime.installedProblems().isEmpty else { return false }
@@ -153,6 +153,18 @@ extension WindowsEnvironment {
                 missing.append(label)
             }
         }
+        let wow64Assets = [
+            "i386-windows/ntdll.dll", "i386-windows/kernel32.dll",
+            "i386-windows/user32.dll", "i386-windows/d3d11.dll",
+            "i386-windows/dxgi.dll", "aarch64-windows/xtajit.dll",
+            "aarch64-windows/wow64.dll", "aarch64-windows/wow64win.dll"
+        ]
+        for relativePath in wow64Assets where !MadeiraRuntime.exists(relativePath) {
+            missing.append("WoW64: " + relativePath)
+        }
+        if !hasWoW64Runtime() {
+            missing.append("Verified mandatory WoW64 runtime manifest / PE payload")
+        }
         let native = ideck_native_capabilities()
         if !native.fex_linked { missing.append("FEX") }
         if !native.wine_linked { missing.append("Wine ARM64EC / wineserver") }
@@ -180,6 +192,21 @@ extension WindowsEnvironment {
 
     func configureWine(prefix: String) {
         self.winePrefixPath = prefix
+        let prefixURL = URL(fileURLWithPath: prefix, isDirectory: true)
+        let identityURL = prefixURL.appendingPathComponent(".ideck-prefix-id", isDirectory: false)
+        let prefixIdentity: String
+        if let saved = try? String(contentsOf: identityURL, encoding: .utf8),
+           UUID(uuidString: saved.trimmingCharacters(in: .whitespacesAndNewlines)) != nil {
+            prefixIdentity = saved.trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
+            prefixIdentity = UUID().uuidString.lowercased()
+            do {
+                try prefixIdentity.write(to: identityURL, atomically: true, encoding: .utf8)
+            } catch {
+                SteamLog.event("[wine-prefix] identity could not be persisted: \(error.localizedDescription)")
+            }
+        }
+        SteamLog.event("[wine-prefix] path=\(prefixURL.standardizedFileURL.path) identity=\(prefixIdentity)")
         setenv("WINEPREFIX", prefix, 1)
         // 2.13.1: MADEIRA_DEBUG_VERBOSE=1 made Madeira's Wine thread REPLACE the value
         // below with its verbose set (trace+syscall, trace+file, trace+module,

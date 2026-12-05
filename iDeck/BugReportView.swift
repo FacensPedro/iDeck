@@ -437,9 +437,12 @@ enum EAPrefixEvidence {
             let text = line.trimmingCharacters(in: .whitespaces)
             guard line.hasPrefix("  ") else { return true }
             if text.first?.isNumber == true { return true }
-            let style = text.contains("{") || text.contains("}")
-                || text.range(of: #"^[A-Za-z-]+\s*:\s*[^ ]+;$"#, options: .regularExpression) != nil
-            return !style
+            // 3.3: comments, rules of several declarations ("word-wrap: x; width: y;")
+            // and the table's header cells went through as well.
+            let style = text.contains("{") || text.contains("}") || text.hasPrefix("/*") || text.hasSuffix("*/")
+                || text.range(of: #"^([A-Za-z-]+\s*:\s*[^;]+;\s*)+$"#, options: .regularExpression) != nil
+            let header = ["#", "Timestamp", "Type", "Class", "Function", "Log Message"].contains(text)
+            return !style && !header
         }.map { line in
             var text = line.replacingOccurrences(of: #"\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b"#, with: "<ip>", options: .regularExpression)
             text = text.replacingOccurrences(of: #"\b[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{0,4}){4,7}\b"#, with: "<ip>", options: .regularExpression)

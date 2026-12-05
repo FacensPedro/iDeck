@@ -63,42 +63,44 @@ struct BugReportView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Section(tr("Logs")) {
-                    Button { model.copyAll() } label: {
-                        Label(tr("Copy all bugs"), systemImage: "doc.on.doc")
-                    }
-                    // QuickLook: see the report and the logs as they would be shared.
-                    Menu {
-                        Button(tr("Bug report")) { model.previewReport() }
-                        Button(tr("Last Wine log")) { model.previewLog(BugReportModel.wineLogURL, name: "Wine-log") }
-                            .disabled(!model.hasWineLog)
-                        Button(tr("Wine log of the last failed launch")) {
-                            model.previewLog(SystemCoordinator.failedWineLogURL, name: "Wine-log-failed-launch")
+                // 3.3.1: the report first, then one row per log (what it is, its size and
+                // time, copy and preview side by side), and clearing apart at the end.
+                Section {
+                    // 3.4: one row, the preview at its right as on each log.
+                    HStack(spacing: 12) {
+                        Button { model.copyAll() } label: {
+                            actionLabel(tr("Copy bug report"), icon: "doc.on.doc.fill", tint: .accentColor)
                         }
-                        .disabled(!model.hasFailedWineLog)
-                        Button(tr("iDeck log")) { model.previewLog(AppLog.fileURL, name: "iDeck-log") }
-                            .disabled(!model.hasAppLog)
-                    } label: {
-                        Label(tr("Preview before sharing"), systemImage: "eye")
+                        .buttonStyle(.borderless)
+                        Spacer(minLength: 8)
+                        previewButton { model.previewReport() }
                     }
                     .disabled(model.issues.isEmpty)
-                    Button { model.copyWineLog() } label: {
-                        Label(tr("Copy last Wine log"), systemImage: "terminal")
-                    }
-                    .disabled(!model.hasWineLog)
-                    Button { model.copyFailedWineLog() } label: {
-                        Label(tr("Copy Wine log of the last failed launch"), systemImage: "exclamationmark.triangle")
-                    }
-                    .disabled(!model.hasFailedWineLog)
-                    Button { model.copyLog(AppLog.fileURL) } label: {
-                        Label(tr("Copy iDeck log"), systemImage: "list.bullet.rectangle")
-                    }
-                    .disabled(!model.hasAppLog)
-                    Button(role: .destructive) { showClearConfirmation = true } label: {
-                        Label(tr("Clear logs"), systemImage: "trash")
-                    }
+                } header: {
+                    Text(tr("Report"))
+                }
+                Section {
+                    logRow(tr("Last Wine log"), icon: "terminal.fill", url: BugReportModel.wineLogURL,
+                           available: model.hasWineLog, copy: { model.copyWineLog() },
+                           preview: { model.previewLog(BugReportModel.wineLogURL, name: "Wine-log") })
+                    logRow(tr("Wine log of the last failed launch"), icon: "exclamationmark.triangle.fill",
+                           url: SystemCoordinator.failedWineLogURL, available: model.hasFailedWineLog,
+                           copy: { model.copyFailedWineLog() },
+                           preview: { model.previewLog(SystemCoordinator.failedWineLogURL, name: "Wine-log-failed-launch") })
+                    logRow(tr("iDeck log"), icon: "list.bullet.rectangle.fill", url: AppLog.fileURL,
+                           available: model.hasAppLog, copy: { model.copyLog(AppLog.fileURL) },
+                           preview: { model.previewLog(AppLog.fileURL, name: "iDeck-log") })
+                } header: {
+                    Text(tr("Logs"))
+                } footer: {
+                    Text(tr("Logs never include passwords, account names, email addresses or IP addresses."))
+                }
+                Section {
                     // Always available: a log written after the last read, or one the
                     // download guard held, left this button greyed out as if empty.
+                    Button(role: .destructive) { showClearConfirmation = true } label: {
+                        actionLabel(tr("Clear logs"), icon: "trash.fill", tint: .red)
+                    }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -109,7 +111,7 @@ struct BugReportView: View {
                 Button(tr("Clear logs"), role: .destructive) { model.clearLogs() }
                 Button(tr("Cancel"), role: .cancel) { }
             } message: {
-                Text(tr("This action cannot be undone. Games and settings will not be changed."))
+                Text(tr("The Wine and iDeck logs, the last failed launch's log, benchmark reports and every game's session log are deleted. This cannot be undone; games and settings are not changed."))
             }
         }
         .quickLookPreview($model.previewURL)
@@ -137,6 +139,47 @@ struct BugReportView: View {
             get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
             Button(tr("OK"), role: .cancel) {}
         }
+    }
+
+    /// A row's title beside a tinted symbol, centred on it, as Settings shows them.
+    private func actionLabel(_ title: String, icon: String, tint: Color) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(width: 30, height: 30)
+                .background(tint, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            Text(title).foregroundColor(tint == .red ? .red : .white)
+        }
+        .padding(.vertical, 2)
+    }
+
+    /// One log: name, size and time, then Copy and Preview.
+    private func logRow(_ title: String, icon: String, url: URL?, available: Bool,
+                        copy: @escaping () -> Void, preview: @escaping () -> Void) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(width: 30, height: 30)
+                .background(Color.gray.opacity(available ? 0.55 : 0.25), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            Text(title).foregroundColor(available ? .white : .gray)
+            Spacer(minLength: 8)
+            previewButton(preview)
+            Button(action: copy) { Image(systemName: "doc.on.doc") }
+                .buttonStyle(.borderedProminent)
+                .accessibilityLabel(tr("Copy"))
+        }
+        .disabled(!available)
+        .padding(.vertical, 2)
+    }
+
+    /// The eye on a round background.
+    private func previewButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: "eye") }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.circle)
+            .accessibilityLabel(tr("Preview"))
     }
 
     private func issueRow(_ issue: LogIssue) -> some View {

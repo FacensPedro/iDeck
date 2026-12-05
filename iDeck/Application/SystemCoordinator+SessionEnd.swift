@@ -277,9 +277,13 @@ extension SystemCoordinator {
             _ = appID
             steamPrerequisiteProgress = MainActor.assumeIsolated { DockInstallers.poll(drive: MadeiraDock.drive) }
                 ?? steamPrerequisiteProgress
-            if !ideck_wineprocess_running() {
-                if ideck_wineserver_running() && ideck_wineprocess_thread_finished() {
+            if !ideck_wineprocess_running() && ideck_wineprocess_thread_finished() {
+                if ideck_wineserver_running() {
                     _ = ideck_wineserver_stop_if_idle()
+                }
+                guard !ideck_wineserver_running(), ideck_runtime_complete_session() else {
+                    SteamLog.event("[steam-prerequisite] worker ended; waiting for wineserver/runtime cleanup")
+                    return
                 }
                 _ = finishSteamPrerequisiteSession()
             }
@@ -288,6 +292,17 @@ extension SystemCoordinator {
         guard windowsStatus == "Running" || windowsStatus == "Steam Running" ||
               windowsStatus == "Wine started; waiting for game..." else { return }
         guard !ideck_wineprocess_running() else { return }
+        guard ideck_wineprocess_thread_finished() else {
+            SteamLog.event("[wine-session] launcher exited; guest worker is still active, preserving session identity")
+            return
+        }
+        if ideck_wineserver_running() {
+            _ = ideck_wineserver_stop_if_idle()
+        }
+        guard !ideck_wineserver_running(), ideck_runtime_complete_session() else {
+            SteamLog.event("[wine-session] guest worker ended; wineserver/runtime cleanup is still active, preserving session identity")
+            return
+        }
         let endedGame = activeWindowsProfile?.id ?? activeSteamGameID.map { "steam:\($0)" }
         activeSteamGameID = nil
         activeSteamPrefix = nil
@@ -311,6 +326,16 @@ extension SystemCoordinator {
             }
         }
         var outcome = wineExitResult()
+        // EA's activation dialog can surface the product's registry metadata error
+        // ("DisplayName field missing from registry"). This is an EA entitlement /
+        // activation failure, not evidence that Steam itself failed or that a made-up
+        // DisplayName value should be written into an unknown product registry key.
+        if Self.sessionLogContains(["DisplayName field missing from registry",
+                                   "DisplayName Field Missing From Registry"],
+                                  logURL: Self.wineLogURL, since: wineLogStartOffset) {
+            outcome.reason = "Execution Error: EA activation failed because the EA product DisplayName registry metadata is missing or unreadable. Verify the EA account owns/activated this game and that its official EA app session is valid. iDeck does not fabricate EA licence or ownership registry values."
+            SteamLog.event("[ea-activation] DisplayName field missing from registry; reported as EA activation failure, no registry values fabricated")
+        }
         // EA app games that close by themselves (licence, anti-cheat, missing EA app)
         // used to return to the library with no word: say what went wrong and keep
         // the session screen open on it.
@@ -338,6 +363,11 @@ extension SystemCoordinator {
             outcome.reason += " DLL check before the start: " + check.summary + "."
         }
         DependencyCheck.last = nil
+        // 3.3.1: a program of the session that died in translated code (Ubisoft Connect's
+        // upc.exe under a Steam game that kept running) gets its bytes read too, not only a
+        // launch that failed.
+        let guestLogStart = wineLogStartOffset
+        DispatchQueue.global(qos: .utility).async { Self.dumpGuestCode(since: guestLogStart) }
         // iDeck Auto DLL Manager: a DLL the start failed on (c0000135) that an official
         // component ships is downloaded now and put in place at the next start.
         if outcome.ntstatus == 0xC0000135 || outcome.reason.hasPrefix("Execution Error"),

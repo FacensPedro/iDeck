@@ -105,11 +105,9 @@ extension WindowsEnvironment {
             }
         }
 
-        if profile.keepChildProcessesRunning {
-            setenv("MADEIRA_WAIT_CHILDREN", "1", 1)
-        } else {
-            unsetenv("MADEIRA_WAIT_CHILDREN")
-        }
+        // 3.4: every game keeps its helper processes (launchers, crash handlers it waits
+        // for, a game started by its launcher); the per-game switch is gone.
+        setenv("MADEIRA_WAIT_CHILDREN", "1", 1)
 
         // AVX/AVX2 translation: when a game's recommendation asks for it, or
         // automatically after the game stopped on an AVX instruction (AVXAuto).

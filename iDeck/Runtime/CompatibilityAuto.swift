@@ -101,3 +101,60 @@ enum AVXAuto {
         return true
     }
 }
+
+/// 3.4: games built for AVX/AVX2 are found before their first start, so they get AVX
+/// translation at once instead of stopping on an illegal instruction (c000001d) and
+/// getting it at the next start (AVXAuto). A compiler that targets AVX ends every
+/// function that touches the 256-bit registers with VZEROUPPER (C5 F8 77); a program
+/// built for SSE only has a few, in CPU-dispatched library code. Read once per file
+/// (path, size and date), up to 256 MB.
+enum AVXDetect {
+    private static let cacheKey = "avxDetect.v1"
+    static let threshold = 200
+
+    static func requiresAVX(_ file: URL) -> Bool {
+        let fm = FileManager.default
+        guard let attributes = try? fm.attributesOfItem(atPath: file.path),
+              let size = (attributes[.size] as? NSNumber)?.int64Value, size > 0 else { return false }
+        let date = (attributes[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+        let id = "\(file.path)|\(size)|\(Int(date))"
+        var cache = UserDefaults.standard.dictionary(forKey: cacheKey) as? [String: Int] ?? [:]
+        if let count = cache[id] { return count >= threshold }
+        guard let handle = try? FileHandle(forReadingFrom: file) else { return false }
+        defer { try? handle.close() }
+        var count = 0, carry = Data(), read: Int64 = 0
+        while count < threshold, read < 256 << 20, let chunk = try? handle.read(upToCount: 4 << 20), !chunk.isEmpty {
+            read += Int64(chunk.count)
+            let data = carry + chunk
+            data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+                let b = raw.bindMemory(to: UInt8.self)
+                var i = 0
+                while i + 2 < b.count {
+                    if b[i] == 0xC5, b[i + 1] == 0xF8, b[i + 2] == 0x77 { count += 1; i += 3 } else { i += 1 }
+                }
+            }
+            carry = data.suffix(2)
+        }
+        if cache.count > 500 { cache.removeAll() }
+        cache[id] = count
+        UserDefaults.standard.set(cache, forKey: cacheKey)
+        return count >= threshold
+    }
+
+    /// The program to read for a launch: the game itself, or for a Steam start through
+    /// Valve's client (dockhost.exe), the largest .exe in the game's folder.
+    static func program(binary: URL, installDirectory: URL?) -> URL? {
+        let name = binary.lastPathComponent.lowercased()
+        guard name == "dockhost.exe" || name == "steam.exe" else { return binary }
+        guard let folder = installDirectory,
+              let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey]) else { return nil }
+        var best: (URL, Int)?
+        for case let url as URL in walker {
+            if walker.level > 2 { walker.skipDescendants(); continue }
+            guard url.pathExtension.lowercased() == "exe",
+                  let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize else { continue }
+            if size > best?.1 ?? 0 { best = (url, size) }
+        }
+        return best?.0
+    }
+}

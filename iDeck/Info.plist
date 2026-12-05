@@ -8,6 +8,14 @@
     <array>
         <dict>
             <key>CFBundleURLName</key>
+            <string>Return from the JIT app</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>ideck</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleURLName</key>
             <string>EA sign-in</string>
             <key>CFBundleURLSchemes</key>
             <array>
@@ -31,7 +39,7 @@
 		<true/>
 		<key>NSExceptionDomains</key>
 		<dict>
-			<key>ps3.update.playstation.net</key>
+			<key>download.xbox.com</key>
 			<dict>
 				<key>NSIncludesSubdomains</key>
 				<true/>

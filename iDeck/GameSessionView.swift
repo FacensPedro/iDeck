@@ -25,6 +25,7 @@ private final class GameRuntimeMetrics: ObservableObject {
     @Published private(set) var stalledSeconds = 0
     private var lastFrameChangeAt: TimeInterval?
     private var stallLogged = false
+    private var noFirstFrameLogged = false
 
     private var elapsed: TimeInterval = 0
     private let startedAt = ProcessInfo.processInfo.systemUptime
@@ -75,6 +76,13 @@ private final class GameRuntimeMetrics: ObservableObject {
     func sample(collectPerformance: Bool = false) {
         let uptime = ProcessInfo.processInfo.systemUptime
         elapsed = max(0, uptime - startedAt)
+        if !receivedNewFrames, elapsed >= 20, !noFirstFrameLogged {
+            noFirstFrameLogged = true
+            AppLog.record("[graphics] no first frame after \(Int(elapsed)) s; "
+                          + "wine_worker=\(ideck_wineprocess_running()) "
+                          + "native_display=\(WindowsRendererView.isNativeDisplayLinked) "
+                          + "present_counter=\(Self.presentCount != nil)")
+        }
         // The loading screen needs the clock until the "ready" banner is gone.
         if !receivedNewFrames || elapsed - (firstFrameAt ?? elapsed) < 3 {
             secondsSinceLaunch = elapsed
@@ -287,7 +295,7 @@ struct GameSessionView: View {
             if touchMouseEnabled || WindowsRendererView.installerTouchMapping {
                 TouchMouseView().ignoresSafeArea()
             }
-            // 3.3: the on-screen controller (Xbox, or the PlayStation game's DualShock), while the game runs.
+            // 3.3: the on-screen controller (Xbox), while the game runs.
             if virtualXboxController && coordinator.windowsStatus == "Running" && !coordinator.isClosingWindowsSession {
                 VirtualXboxControllerOverlay().ignoresSafeArea()
             }

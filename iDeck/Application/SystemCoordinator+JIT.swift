@@ -30,7 +30,7 @@ extension SystemCoordinator {
             // alone does not authorize safely entering jit26_prepare_region.
             if !debuggerAttached {
                 self.wineJITAttemptedDuringAttachment = false
-            } else if detected && !wineReady &&
+            } else if detected && !wineReady && !self.nativeCoreOwnsDebugger &&
                       !self.wineJITPreparationInFlight &&
                       !self.wineJITAttemptedDuringAttachment {
                 // iDeck opened by StikDebug: prepare Wine's pool now, while the
@@ -108,6 +108,53 @@ extension SystemCoordinator {
         jitResume = nil
     }
 
+    /// Native console cores such as Xenia share iDeck's process. They do not use
+    /// Wine/FEX, so Madeira's Wine pool is not allocated for them. Until a core has
+    /// prepared its own code memory it needs the debugger still attached:
+    /// CS_DEBUGGED, or Wine's pool being ready, is not enough (the game never
+    /// started after iDeck had detached StikDebug).
+    @discardableResult
+    func ensureJITForNativeRuntimeLaunch(_ launch: @escaping () -> Void) -> Bool {
+        guard !isClosingWindowsSession else {
+            setWindowsStatus("Waiting for the previous Windows session to finish…")
+            return false
+        }
+        guard !ideck_wineprocess_running() else {
+            setWindowsStatus("Close the current Windows session before starting a console core.")
+            return false
+        }
+        nativeCoreOwnsDebugger = true
+        if Self.nativeCoreCanStart() {
+            AppLog.record("[jit] native runtime launch accepted: debugger attached")
+            return true
+        }
+        AppLog.record("[jit] native runtime launch waits for the debugger")
+        setWindowsStatus("The console core needs the debugger attached. Opening \(jitMethod == "builtIn" ? "built-in StikJIT" : "StikDebug")...")
+        jitRequestStartedAt = nil
+        requestStikDebugJIT()
+        resumeNativeLaunch(launch, generation: launchGeneration, deadline: Date().addingTimeInterval(120))
+        return false
+    }
+
+    static func nativeCoreCanStart() -> Bool {
+        JailbreakEnvironment.providesJIT || (ideck_process_has_jit_permission() && isDebuggerAttached())
+    }
+
+    private func resumeNativeLaunch(_ launch: @escaping () -> Void, generation: Int, deadline: Date) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, generation == self.launchGeneration else { return }
+            if UIApplication.shared.applicationState == .active, Self.nativeCoreCanStart() {
+                AppLog.record("[jit] debugger attached: starting the console core")
+                launch()
+            } else if Date() < deadline {
+                self.resumeNativeLaunch(launch, generation: generation, deadline: deadline)
+            } else {
+                AppLog.record("[jit] console core launch dropped: no debugger attached within 120 s")
+                self.setWindowsStatus("The debugger did not attach. Enable JIT in StikDebug and start the game again.")
+            }
+        }
+    }
+
     /// Madeira's readiness: StikJITHelper.ready (CS_DEBUGGED and a live
     /// debugger) or a pool already exported. The pool itself is allocated at
     /// launch (MadeiraWinePool), followed by Madeira's early detach.
@@ -157,9 +204,10 @@ extension SystemCoordinator {
         // As Madeira: without a live debugger (none yet, or CS_DEBUGGED left
         // behind by an earlier attach, where no new authorization was requested
         // before) StikDebug is opened and the launch continues once it is attached.
+        let provider = jitMethod == "builtIn" ? "built-in StikJIT" : "StikDebug"
         setWindowsStatus(ideck_process_has_jit_permission()
-            ? "JIT is enabled, but Wine's executable RX pool is not prepared. Reconnecting StikDebug..."
-            : "JIT is not enabled for this iDeck process. Opening StikDebug...")
+            ? "JIT is enabled, but Wine's executable RX pool is not prepared. Reconnecting \(provider)..."
+            : "JIT is not enabled for this iDeck process. Opening \(provider)...")
         if let resume { waitForDebuggerThenResume(resume) }
         requestStikDebugJIT()
         return false

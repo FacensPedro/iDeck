@@ -30,7 +30,19 @@ class DependencyCheckTests(unittest.TestCase):
         # 2.15.0 reported "missing core/activation64.dll" for Dragon Age: Inquisition,
         # whose program imports Core\Activation64.dll by a path relative to itself.
         self.assertIn('if localFile == nil, name.contains("\\\\") || name.contains("/") {', CHECK)
-        self.assertIn(".first(where: { $0.lowercased() == part })", CHECK)
+        self.assertIn("func actualName(_ component: String, in folder: URL) -> String?", CHECK)
+        self.assertIn("return directoryNames[key]?[component.lowercased()]", CHECK)
+        self.assertIn("let match = actualName(part, in: folder)", CHECK)
+
+    def test_dependency_scan_uses_linear_queue_and_indexed_dll_sets(self):
+        self.assertIn("var queueIndex = 0", CHECK)
+        self.assertIn("while queueIndex < queue.count", CHECK)
+        self.assertNotIn("queue.removeFirst()", CHECK)
+        self.assertIn("var importedNames = Set<String>()", CHECK)
+        self.assertIn("importedNames.insert(name).inserted", CHECK)
+        self.assertIn("let systemNames = Set(systemFolders.flatMap", CHECK)
+        self.assertIn("if !systemNames.contains(name)", CHECK)
+        self.assertIn("var directoryNames: [String: [String: String]] = [:]", CHECK)
 
     def test_runs_at_launch_and_explains_an_early_end(self):
         self.assertIn("DependencyCheck.run(program: binary, prefix: MadeiraDock.prefix)", ENV)

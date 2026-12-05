@@ -4,21 +4,37 @@
 
 import SwiftUI
 
-/// The sidebar's tabs. Settings is not a tab: it opens its own sheet.
+/// The library's two pages, chosen at its top as the initial setup's JIT choice is:
+/// Home (the stores) and Installed. 3.4: one sidebar tab holds both.
 enum LibrarySection: String, CaseIterable {
     case installed, stores
 
+    /// 3.4: the installed games are Home; the stores are the Library.
     var title: String {
         switch self {
-        case .installed: return "Installed games"
-        case .stores: return "Stores"
+        case .installed: return "Home"
+        case .stores: return "Library"
+        }
+    }
+}
+
+/// 3.4: Installed's categories, each shown once it has a game, and minimizable.
+enum InstalledCategory: String, CaseIterable {
+    case windows, xbox, xbox360
+
+    var title: String {
+        switch self {
+        case .windows: return "Windows"
+        case .xbox: return GameConsole.xbox.title
+        case .xbox360: return GameConsole.xbox360.title
         }
     }
 
-    var symbol: String {
+    var console: GameConsole? {
         switch self {
-        case .installed: return "square.stack.3d.down.right.fill"
-        case .stores: return "bag.fill"
+        case .windows: return nil
+        case .xbox: return .xbox
+        case .xbox360: return .xbox360
         }
     }
 }
@@ -58,20 +74,19 @@ extension WindowsWorkspaceView {
             .padding(.bottom, 12)
 
             if !collapsed {
-            ForEach(LibrarySection.allCases, id: \.self) { section in
-                sidebarRow(title: tr(section.title), symbol: section.symbol, selected: librarySection == section) {
-                    withAnimation(.easeInOut(duration: 0.18)) { librarySection = section }
-                    if section == .stores, case .store = shelf {} else if section == .stores {
-                        shelf = .store(ShelfItem.savedStore)
-                    }
-                }
+            // 3.4: one tab, the library; Home and Installed are chosen at its top.
+            sidebarRow(title: tr("Home"), symbol: "house.fill", selected: !isUpdatesPresented) {
+                withAnimation(.easeInOut(duration: 0.18)) { isUpdatesPresented = false }
             }
-
             }
 
             Spacer(minLength: 12)
 
             if !collapsed {
+            // 3.4: Updates sits here instead of in Settings.
+            sidebarRow(title: tr("Updates"), symbol: "arrow.down.app.fill", selected: isUpdatesPresented) {
+                withAnimation(.easeInOut(duration: 0.18)) { isUpdatesPresented = true }
+            }
             sidebarRow(title: tr("Settings"), symbol: "gearshape.fill", selected: false) {
                 isSettingsPresented = true
             }
@@ -106,14 +121,30 @@ extension WindowsWorkspaceView {
 
     // MARK: Pages
 
+    /// Home and Installed, side by side as the initial setup's JIT choice.
+    private var pagePicker: some View {
+        Picker(tr("Library"), selection: Binding(
+            get: { librarySection },
+            set: { section in
+                withAnimation(.easeInOut(duration: 0.18)) { librarySection = section }
+                if section == .stores, case .store = shelf {} else if section == .stores {
+                    shelf = .store(ShelfItem.savedStore)
+                }
+            })) {
+            ForEach(LibrarySection.allCases, id: \.self) { section in
+                Text(tr(section.title)).tag(section)
+            }
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 360)
+        .frame(maxWidth: .infinity, alignment: .center)
+    }
+
     @ViewBuilder
     var sectionPage: some View {
+        pagePicker
         switch librarySection {
         case .stores:
-            HStack(alignment: .center, spacing: 14) {
-                Text(tr("Stores")).font(.title2.weight(.bold)).foregroundColor(textColor)
-                Spacer(minLength: 8)
-            }
             consoleShelf
             shelfContent
         case .installed:
@@ -128,31 +159,25 @@ extension WindowsWorkspaceView {
 
     private var installedPage: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(tr("Installed games")).font(.title2.weight(.bold)).foregroundColor(textColor)
-            if let name = consoleGames.importing {
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text(tr("Importing %@...", name))
-                        .font(.subheadline)
-                        .foregroundColor(faintText)
-                        .lineLimit(1)
-                }
-            }
             LazyVGrid(columns: tileColumns, alignment: .leading, spacing: 18) {
                 // 3.3: adding a game sits beside the games, as a tile of their size.
                 addTile
-                ForEach(installedGames + windowsLibrary.executableURLs.map { ShelfItem.exe($0.path) }, id: \.self) { item in
-                    VStack(spacing: 8) {
-                        shelfTile(item, large: true)
-                        tileCaption(shelfTitle(item))
-                    }
-                }
-                ForEach(consoleGames.games) { game in
-                    consoleTile(game)
+                // 3.3.1: the game being imported is a tile among the games, with its
+                // percentage, and stays there if iDeck is closed and opened again.
+                if let name = consoleGames.importing ?? pendingImportName {
+                    importingTile(name, progress: consoleGames.importProgress)
                 }
             }
+            // 3.4: a category for Windows games and one per console, each shown once it
+            // has a game, and minimizable.
+            ForEach(InstalledCategory.allCases, id: \.self) { category in
+                categorySection(category)
+            }
         }
-        .onAppear { consoleGames.refresh() }
+        .onAppear {
+            consoleGames.refresh()
+            consoleGames.resumePendingImport()
+        }
         // 3.3: an Xbox disc image whose console the file cannot tell (.iso).
         // The image is handed to the buttons (presenting:): read from the state in the
         // action, it could already be cleared by the dialog closing.
@@ -165,21 +190,72 @@ extension WindowsWorkspaceView {
         }
     }
 
+    private var windowsItems: [ShelfItem] {
+        installedGames + windowsLibrary.executableURLs.map { ShelfItem.exe($0.path) }
+    }
+
+    private func isCollapsed(_ category: InstalledCategory) -> Bool {
+        collapsedCategories.split(separator: ",").contains(Substring(category.rawValue))
+    }
+
+    private func toggle(_ category: InstalledCategory) {
+        var set = Set(collapsedCategories.split(separator: ",").map(String.init))
+        if set.contains(category.rawValue) { set.remove(category.rawValue) } else { set.insert(category.rawValue) }
+        withAnimation(.easeInOut(duration: 0.18)) { collapsedCategories = set.sorted().joined(separator: ",") }
+    }
+
+    @ViewBuilder
+    private func categorySection(_ category: InstalledCategory) -> some View {
+        let games = category.console.map { console in consoleGames.games.filter { $0.console == console } } ?? []
+        let count = category == .windows ? windowsItems.count : games.count
+        if count > 0 {
+            VStack(alignment: .leading, spacing: 12) {
+                Button { toggle(category) } label: {
+                    HStack(spacing: 8) {
+                        Text(tr(category.title)).font(.title3.weight(.bold)).foregroundColor(textColor)
+                        Text("\(count)").font(.subheadline.weight(.semibold)).foregroundColor(faintText)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(faintText)
+                            .rotationEffect(.degrees(isCollapsed(category) ? -90 : 0))
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, 10)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tr(category.title))
+                .accessibilityValue(tr(isCollapsed(category) ? "Minimized" : "Expanded"))
+                if !isCollapsed(category) {
+                    LazyVGrid(columns: tileColumns, alignment: .leading, spacing: 18) {
+                        if category == .windows {
+                            ForEach(windowsItems, id: \.self) { item in
+                                VStack(spacing: 8) {
+                                    shelfTile(item, large: true)
+                                    tileCaption(shelfTitle(item))
+                                }
+                            }
+                        } else {
+                            ForEach(games) { game in consoleTile(game) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// The + tile's picker: a Windows program, or a console game (by its extension, or
-    /// a folder: a PS3 game). The console is read from the game itself where it can be.
+    /// a game folder). The console is read from the game itself where it can be.
     func addPickedFile(_ url: URL) -> Bool {
         let ext = url.pathExtension.lowercased()
         let known: GameConsole?
         switch ext {
         case "xiso": known = .xbox
         case "xex", "zar": known = .xbox360
-        case "cue", "pbp", "ecm", "m3u": known = .ps1
-        case "cso": known = .ps2
         default: known = nil
         }
         let folder = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
-        let consoleFiles: Set<String> = ["xiso", "xex", "zar", "iso", "zip", "7z", "cue", "pbp", "ecm", "m3u",
-                                         "cso", "chd", "bin", "img"]
+        let consoleFiles: Set<String> = ["xiso", "xex", "zar", "iso", "zip", "7z"]
         guard folder || consoleFiles.contains(ext) else { return false }
         importConsoleGame(url, console: known)
         return true
@@ -197,6 +273,45 @@ extension WindowsWorkspaceView {
                 installMessage = error.localizedDescription
                 isShowingInstallResult = true
             }
+        }
+    }
+
+    /// The import saved before iDeck was closed, until it starts again.
+    private var pendingImportName: String? {
+        UserDefaults.standard.data(forKey: ConsoleGames.pendingKey)
+            .flatMap { try? JSONDecoder().decode(ConsoleGames.PendingImport.self, from: $0) }?.name
+    }
+
+    private func importingTile(_ name: String, progress: Double?) -> some View {
+        VStack(spacing: 8) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(panelColor)
+                VStack(spacing: 12) {
+                    if let progress {
+                        ZStack {
+                            Circle().stroke(Color.white.opacity(0.15), lineWidth: 6)
+                            Circle().trim(from: 0, to: progress)
+                                .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                                .animation(.linear(duration: 0.25), value: progress)
+                            Text("\(Int(progress * 100))%")
+                                .font(.headline.monospacedDigit())
+                                .foregroundColor(textColor)
+                        }
+                        .frame(width: installedTileWidth * 0.42, height: installedTileWidth * 0.42)
+                    } else {
+                        ProgressView().controlSize(.large)
+                    }
+                    Text(progress == nil ? tr("Preparing...") : tr("Unpacking"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(faintText)
+                }
+            }
+            .frame(width: installedTileWidth, height: installedTileHeight)
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(lineColor.opacity(0.7), lineWidth: 1))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(tr("Importing %@...", name))
+            tileCaption(name)
         }
     }
 
@@ -244,9 +359,6 @@ extension WindowsWorkspaceView {
         switch console {
         case .xbox: return [Color(red: 0.10, green: 0.32, blue: 0.12), Color(red: 0.04, green: 0.12, blue: 0.05)]
         case .xbox360: return [Color(red: 0.36, green: 0.62, blue: 0.10), Color(red: 0.08, green: 0.20, blue: 0.04)]
-        case .ps1: return [Color(white: 0.62), Color(white: 0.30)]
-        case .ps2: return [Color(red: 0.10, green: 0.16, blue: 0.42), Color(red: 0.02, green: 0.03, blue: 0.10)]
-        case .ps3: return [Color(white: 0.28), Color(white: 0.05)]
         }
     }
 
@@ -256,18 +368,14 @@ extension WindowsWorkspaceView {
             Button { selectedConsoleGame = game } label: {
                 ZStack(alignment: .bottom) {
                     if !game.covers.isEmpty {
-                        GOGArtworkView(urls: game.covers, fallbackColor: panelColor, fill: true,
-                                       fallbackTitle: game.title)
+                        // 3.3: nothing written on a console game's cover (the name is under the tile).
+                        GOGArtworkView(urls: game.covers, fallbackColor: panelColor, fill: true, keepsRight: game.console == .xbox)
                     } else {
                     LinearGradient(colors: Self.consoleColors(game.console), startPoint: .top, endPoint: .bottom)
                     Image(systemName: "gamecontroller.fill")
                         .font(.system(size: installedTileWidth * 0.34))
                         .foregroundColor(.white.opacity(0.9))
                         .frame(maxHeight: .infinity)
-                    Text(game.console.title)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.white)
-                        .padding(.bottom, 6)
                     }
                 }
                 .frame(width: installedTileWidth, height: installedTileHeight)
@@ -285,9 +393,8 @@ extension WindowsWorkspaceView {
         }
     }
 
-    /// Downloads the console's emulator on first use, then starts it with the game.
+    /// Starts the game with its console's native core.
     func launchConsoleGame(_ game: ConsoleGame) {
-        let emulator = ConsoleEmulator.of(game.console)
         do {
             try ConsoleLaunch.check(game.console)
         } catch {
@@ -295,36 +402,37 @@ extension WindowsWorkspaceView {
             isShowingInstallResult = true
             return
         }
-        coordinator.prewarmJITForLaunch()
-        Task { @MainActor in
-            do {
-                coordinator.setWindowsStatus(tr("Downloading %@...", emulator.name))
-                let exe = try await emulator.install()
-                var profile = windowsLibrary.profile(for: "console:" + game.id, title: game.title)
-                if game.console == .xbox { consoleGames.writeXemuConfig(beside: exe) }
-                let firmware = ConsoleLaunch.installsPS3Firmware(game.console)
-                profile.arguments = ConsoleLaunch.prepare(game, exe: exe)
-                // Xenia's code needs AVX, which the x86 translation then provides.
-                if game.console == .xbox360 { profile.avxEnabled = true }
-                // 3.3: the console's own controller on screen (a DualShock for PlayStation games).
-                VirtualPadStyle.current = game.console.padStyle
-                coordinator.launchWindowsProgram(at: exe, profile: profile, detectInstaller: false)
-                if firmware {
-                    installMessage = tr("RPCS3 is installing the PlayStation 3 system software. When it finishes, close it and start the game again.")
-                    isShowingInstallResult = true
+        // Console games never run through Wine: each has its native core.
+        let available = game.console == .xbox ? DukeXCore.available : XeniaCore.available
+        guard available else {
+            installMessage = tr("This iDeck IPA does not include the %@ core.", ConsoleEmulator.of(game.console).name)
+            isShowingInstallResult = true
+            return
+        }
+        let start = { [weak coordinator = self.coordinator] in
+            guard let coordinator else { return }
+            let failure: String?
+            switch game.console {
+            case .xbox:
+                DukeXCore.onExit = { [weak coordinator] status in
+                    if status != 0 { coordinator?.setWindowsStatus("DukeX: exit code \(status)") }
                 }
-            } catch {
-                coordinator.setWindowsStatus("Windows Ready")
-                installMessage = error.localizedDescription
-                isShowingInstallResult = true
+                failure = DukeXCore.start(game.launchURL)
+            case .xbox360:
+                failure = XeniaCore.start(game.launchURL)
+            }
+            if let failure {
+                coordinator.setWindowsStatus(ConsoleEmulator.of(game.console).name + ": " + failure)
             }
         }
+        guard coordinator.ensureJITForNativeRuntimeLaunch(start) else { return }
+        start()
     }
 
 
 }
 
-/// A console game's page (Xbox, Xbox 360, PlayStation 1 to 3): the store games' page
+/// A console game's page (Xbox, Xbox 360): the store games' page
 /// (cover, title, Launch, Game settings, Remove), with what the disc says about the game.
 struct ConsoleGameDetailsSheet: View {
     let game: ConsoleGame
@@ -356,7 +464,7 @@ struct ConsoleGameDetailsSheet: View {
             DetailCard(title: game.console.title) {
                 DetailRow(title: tr("Console"), showsDivider: true) { Text(game.console.title).foregroundColor(.gray) }
                 if let id = game.titleID {
-                    DetailRow(title: game.console.isPlayStation ? tr("Serial") : tr("Title ID"), showsDivider: true) {
+                    DetailRow(title: tr("Title ID"), showsDivider: true) {
                         Text(id).foregroundColor(.gray).monospaced()
                     }
                 }

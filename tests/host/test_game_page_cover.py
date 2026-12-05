@@ -13,7 +13,9 @@ class GamePageCoverTests(unittest.TestCase):
         self.assertNotIn("gameHero(item)", page)
         backdrop = VIEW.split("var shelfBackdrop: some View {", 1)[1].split("\n    }\n", 1)[0]
         self.assertIn(".allowsHitTesting(false)", backdrop)
-        self.assertIn(".blur(radius: 24)", backdrop)
+        # 3.3.1: no cover behind the library; plain black.
+        self.assertIn("Color.black", backdrop)
+        self.assertNotIn(".blur(", backdrop)
         self.assertIn("shelfBackdrop\n            // 3.3: a sidebar", VIEW)
         self.assertNotIn("launchFromCover", VIEW)
 

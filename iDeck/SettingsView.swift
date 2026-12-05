@@ -19,7 +19,7 @@ struct SettingsView: View {
     @AppStorage("wineJITPoolMiB") var wineJITPoolMiB = 560
     @AppStorage(BackgroundDownloads.continuedKey) var continueDownloadsInBackground = true
     @AppStorage(BackgroundDownloads.notificationsKey) var downloadNotifications = true
-    @AppStorage(SystemCoordinator.jitMethodKey) var jitMethod = "stikdebug"
+    @AppStorage(SystemCoordinator.jitMethodKey) var jitMethod = "builtIn"
     @State var winePoolChangeRequiresRestart = false
     @AppStorage(ResourceGovernor.pauseInBackgroundKey) var pauseGamesInBackground = true
     @StateObject var updater = UpdateChecker()
@@ -98,10 +98,6 @@ struct SettingsView: View {
                     .accessibilityHint(tr("Opens the initial setup again"))
 
                     languagePicker
-                    NavigationLink { updatesPage } label: {
-                        SettingsRow(icon: "arrow.triangle.2.circlepath", color: .blue, title: tr("Updates"),
-                                    value: "v\(updater.currentVersion)")
-                    }
                 }
 
                 settingsSection(title: tr("Support")) {

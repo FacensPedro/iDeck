@@ -1,0 +1,141 @@
+name: DukeX core for iDeck
+
+# Builds DukeX's emulation core (https://github.com/MaftyManicEMU/DukeX, GPL-2.0; original Xbox)
+# as libxemu-ios-core.dylib, to run inside iDeck without Wine and without DukeX's interface.
+
+on:
+  workflow_call:
+  push:
+    branches: [ideck-0.3.4-unificada]
+    paths: [.github/workflows/dukex.yml, "scripts/dukex_ios/**"]
+
+permissions:
+  contents: read
+
+env:
+  DUKEX_REPO: https://github.com/MaftyManicEMU/DukeX.git
+  DUKEX_COMMIT: 56898d11be3eca4d50961fba4f5e12b27eddb634
+  VCPKG_TAG: "2026.10.16"
+  MOLTENVK_TAG: v1.4.2
+
+jobs:
+  build:
+    name: libxemu-ios-core.dylib (iOS arm64)
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: ideck
+      - name: Select Xcode 27
+        run: |
+          set -euo pipefail
+          xcode="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+          [ -n "$xcode" ] || { ls -d /Applications/Xcode*.app; exit 1; }
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+      # The finished core is reused until DukeX, vcpkg, iDeck's build files or Xcode change.
+      - name: Identify Xcode build
+        id: xcode
+        run: echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
+      - name: Restore built DukeX core
+        id: core
+        uses: actions/cache/restore@v5
+        with:
+          path: out
+          key: dukex-core-v1-${{ runner.os }}-${{ steps.xcode.outputs.build }}-${{ env.DUKEX_COMMIT }}-${{ env.VCPKG_TAG }}-${{ env.MOLTENVK_TAG }}-${{ hashFiles('ideck/scripts/dukex_ios/**', 'ideck/.github/workflows/dukex.yml') }}
+      - name: Build tools
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
+        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install ninja pkg-config autoconf automake libtool autoconf-archive
+      # vcpkg's binary cache: each library built is kept, also when a later one fails.
+      - name: Restore built iOS libraries
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
+        uses: actions/cache/restore@v5
+        with:
+          path: vcpkg-cache
+          key: dukex-vcpkg-v1-${{ runner.os }}-${{ env.VCPKG_TAG }}-${{ github.sha }}
+          restore-keys: dukex-vcpkg-v1-${{ runner.os }}-${{ env.VCPKG_TAG }}-
+      # SDL from vcpkg: DukeX's own fallback configures SDL as for macOS on this cross build.
+      - name: Build iOS libraries
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --branch "$VCPKG_TAG" https://github.com/microsoft/vcpkg.git vcpkg-src
+          # vcpkg turns GLX, EGL and X11 on for libepoxy on iOS, which has none of them.
+          port=vcpkg-src/ports/libepoxy/portfile.cmake
+          grep -q '^if (VCPKG_TARGET_IS_WINDOWS OR VCPKG_TARGET_IS_OSX)$' "$port"
+          sed -i '' 's/^if (VCPKG_TARGET_IS_WINDOWS OR VCPKG_TARGET_IS_OSX)$/if (VCPKG_TARGET_IS_WINDOWS OR VCPKG_TARGET_IS_OSX OR VCPKG_TARGET_IS_IOS)/' "$port"
+          mkdir -p vcpkg/installed
+          mkdir -p vcpkg-cache
+          export VCPKG_DEFAULT_BINARY_CACHE="$GITHUB_WORKSPACE/vcpkg-cache"
+          ./vcpkg-src/bootstrap-vcpkg.sh -disableMetrics
+          ./vcpkg-src/vcpkg install --triplet arm64-ios --host-triplet arm64-osx --allow-unsupported \
+            --overlay-triplets="$GITHUB_WORKSPACE/ideck/scripts/dukex_ios/triplets" \
+            --x-install-root="$GITHUB_WORKSPACE/vcpkg/installed" \
+            glib pixman zlib libepoxy libpcap libsamplerate 'sdl3[core,vulkan]' \
+            || { log="$(ls -t vcpkg-src/buildtrees/*/*-err.log | head -n 1)"; echo "== $log"; tail -n 60 "$log"; exit 1; }
+      - name: Save built iOS libraries
+        if: ${{ always() && steps.core.outputs.cache-hit != 'true' && hashFiles('vcpkg-cache/**') != '' }}
+        uses: actions/cache/save@v5
+        with:
+          path: vcpkg-cache
+          key: dukex-vcpkg-v1-${{ runner.os }}-${{ env.VCPKG_TAG }}-${{ github.sha }}
+      - name: MoltenVK
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p moltenvk
+          gh release download "$MOLTENVK_TAG" --repo KhronosGroup/MoltenVK --pattern MoltenVK-ios.tar --dir moltenvk
+          tar -xf moltenvk/MoltenVK-ios.tar -C moltenvk
+          header="$(find "$PWD/moltenvk" -path '*/include/vulkan/vulkan.h' -print -quit)"
+          [ -n "$header" ] || { echo "::error::MoltenVK headers not found"; exit 1; }
+          echo "MOLTENVK_ROOT=${header%/include/vulkan/vulkan.h}" >> "$GITHUB_ENV"
+          framework="$(find "$PWD/moltenvk" -type d -path '*ios-arm64/MoltenVK.framework' -print -quit)"
+          echo "MOLTENVK_FRAMEWORK=$framework" >> "$GITHUB_ENV"
+      - name: Fetch DukeX
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
+        run: |
+          set -euo pipefail
+          git init -q dukex
+          git -C dukex fetch -q --depth=1 "$DUKEX_REPO" "$DUKEX_COMMIT"
+          git -C dukex checkout -q FETCH_HEAD
+      - name: Build the core
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
+        run: |
+          set -euo pipefail
+          # DukeX's configuration generator needs PyYAML; QEMU's own venv sees this one's packages.
+          python3 -m venv "$RUNNER_TEMP/dukex-python"
+          "$RUNNER_TEMP/dukex-python/bin/pip" install --quiet pyyaml
+          export PYTHON="$RUNNER_TEMP/dukex-python/bin/python3"
+          export XEMU_IOS_VCPKG_PREFIX="$GITHUB_WORKSPACE/vcpkg/installed/arm64-ios"
+          export XEMU_IOS_NINJA_TARGETS="libxemu-ios-core.dylib"
+          bash dukex/ios/scripts/build-core-ios.sh 2>&1 | tee core.log || status=$?
+          if [[ -n "${status:-}" ]]; then
+            echo "::error title=DukeX core::$(grep -E 'error|ERROR|not found' core.log | head -30 | cut -c1-200 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            tail -n 80 dukex/build-ios-arm64/meson-logs/meson-log.txt 2>/dev/null || true
+            exit "$status"
+          fi
+      - name: Collect
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp dukex/build-ios-arm64/libxemu-ios-core.dylib out/
+          find dukex/build-ios-arm64 -name 'libslirp*.dylib' -type f -exec cp {} out/ \;
+          cp -R "$MOLTENVK_FRAMEWORK" out/
+          cp dukex/COPYING out/DukeX-LICENSE.txt
+          echo "Source: $DUKEX_REPO at $DUKEX_COMMIT" > out/DukeX-SOURCE.txt
+          otool -L out/libxemu-ios-core.dylib
+          nm -gU out/libxemu-ios-core.dylib | grep xemu_ios_
+      - name: Save built DukeX core
+        if: ${{ steps.core.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v5
+        with:
+          path: out
+          key: ${{ steps.core.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dukex-core
+          path: out

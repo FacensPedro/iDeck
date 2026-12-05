@@ -48,15 +48,13 @@ if [[ "${IDECK_REQUIRE_MADEIRA:-0}" == "1" ]]; then
       exit 2
     }
   fi
-  # Full Wine/FEX i386 support is the default for native IPA builds.
-  # Explicit IDECK_BUILD_WOW64=0 retains the smaller x64-only profile.
-  export IDECK_BUILD_WOW64="${IDECK_BUILD_WOW64:-1}"
-  [[ "$IDECK_BUILD_WOW64" == "0" || "$IDECK_BUILD_WOW64" == "1" ]] || {
-    echo "ERROR: IDECK_BUILD_WOW64 must be 0 or 1." >&2
+  # Every native iDeck IPA includes the complete 32-bit WoW64 runtime.
+  if [[ "${IDECK_BUILD_WOW64:-1}" != "1" ]]; then
+    echo "ERROR: WoW64 is mandatory in native iDeck builds; x64-only packages are unsupported." >&2
     exit 2
-  }
-  KIT_FLAGS=(--graphics "$IDECK_MADEIRA_GRAPHICS")
-  if [[ "$IDECK_BUILD_WOW64" == "1" ]]; then KIT_FLAGS+=(--wow64); fi
+  fi
+  export IDECK_BUILD_WOW64=1
+  KIT_FLAGS=(--graphics "$IDECK_MADEIRA_GRAPHICS" --wow64)
   if [[ "${IDECK_BUNDLE_WINE_MONO:-0}" == "1" ]]; then KIT_FLAGS+=(--mono); fi
   # Both graphics profiles have distinct, strictly validated native kit formats.
   KIT_MODE="${IDECK_PREBUILT_MODE:-prefer}"
@@ -180,11 +178,7 @@ if [ "${IDECK_REQUIRE_MADEIRA:-0}" = "1" ]; then
   for image in "$APP/iDeck" "$APP/iDeck.debug.dylib"; do
     [[ -f "$image" ]] && xcrun strip -S "$image"
   done
-  if [[ "${IDECK_BUILD_WOW64:-0}" == "1" ]]; then
-    python3 scripts/verify_madeira_bundle.py --app "$APP" --require --require-wow64 --graphics "$IDECK_MADEIRA_GRAPHICS" --profile "$IDECK_GRAPHICS_PROFILE"
-  else
-    python3 scripts/verify_madeira_bundle.py --app "$APP" --require --graphics "$IDECK_MADEIRA_GRAPHICS" --profile "$IDECK_GRAPHICS_PROFILE"
-  fi
+  python3 scripts/verify_madeira_bundle.py --app "$APP" --require --require-wow64 --graphics "$IDECK_MADEIRA_GRAPHICS" --profile "$IDECK_GRAPHICS_PROFILE"
   python3 scripts/verify_madeira_legal_notices.py --app "$APP" --graphics "$IDECK_MADEIRA_GRAPHICS"
   if [[ "$EXPORT_NATIVE_KIT" == "1" ]]; then
     python3 scripts/madeira_native_kit.py create --cache --resource-root "$APP" ${KIT_FLAGS[@]+"${KIT_FLAGS[@]}"}
@@ -236,6 +230,34 @@ embed_entitlements() {
   fi
   echo "Embedded $(basename "$entitlements") into $(basename "$binary")"
 }
+# Xbox 360 is native-only: every iDeck IPA must contain XeniaCore.framework.
+# CI supplies the framework built from this commit; standalone builds may use the
+# explicitly published xenia-ideck release. There is no Windows Xenia fallback.
+rm -rf build/xenia
+mkdir -p build/xenia
+if [[ -n "${IDECK_XENIA_CORE_DIR:-}" ]]; then
+  XENIA_SOURCE="${IDECK_XENIA_CORE_DIR}"
+  [[ -d "$XENIA_SOURCE/XeniaCore.framework" && -s "$XENIA_SOURCE/Xenia-LICENSE.txt" ]] \
+    || { echo "ERROR: Xenia core artifact is incomplete: $XENIA_SOURCE" >&2; exit 2; }
+  cp -R "$XENIA_SOURCE/XeniaCore.framework" build/xenia/
+  cp "$XENIA_SOURCE/Xenia-LICENSE.txt" build/xenia/
+else
+  command -v gh >/dev/null 2>&1 \
+    || { echo "ERROR: XeniaCore.framework is required; provide IDECK_XENIA_CORE_DIR or install gh and publish xenia-ideck." >&2; exit 2; }
+  gh release download xenia-ideck --pattern xenia-ideck-core.zip --dir build/xenia \
+    || { echo "ERROR: required xenia-ideck release is unavailable." >&2; exit 2; }
+  (cd build/xenia && unzip -q xenia-ideck-core.zip && unzip -q XeniaCore.framework.zip) \
+    || { echo "ERROR: failed to extract the required XeniaCore.framework." >&2; exit 2; }
+fi
+[[ -f build/xenia/XeniaCore.framework/XeniaCore ]] \
+  || { echo "ERROR: XeniaCore.framework binary is missing." >&2; exit 2; }
+mkdir -p "$APP/Frameworks"
+rm -rf "$APP/Frameworks/XeniaCore.framework"
+cp -R build/xenia/XeniaCore.framework "$APP/Frameworks/"
+cp build/xenia/Xenia-LICENSE.txt "$APP/Xenia-LICENSE.txt"
+codesign --force --sign - --timestamp=none "$APP/Frameworks/XeniaCore.framework"
+echo "Required XeniaCore.framework embedded for Xbox 360 games"
+
 VPN_EXE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/PlugIns/VPNExtension.appex/Info.plist")"
 APP_EXE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
 embed_entitlements "$APP/PlugIns/VPNExtension.appex/$VPN_EXE" VPNExtension/VPNExtension.entitlements

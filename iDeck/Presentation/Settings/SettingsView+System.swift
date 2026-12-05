@@ -11,8 +11,8 @@ extension SettingsView {
             }
             Section {
                 Picker(tr("Method"), selection: $jitMethod) {
+                    Text(tr("Built-in StikJIT")).tag("builtIn")
                     Text("StikDebug").tag("stikdebug")
-                    Text(tr("Built-in")).tag("builtIn")
                 }
                 // The pairing file is used only by the built-in method.
                 if jitMethod == "builtIn" {
@@ -69,7 +69,8 @@ extension SettingsView {
             }
         }
         if coordinator.isJITEnabled && !coordinator.isStikDebugAttached && !coordinator.isWineJITPrepared {
-            Text(tr("JIT permission is active, but StikDebug's debugger script is not connected. Use the button below to reconnect before starting Wine."))
+            let provider = jitMethod == "builtIn" ? "StikJIT" : "StikDebug"
+            Text(tr("JIT permission is active, but %@ is not connected. Use the button below to reconnect before starting Wine.", provider))
                 .font(.caption)
                 .foregroundStyle(.orange)
         }

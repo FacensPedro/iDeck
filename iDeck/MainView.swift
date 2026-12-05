@@ -121,7 +121,12 @@ struct WindowsWorkspaceView: View {
     /// library view is rebuilt when iDeck comes back from StikDebug, and an EA game's
     /// launch returned to the Steam tab.
     @State var shelf: ShelfItem = .store(ShelfItem.savedStore)
-    @AppStorage("library.section") var librarySection: LibrarySection = .stores
+    /// 3.4: the page of the library's one tab, Home (the stores) or Installed; the
+    /// library opens on Installed.
+    @AppStorage("library.page.v2") var librarySection: LibrarySection = .installed
+    @State var isUpdatesPresented = false
+    /// Installed's categories that are minimized, comma-separated ("windows,xbox").
+    @AppStorage("library.collapsedCategories") var collapsedCategories = ""
     @AppStorage("library.sidebarCollapsed") var sidebarCollapsed = false
     @ObservedObject var consoleGames = ConsoleGames.shared
     @State var pendingDiscImage: URL?
@@ -292,6 +297,11 @@ struct WindowsWorkspaceView: View {
             // 3.3: a sidebar (iDeck, Installed, Install .exe, Stores, Settings) beside the page.
             HStack(spacing: 0) {
                 sidebar
+                if isUpdatesPresented {
+                    // 3.4: Updates is a tab of its own, beside the library.
+                    UpdatesPage()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
                         sectionPage
@@ -301,6 +311,7 @@ struct WindowsWorkspaceView: View {
                     .padding(.top, isCompact ? 16 : 28)
                     .padding(.bottom, 30)
                     .frame(maxWidth: .infinity)
+                }
                 }
             }
         }
@@ -343,6 +354,7 @@ struct WindowsWorkspaceView: View {
         }
         .onAppear {
             epicLibrary.start()
+            Task { await EnigmaCurator.refresh() }
             eaLibrary.start()
         }
         .task(id: gogLibrary.isSignedIn) {
@@ -368,7 +380,7 @@ struct WindowsWorkspaceView: View {
                                   UTType(filenameExtension: "iso") ?? .data, UTType(filenameExtension: "xiso") ?? .data,
                                   UTType(filenameExtension: "xex") ?? .data, UTType(filenameExtension: "zar") ?? .data, .zip,
                                   UTType(filenameExtension: "7z") ?? .data, .data,
-                                  // 3.3: a PS3 game folder (PS3_GAME, USRDIR).
+                                  // 3.3: a game folder.
                                   .folder],
             allowsMultipleSelection: false
         ) { result in

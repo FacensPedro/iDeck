@@ -24,6 +24,8 @@ class WindowsEnvironment {
 
     /// Wine's log channels for every session (see configureWine).
     static let wineDebugChannels = "err+all,err-ole,err-winediag,fixme-all,warn-all,trace+process,trace+loaddll"
+    /// WoW64 default: keep error and process diagnostics, but avoid one log event per PE DLL load.
+    static let wow64WineDebugChannels = "err+all,err-ole,err-winediag,fixme-all,warn-all,trace+process"
 
     
     
@@ -165,6 +167,17 @@ class WindowsEnvironment {
             completion(Int(ENOTSUP))
             return
         }
+        // i386 startup loads hundreds of PE modules through FEX/Wine. Per-DLL
+        // trace logging adds avoidable string formatting and log I/O on this path.
+        // Preserve user/game diagnostics: only replace the untouched baseline.
+        let configuredWineDebug = getenv("WINEDEBUG").map { String(cString: $0) }
+        if needsWoW64,
+           configuredWineDebug == Self.wineDebugChannels,
+           MadeiraConfig.get("env.WINEDEBUG") == nil,
+           !MadeiraConfig.flag("MADEIRA_WOW64_TRACE_DLLS", fallback: false) {
+            setenv("WINEDEBUG", Self.wow64WineDebugChannels, 1)
+            SteamLog.event("[wow64] reduced loader logging enabled; per-DLL tracing is disabled")
+        }
         // iDeck: the JIT pool list matches games by program name too.
         if binary.lastPathComponent.lowercased() != "dockhost.exe" && binary.lastPathComponent.lowercased() != "cmd.exe" {
             setenv("IDECK_JIT_GAME_EXE", binary.lastPathComponent, 1)
@@ -190,6 +203,10 @@ class WindowsEnvironment {
               // 3.3: off the main thread, so a DLL whose component is not cached yet is
               // downloaded and put in place before this start (it waited for the next one).
               AutoDLLManager.resolve(check, program: binary, prefix: MadeiraDock.prefix, waitForDownloads: true)
+          }
+          // 3.4: Microsoft's XACT for a game whose recommendation asks for it (Bully).
+          if let program = AutoDLLManager.nativeXACTProgram {
+              SteamLog.event("[xact] " + AutoDLLManager.provideNativeXACT(program: program, prefix: MadeiraDock.prefix))
           }
           // As Madeira's Dock launch (ContentView): measure the game's own fixed-base
           // exe first, so the pool is placed above it. iDeck never did, so a 64-bit

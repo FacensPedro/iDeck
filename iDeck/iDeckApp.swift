@@ -46,7 +46,6 @@ struct iDeckApp: App {
         // iOS crash reports (MetricKit) for wineserver and loader crashes in-process.
         IOSCrashDiagnostics.shared.start()
         GameOrientationLock.install()
-        VirtualPadStyle.install()
         SystemCoordinator.removeLegacyFailedWineLog()
         if JailbreakEnvironment.isJailbroken || JailbreakEnvironment.isTrollStore {
             AppLog.record("[jailbreak] \(JailbreakEnvironment.summary): StikDebug and GetMoreRam are not needed when the system grants them")

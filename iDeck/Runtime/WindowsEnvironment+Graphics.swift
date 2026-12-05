@@ -125,8 +125,12 @@ extension WindowsEnvironment {
             let relative = windows.dropFirst(3).replacingOccurrences(of: "\\", with: "/")
             return FileManager.default.fileExists(atPath: drive + "/" + relative)
         }
-        if let steamAppID, let folder = steamInstallDirectory.flatMap(windowsPath),
-           let match = GameRecommendations.match(windowsPath: folder, steamAppID: Int(steamAppID), fileExists: exists) {
+        // 3.4: by the install folder even without an App ID. A Madeira Dock launch (Valve's
+        // client) passes the folder only, so Bully, Black Flag and the others got the
+        // standard settings there (Bully's no3d DirectDraw was missing: OpenGL context,
+        // threads stuck on the loading screen).
+        if let folder = steamInstallDirectory.flatMap(windowsPath),
+           let match = GameRecommendations.match(windowsPath: folder, steamAppID: steamAppID.map(Int.init), fileExists: exists) {
             return match
         }
         if let path = windowsPath(binary),
@@ -144,15 +148,24 @@ extension WindowsEnvironment {
     func writeSessionGraphicsConfig(binary: URL, is32Bit: Bool,
                                             steamAppID: UInt32? = nil, steamInstallDirectory: URL? = nil) {
         var lines = ["# Written by iDeck for this launch: \(binary.lastPathComponent)"]
+        // 3.4: a game built for AVX/AVX2 gets AVX translation from its first start.
+        if getenv("MADEIRA_FEX_AVX") == nil,
+           let program = AVXDetect.program(binary: binary, installDirectory: steamInstallDirectory),
+           AVXDetect.requiresAVX(program) {
+            setenv("MADEIRA_FEX_AVX", "1", 1)
+            SteamLog.event("[avx] \(program.lastPathComponent) is built for AVX/AVX2: AVX translation on for this start")
+        }
         if sessionUseRecommended {
             let recommendation = Self.recommendation(binary: binary, steamAppID: steamAppID,
                                                      steamInstallDirectory: steamInstallDirectory)
             lines += recommendation.config.split(separator: "\n").map(String.init)
                 .filter { !$0.hasPrefix("#") && !$0.trimmingCharacters(in: .whitespaces).isEmpty }
             SteamLog.event("[wine-launch] recommended settings: \(recommendation.id) v\(recommendation.version)")
+            AutoDLLManager.nativeXACTProgram = recommendation.nativeXACTProgram
             Self.setD3D9OlderNvidia(recommendation.olderNvidia == true)
         } else {
             Self.setD3D9OlderNvidia(false)
+            AutoDLLManager.nativeXACTProgram = nil
         }
         lines += VirtualSwap.configLines(existing: lines)
         let runtime = Self.hasGLVulkanRuntime

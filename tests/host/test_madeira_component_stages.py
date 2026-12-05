@@ -40,7 +40,7 @@ class MadeiraComponentStageTests(unittest.TestCase):
         source = COMPONENTS.read_text()
         self.assertIn('if [[ "$GRAPHICS" == "d3d12" ]]; then', source)
         self.assertIn('bash "$MD/build/madeira-d3d12/build-pe.sh"', source)
-        self.assertIn('IDECK_BUILD_WOW64 must be 0 or 1', source)
+        self.assertIn('WoW64 is mandatory; the x64-only native runtime is no longer supported.', source)
         self.assertIn('bash "$MD/build/fex-wow64/build.sh"', source)
         self.assertIn('bash "$MD/build/wine-i386/build.sh"', source)
 

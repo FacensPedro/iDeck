@@ -265,8 +265,8 @@
         "DispatchQueue",
         "dispatch_get_main_queue",
         "dispatch_async",
-        "DispatchSource",
-        "DispatchSemaphore"
+        "DispatchSemaphore",
+        "DispatchSource"
       ],
       "used": true,
       "used_via": "iDeck"
@@ -289,7 +289,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 68,
+      "api_symbols": 70,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 146,
+      "files": 147,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -657,7 +657,7 @@
         "iDeck/NativeRuntime/Bridges/BenchmarkBridge.mm",
         "iDeck/NativeRuntime/Bridges/NativeRuntimeDiagnostics.mm"
       ],
-      "files": 6,
+      "files": 7,
       "framework": "Metal",
       "group": "Graphics",
       "linked_by_madeira": true,
@@ -737,9 +737,10 @@
       "audit_note": "",
       "examples": [
         "iDeck/NativeRuntime/WindowsRendererView.swift",
+        "iDeck/Runtime/Consoles/ConsoleLaunch.swift",
         "iDeck/SystemCoordinator.swift"
       ],
-      "files": 2,
+      "files": 3,
       "framework": "QuartzCore",
       "group": "Graphics",
       "linked_by_madeira": true,
@@ -779,7 +780,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 18,
+      "api_symbols": 25,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -787,7 +788,7 @@
         "iDeck/Application/SystemCoordinator+JIT.swift",
         "iDeck/Application/SystemCoordinator+Launch.swift"
       ],
-      "files": 36,
+      "files": 38,
       "framework": "UIKit",
       "group": "Interface",
       "linked_by_madeira": false,

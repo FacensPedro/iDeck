@@ -8,11 +8,6 @@ on:
         type: boolean
         required: false
         default: false
-      build_wow64:
-        description: "Bundle WoW64 (i386 FEX and Wine) in the native IPA (enabled by default; disable only for 64-bit-only builds)"
-        type: boolean
-        required: false
-        default: true
       export_runtime_kit:
         description: "Export native runtime ZIP as an artifact for authorized Git LFS storage (requires distribution rights)"
         type: boolean
@@ -320,10 +315,21 @@ jobs:
 
       - name: Build Visual C++ bundle (extracted, never run)
         run: |
+          set -euo pipefail
           mkdir -p /tmp/vcrt-app
-          bash scripts/bundle_vcruntime.sh /tmp/vcrt-app
-          test -f /tmp/vcrt-app/vcruntime-bundle/vcruntime140.dll
-          test -f /tmp/vcrt-app/vcruntime-bundle/x86/msvcp140.dll
+          for attempt in 1 2 3; do
+            echo "Building Visual C++ bundle (attempt $attempt/3)"
+            if bash scripts/bundle_vcruntime.sh /tmp/vcrt-app; then
+              test -f /tmp/vcrt-app/vcruntime-bundle/vcruntime140.dll
+              test -f /tmp/vcrt-app/vcruntime-bundle/x86/msvcp140.dll
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "::error::Visual C++ bundle failed after 3 attempts; check Microsoft CDN connectivity."
+          exit 1
 
       - name: Verify no second Wine launch before guest and wineserver exit
         run: python3 -m unittest discover -s tests/host -p 'test_madeira_second_launch_close_contract.py' -v
@@ -433,8 +439,13 @@ jobs:
       - name: Test IPA distribution integrity receipts
         run: python3 -m unittest discover -s tests/host -p 'test_ipa_distribution_audit.py' -v
 
+  xenia:
+    name: Build Xenia core for iDeck
+    uses: ./.github/workflows/xenia.yml
+
   build:
     name: Build iDeck IPA
+    needs: xenia
     runs-on: xcode-27
     outputs:
       ipa_kind: ${{ steps.detect_ipa_kind.outputs.kind }}
@@ -447,8 +458,9 @@ jobs:
       IDECK_REQUIRE_IPHONE_DUO_SDK: '1'
       # Wine's Windows files stay inside the IPA: no runtime-* GitHub releases.
       IDECK_SPLIT_RUNTIME: '0'
-      IDECK_NATIVE_BUILD: ${{ ((github.event_name == 'workflow_dispatch') || (github.event_name == 'push' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
-      IDECK_BUILD_WOW64: ${{ ((github.event_name == 'workflow_dispatch' && inputs.build_wow64) || (github.event_name == 'push' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
+      IDECK_NATIVE_BUILD: ${{ ((github.event_name == 'workflow_dispatch') || (github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
+      # WoW64 is part of every native runtime; interface-only PR builds do not use it.
+      IDECK_BUILD_WOW64: '1'
       # The Madeira runtime is always in a native IPA. Wine Mono is never bundled:
       # the initial setup downloads and installs it on the device.
       # The Visual C++ runtimes are downloaded on the device when first needed.
@@ -457,7 +469,7 @@ jobs:
       # The profile (always unified): DXMT + Madeira D3D12 ("d3d12" payload).
       IDECK_GRAPHICS_PROFILE: unified
       IDECK_MADEIRA_GRAPHICS: d3d12
-      IDECK_ACCEPT_METAL_CONVERTER_LICENSE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.accept_converter_license) || (github.event_name == 'push' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
+      IDECK_ACCEPT_METAL_CONVERTER_LICENSE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.accept_converter_license) || (github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
 
     steps:
       - name: Checkout
@@ -494,6 +506,12 @@ jobs:
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: 'latest-stable'
+
+      - name: Download Xenia native core
+        uses: actions/download-artifact@v8
+        with:
+          name: xenia-core
+          path: build/xenia-core
 
       - name: Validate native runtime requirements
         if: ${{ env.IDECK_NATIVE_BUILD == '1' }}
@@ -724,6 +742,8 @@ jobs:
           IDECK_MADEIRA_GRAPHICS: ${{ env.IDECK_MADEIRA_GRAPHICS }}
           IDECK_GRAPHICS_PROFILE: ${{ env.IDECK_GRAPHICS_PROFILE }}
           IDECK_CONFIGURATION: ${{ env.IDECK_NATIVE_BUILD == '1' && 'Debug' || 'Release' }}
+          IDECK_XENIA_CORE_DIR: ${{ github.workspace }}/build/xenia-core
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
           bash scripts/build_ipa.sh 2>&1 | tee build.log || status=$?

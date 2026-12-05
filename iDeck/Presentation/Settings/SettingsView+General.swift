@@ -16,44 +16,6 @@ extension SettingsView {
         .pickerStyle(.menu)
     }
 
-    var updatesPage: some View {
-        Form {
-            settingsSection(title: tr("Updates")) {
-                ForEach(updater.statuses) { status in
-                    LabeledContent(status.project.name, value: versionText(for: status))
-                }
-                Button {
-                    Task { await updater.check() }
-                } label: {
-                    HStack {
-                        Text(updater.isChecking ? tr("Checking...") : tr("Check for Updates"))
-                        if updater.isChecking { Spacer(); ProgressView() }
-                    }
-                }
-                .disabled(updater.isChecking)
-                // The Version section (installed version, releases link, sideloading
-                // note) is gone: the row above already shows the installed version.
-                if updater.availableIDeckUpdate != nil {
-                    Button(tr("Install update")) {
-                        updater.installIDeckUpdate()
-                    }
-                }
-                if let message = updater.installHandoffMessage {
-                    Text(message).font(.caption).foregroundStyle(.secondary)
-                }
-            }
-        }
-        .navigationTitle(tr("Updates"))
-    }
-
-    /// Installed iDeck version, plus the newest release with an IPA once checked.
-    private func versionText(for status: ProjectStatus) -> String {
-        let installed = "v\(updater.currentVersion)"
-        guard updater.hasChecked, !status.failed, let latest = status.latest,
-              UpdateChecker.isNewer(latest, than: updater.currentVersion) else { return installed }
-        return installed + " → " + latest
-    }
-
     func settingsSection<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
         Section(title) { content() }
     }
@@ -77,5 +39,49 @@ extension SettingsView {
 
     func toggleRow(title: String, isOn: Binding<Bool>) -> some View {
         Toggle(title, isOn: isOn)
+    }
+}
+
+/// 3.4: Updates, a tab of the library's sidebar (it was a page in Settings).
+struct UpdatesPage: View {
+    @StateObject private var updater = UpdateChecker()
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(tr("Updates")) {
+                    ForEach(updater.statuses) { status in
+                        LabeledContent(status.project.name, value: versionText(for: status))
+                    }
+                    Button {
+                        Task { await updater.check() }
+                    } label: {
+                        HStack {
+                            Text(updater.isChecking ? tr("Checking...") : tr("Check for Updates"))
+                            if updater.isChecking { Spacer(); ProgressView() }
+                        }
+                    }
+                    .disabled(updater.isChecking)
+                    if updater.availableIDeckUpdate != nil {
+                        Button(tr("Install update")) { updater.installIDeckUpdate() }
+                    }
+                    if let message = updater.installHandoffMessage {
+                        Text(message).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Color.black)
+            .navigationTitle(tr("Updates"))
+        }
+        .task { await updater.check() }
+    }
+
+    /// Installed iDeck version, plus the newest release with an IPA once checked.
+    private func versionText(for status: ProjectStatus) -> String {
+        let installed = "v\(updater.currentVersion)"
+        guard updater.hasChecked, !status.failed, let latest = status.latest,
+              UpdateChecker.isNewer(latest, than: updater.currentVersion) else { return installed }
+        return installed + " → " + latest
     }
 }
