@@ -393,9 +393,8 @@ extension WindowsWorkspaceView {
         }
     }
 
-    /// Downloads the console's emulator on first use, then starts it with the game.
+    /// Starts the game with its console's native core.
     func launchConsoleGame(_ game: ConsoleGame) {
-        let emulator = ConsoleEmulator.of(game.console)
         do {
             try ConsoleLaunch.check(game.console)
         } catch {
@@ -403,45 +402,31 @@ extension WindowsWorkspaceView {
             isShowingInstallResult = true
             return
         }
-        // Xbox 360 is native-only: never route it through Windows Xenia/Wine.
-        if game.console == .xbox360 {
-            guard XeniaCore.available else {
-                installMessage = tr("Xenia Core is missing from this iDeck IPA. Rebuild the native IPA with the Xenia framework included.")
-                isShowingInstallResult = true
-                return
-            }
-            let startXenia = { [weak coordinator = self.coordinator] in
-                guard let coordinator else { return }
-                if let failure = XeniaCore.start(game.launchURL) {
-                    coordinator.setWindowsStatus("Xenia: " + failure)
-                }
-            }
-            guard coordinator.ensureJITForNativeRuntimeLaunch(startXenia) else { return }
-            startXenia()
+        // Console games never run through Wine: each has its native core.
+        let available = game.console == .xbox ? DukeXCore.available : XeniaCore.available
+        guard available else {
+            installMessage = tr("This iDeck IPA does not include the %@ core.", ConsoleEmulator.of(game.console).name)
+            isShowingInstallResult = true
             return
         }
-        coordinator.prewarmJITForLaunch()
-        Task { @MainActor in
-            do {
-                coordinator.setWindowsStatus(tr("Downloading %@...", emulator.name))
-                let exe = try await emulator.install()
-                var profile = windowsLibrary.profile(for: "console:" + game.id, title: game.title)
-                if game.console == .xbox {
-                    consoleGames.writeXemuConfig(beside: exe)
-                    profile.vulkanMode = "On"      // MoltenVK for xemu's Vulkan renderer
+        let start = { [weak coordinator = self.coordinator] in
+            guard let coordinator else { return }
+            let failure: String?
+            switch game.console {
+            case .xbox:
+                DukeXCore.onExit = { [weak coordinator] status in
+                    if status != 0 { coordinator?.setWindowsStatus("DukeX: exit code \(status)") }
                 }
-                profile.arguments = ConsoleLaunch.prepare(game, exe: exe)
-                // Xenia's code needs AVX, which the x86 translation then provides.
-                // Xenia's Windows build needs AVX. 3.4: iDeck's own xemu build targets x86-64-v2
-                // (no AVX), so xemu runs without the slower AVX translation.
-                if game.console == .xbox360 { profile.avxEnabled = true }
-                coordinator.launchWindowsProgram(at: exe, profile: profile, detectInstaller: false)
-            } catch {
-                coordinator.setWindowsStatus("Windows Ready")
-                installMessage = error.localizedDescription
-                isShowingInstallResult = true
+                failure = DukeXCore.start(game.launchURL)
+            case .xbox360:
+                failure = XeniaCore.start(game.launchURL)
+            }
+            if let failure {
+                coordinator.setWindowsStatus(ConsoleEmulator.of(game.console).name + ": " + failure)
             }
         }
+        guard coordinator.ensureJITForNativeRuntimeLaunch(start) else { return }
+        start()
     }
 
 

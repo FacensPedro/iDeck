@@ -345,12 +345,6 @@ extension SystemCoordinator {
                 outcome.reason = ea
             }
         }
-        // 3.4: xemu needs geometry shaders, which Metal (MoltenVK) does not have; it stopped
-        // with "Windows program stopped (Wine exit code 3)" and named no cause.
-        if let endedGame, endedGame.hasPrefix("console:xbox:"), ConsoleLaunch.xemuLacksGeometryShaders() {
-            UserDefaults.standard.set(Date(), forKey: ConsoleLaunch.xemuRefusedKey)
-            outcome.reason = "Execution Error: " + tr("xemu needs geometry shaders to draw the Xbox's graphics, and the GPU on iOS (Metal, through MoltenVK) does not have them: xemu stops on its first shader with OpenGL and with Vulkan alike. Original Xbox games cannot run with this version of xemu.")
-        }
         sessionStartedAt = nil
         // A Steam game started without Steam's client that asked for it and closed
         // (SteamAPI_RestartAppIfNecessary: steam://run/<app>, then exit code 0).

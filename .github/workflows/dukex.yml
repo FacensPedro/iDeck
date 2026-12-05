@@ -104,6 +104,10 @@ jobs:
         if: ${{ steps.core.outputs.cache-hit != 'true' }}
         run: |
           set -euo pipefail
+          # DukeX's configuration generator needs PyYAML; QEMU's own venv sees this one's packages.
+          python3 -m venv "$RUNNER_TEMP/dukex-python"
+          "$RUNNER_TEMP/dukex-python/bin/pip" install --quiet pyyaml
+          export PYTHON="$RUNNER_TEMP/dukex-python/bin/python3"
           export XEMU_IOS_VCPKG_PREFIX="$GITHUB_WORKSPACE/vcpkg/installed/arm64-ios"
           export XEMU_IOS_NINJA_TARGETS="libxemu-ios-core.dylib"
           bash dukex/ios/scripts/build-core-ios.sh 2>&1 | tee core.log || status=$?

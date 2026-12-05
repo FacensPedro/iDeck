@@ -1,17 +1,17 @@
 // ConsoleLaunch.swift
-// Original Xbox runs through xemu under Wine. Xbox 360 runs only through the
-// native XeniaCore framework and uses iDeck's process-level JIT permission.
+// Console games run natively, inside iDeck's process, without Wine: original Xbox
+// with DukeX's core, Xbox 360 with XeniaCore. Both use iDeck's JIT permission.
 
 import Foundation
+import Metal
+import QuartzCore
+import UIKit
 
 enum ConsoleLaunch {
     enum Failure: LocalizedError {
         case missing(GameConsole, [ConsoleGames.SystemFile])
-        case xemuGeometryShaders
         var errorDescription: String? {
             switch self {
-            case .xemuGeometryShaders:
-                return tr("xemu needs geometry shaders to draw the Xbox's graphics, and the GPU on iOS (Metal, through MoltenVK) does not have them: xemu stops on its first shader with OpenGL and with Vulkan alike. Original Xbox games cannot run with this version of xemu.")
             case .missing(let console, let files):
                 return tr("Add your %@'s system files first in Settings › Consoles › BIOS: %@.",
                           console.title, files.map { tr($0.title) }.joined(separator: ", "))
@@ -19,73 +19,271 @@ enum ConsoleLaunch {
         }
     }
 
-    /// 3.4: set once xemu stopped for want of geometry shaders on this device; tried again
-    /// after 30 days, as with Xenia.
-    static let xemuRefusedKey = "consoles.xemuGeometryShaders.v2"
-
-    /// Whether xemu's log says it stopped on a geometry shader the GPU cannot run (its
-    /// OpenGL renderer probes one at start even when Vulkan is chosen, and the Vulkan
-    /// renderer needs them too; MoltenVK has none).
-    nonisolated static func xemuLacksGeometryShaders() -> Bool {
-        let log = ConsoleEmulator.of(.xbox).folder.appendingPathComponent("xemu.log")
-        guard let data = try? Data(contentsOf: log) else { return false }
-        let text = String(decoding: data.suffix(64 * 1024), as: UTF8.self)
-        return text.contains("GL_MAX_GEOMETRY_OUTPUT_VERTICES")
-    }
-
     /// The system files the game needs, or why it cannot start yet.
     @MainActor
     static func check(_ console: GameConsole) throws {
-        if console == .xbox, let refused = UserDefaults.standard.object(forKey: xemuRefusedKey) as? Date,
-           Date().timeIntervalSince(refused) < 30 * 86_400 { throw Failure.xemuGeometryShaders }
         let missing = ConsoleGames.shared.missingFiles(console)
         guard !missing.isEmpty else { return }
         throw Failure.missing(console, missing)
     }
+}
 
-    /// The emulator folder of the console game started last, for its log at the session's end.
-    nonisolated(unsafe) static var lastEmulatorFolder: URL?
+/// DukeX's emulation core (https://github.com/MaftyManicEMU/DukeX, xemu for iOS, GPL-2.0),
+/// built as libxemu-ios-core.dylib (.github/workflows/dukex.yml). None of DukeX's app is
+/// used: iDeck gives the core a Metal layer in its own window, with one button to leave.
+enum DukeXCore {
+    private typealias Main = @convention(c) (Int32, UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?) -> Int32
+    private typealias SetLayer = @convention(c) (UnsafeMutableRawPointer?) -> Void
+    private typealias Shutdown = @convention(c) () -> Void
 
-    /// When an xemu session ends, its log is copied into iDeck's diagnostics.
-    nonisolated static func install() {
-        SessionLifecycle.shared.observe { _, next in
-            guard next == .idle || next == .failed, let folder = lastEmulatorFolder else { return }
-            lastEmulatorFolder = nil
-            recordEmulatorLog(folder)
+    static var path: String { Bundle.main.bundlePath + "/Frameworks/libxemu-ios-core.dylib" }
+    static var available: Bool { FileManager.default.fileExists(atPath: path) }
+    static var folder: URL { ConsoleEmulator.of(.xbox).folder }
+
+    /// The core (QEMU) can start only once in a process.
+    @MainActor private static var started = false
+    /// Called on the main thread when the core returns, with its exit status.
+    @MainActor static var onExit: ((Int32) -> Void)?
+
+    /// Starts the game; nil when it is starting, else why not.
+    @MainActor
+    static func start(_ game: URL) -> String? {
+        guard SystemCoordinator.nativeCoreCanStart() else {
+            AppLog.record("[dukex] launch refused: no JIT debugger attached")
+            return tr("Enable JIT for iDeck and try again.")
+        }
+        guard !started else { return tr("To play another original Xbox game, close iDeck completely and open it again.") }
+        guard let handle = dlopen(path, RTLD_NOW | RTLD_LOCAL) else {
+            let reason = dlerror().map { String(cString: $0) } ?? "unknown"
+            AppLog.record("[dukex] the core could not be loaded: \(reason)")
+            return reason
+        }
+        guard let mainSymbol = dlsym(handle, "xemu_ios_main"),
+              let layerSymbol = dlsym(handle, "xemu_ios_set_external_metal_layer"),
+              let shutdownSymbol = dlsym(handle, "xemu_ios_request_shutdown") else {
+            return "DukeX core symbols are missing"
+        }
+        let main = unsafeBitCast(mainSymbol, to: Main.self)
+        let setLayer = unsafeBitCast(layerSymbol, to: SetLayer.self)
+        let shutdown = unsafeBitCast(shutdownSymbol, to: Shutdown.self)
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else {
+            return "No window to draw in"
+        }
+        let universalJIT = isDebuggerAttached()
+        let config = folder.appendingPathComponent("dukex.toml")
+        do {
+            try writeConfig(config, game: game)
+        } catch {
+            return error.localizedDescription
+        }
+        configureEnvironment(universalJIT: universalJIT)
+        var accel = "tcg,thread=single,tb-size=64"
+        if !universalJIT { accel += ",split-wx=on" }
+        let arguments = ["xemu-ios", "-accel", accel, "-config_path", config.path]
+        let screen = DukeXScreen(scene: scene) { shutdown() }
+        setLayer(screen.layerPointer)
+        started = true
+        AppLog.record("[dukex] starting \(game.lastPathComponent), universal JIT \(universalJIT)")
+        // Not a block on the main dispatch queue: the core keeps the main thread for the
+        // whole game and runs the run loop itself, which must still drain that queue.
+        RunLoop.main.perform(inModes: [.common]) {
+            MainActor.assumeIsolated {
+                let status = run(main, arguments: arguments)
+                setLayer(nil)
+                screen.close()
+                recordLog()
+                AppLog.record("[dukex] core returned \(status)")
+                onExit?(status)
+            }
+        }
+        return nil
+    }
+
+    /// Runs the core with its output in dukex.log, then gives iDeck its own output and
+    /// signal handlers back (the core installs its own).
+    @MainActor
+    private static func run(_ main: Main, arguments: [String]) -> Int32 {
+        let signals = [SIGABRT, SIGSEGV, SIGILL, SIGFPE, SIGBUS, SIGTRAP]
+        let handlers = signals.map { number -> sigaction in
+            var old = sigaction()
+            sigaction(number, nil, &old)
+            return old
+        }
+        fflush(stdout)
+        fflush(stderr)
+        let output = dup(STDOUT_FILENO), errors = dup(STDERR_FILENO)
+        let log = open(logURL.path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+        if log >= 0 {
+            dup2(log, STDOUT_FILENO)
+            dup2(log, STDERR_FILENO)
+            close(log)
+        }
+        var argv: [UnsafeMutablePointer<CChar>?] = arguments.map { strdup($0) } + [nil]
+        let status = argv.withUnsafeMutableBufferPointer { main(Int32(arguments.count), $0.baseAddress) }
+        fflush(stdout)
+        fflush(stderr)
+        if output >= 0 { dup2(output, STDOUT_FILENO); close(output) }
+        if errors >= 0 { dup2(errors, STDERR_FILENO); close(errors) }
+        for (number, handler) in zip(signals, handlers) {
+            var old = handler
+            sigaction(number, &old, nil)
+        }
+        return status
+    }
+
+    static var logURL: URL { folder.appendingPathComponent("dukex.log") }
+
+    private static func recordLog() {
+        guard let data = try? Data(contentsOf: logURL) else { return }
+        let lines = String(decoding: data.suffix(48 * 1024), as: UTF8.self).split(separator: "\n").suffix(150)
+        AppLog.record("[emulator-log] dukex.log, last \(lines.count) lines:")
+        for line in lines { AppLog.record("[emulator-log] " + line.prefix(400)) }
+    }
+
+    private static func writeConfig(_ url: URL, game: URL) throws {
+        func quoted(_ text: String) -> String {
+            "\"" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
+        }
+        let toml = """
+        [general]
+        show_welcome = false
+
+        [display]
+        renderer = "VULKAN"
+
+        [display.ui]
+        show_menubar = false
+        hide_cursor = true
+
+        [perf]
+        cache_shaders = true
+
+        [input]
+        auto_bind = true
+        background_input_capture = true
+
+        [sys]
+        mem_limit = "64"
+        avpack = "hdtv"
+
+        [sys.files]
+        bootrom_path = \(quoted(ConsoleGames.SystemFile.bootROM.url.path))
+        flashrom_path = \(quoted(ConsoleGames.SystemFile.flash.url.path))
+        hdd_path = \(quoted(ConsoleGames.SystemFile.hardDisk.url.path))
+        eeprom_path = \(quoted(folder.appendingPathComponent("system/eeprom.bin").path))
+        dvd_path = \(quoted(game.path))
+
+        """
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try toml.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    /// The core's settings, as DukeX's app sets them for its Metal presenter.
+    private static func configureEnvironment(universalJIT: Bool) {
+        let shaders = folder.appendingPathComponent("shaders", isDirectory: true)
+        try? FileManager.default.createDirectory(at: shaders, withIntermediateDirectories: true)
+        let values = [
+            "XEMU_IOS_JIT_MODE": universalJIT ? "universal-js" : "wx-reprotection",
+            "XEMU_IOS_UNIVERSAL_JIT": universalJIT ? "1" : "0",
+            // The debugger stays attached: iDeck's other cores need it too.
+            "XEMU_IOS_UNIVERSAL_JIT_DETACH": "0",
+            "XEMU_IOS_VK_SWAPCHAIN": "1",
+            "XEMU_IOS_NATIVE_METAL_PRESENTER": "1",
+            "XEMU_IOS_PRESENTER_ASPECT": "auto",
+            "XEMU_IOS_PRESENTER_LINEAR_FILTER": "1",
+            "XEMU_IOS_PRESENTER_FLIP_X": "0",
+            "XEMU_IOS_PRESENTER_FLIP_Y": "1",
+            "XEMU_IOS_VK_PRESENT_FPS": "60",
+            "XEMU_IOS_VK_PRESENT_MODE": "fifo",
+            "XEMU_IOS_DISPLAY_SYNC": "1",
+            "XEMU_IOS_NOMINAL_FPS": "60",
+            "XEMU_IOS_DEPTH_CLAMP": "1",
+            "XEMU_IOS_DISABLE_SHADER_DEPTH": "1",
+            "XEMU_IOS_FALLBACK_GENERATION_FILTER": "1",
+            "XEMU_IOS_SKIP_GL_FINISH": "1",
+            "XEMU_IOS_TCG_WATCHDOG": "off",
+            "XEMU_IOS_COROUTINE_PRIME_COUNT": "640",
+            "XEMU_IOS_VK_PIPELINE_CACHE_PATH": shaders.path,
+            "MVK_CONFIG_SYNCHRONOUS_QUEUE_SUBMITS": "0",
+        ]
+        for (name, value) in values { setenv(name, value, 1) }
+    }
+}
+
+private final class DukeXMetalView: UIView {
+    override class var layerClass: AnyClass { CAMetalLayer.self }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let metal = layer as? CAMetalLayer else { return }
+        let scale = window?.screen.scale ?? traitCollection.displayScale
+        metal.contentsScale = scale
+        metal.drawableSize = CGSize(width: max(1, bounds.width * scale), height: max(1, bounds.height * scale))
+    }
+}
+
+/// The game's window: the picture, and a button that asks to leave the game.
+@MainActor
+private final class DukeXScreen {
+    private final class Controller: UIViewController {
+        let picture = DukeXMetalView()
+        var leave: () -> Void = {}
+
+        override var prefersStatusBarHidden: Bool { true }
+        override var prefersHomeIndicatorAutoHidden: Bool { true }
+        override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.backgroundColor = .black
+            picture.frame = view.bounds
+            picture.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            (picture.layer as? CAMetalLayer)?.device = MTLCreateSystemDefaultDevice()
+            view.addSubview(picture)
+            let button = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in self?.confirmLeaving() })
+            button.setImage(UIImage(systemName: "xmark.circle.fill"), for: .normal)
+            button.tintColor = UIColor.white.withAlphaComponent(0.45)
+            button.accessibilityLabel = tr("Exit game")
+            button.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(button)
+            NSLayoutConstraint.activate([
+                button.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
+                button.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 4),
+                button.widthAnchor.constraint(equalToConstant: 44),
+                button.heightAnchor.constraint(equalToConstant: 44),
+            ])
+        }
+
+        private func confirmLeaving() {
+            let alert = UIAlertController(title: tr("Exit game"), message: nil, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: tr("Cancel"), style: .cancel))
+            alert.addAction(UIAlertAction(title: tr("Exit game"), style: .destructive) { [weak self] _ in self?.leave() })
+            present(alert, animated: true)
         }
     }
 
-    nonisolated static func recordEmulatorLog(_ folder: URL) {
-        let names = ["xemu.log"]
-        guard let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil) else { return }
-        for case let url as URL in walker {
-            if walker.level > 3 { walker.skipDescendants(); continue }
-            guard names.contains(where: { url.lastPathComponent.caseInsensitiveCompare($0) == .orderedSame }),
-                  let data = try? Data(contentsOf: url) else { continue }
-            let text = String(decoding: data.suffix(48 * 1024), as: UTF8.self)
-            let lines = text.split(separator: "\n").suffix(150)
-            AppLog.record("[emulator-log] \(url.lastPathComponent), last \(lines.count) lines:")
-            for line in lines { AppLog.record("[emulator-log] " + line.prefix(400)) }
-        }
+    private let window: UIWindow
+    private let controller = Controller()
+
+    init(scene: UIWindowScene, leave: @escaping () -> Void) {
+        window = UIWindow(windowScene: scene)
+        // Above the window SDL, inside the core, opens for itself.
+        window.windowLevel = UIWindow.Level(UIWindow.Level.normal.rawValue + 10)
+        controller.leave = leave
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+        controller.view.layoutIfNeeded()
+        controller.picture.layoutIfNeeded()
     }
 
-    /// Writes the emulator's settings beside `exe` and returns its command line.
-    static func prepare(_ game: ConsoleGame, exe: URL) -> String {
-        let folder = exe.deletingLastPathComponent()
-        lastEmulatorFolder = folder
-        let path = game.windowsPath
-        switch game.console {
-        case .xbox:
-            return "-dvd_path \"\(path)\""
-        case .xbox360:
-            touch(folder.appendingPathComponent("portable.txt"))
-            return "\"\(path)\""
-        }
-    }
+    var layerPointer: UnsafeMutableRawPointer { Unmanaged.passUnretained(controller.picture.layer).toOpaque() }
 
-    private static func touch(_ file: URL) {
-        guard !FileManager.default.fileExists(atPath: file.path) else { return }
-        FileManager.default.createFile(atPath: file.path, contents: Data())
+    func close() {
+        controller.dismiss(animated: false)
+        window.isHidden = true
+        window.rootViewController = nil
     }
 }
 

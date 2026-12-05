@@ -289,7 +289,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 69,
+      "api_symbols": 70,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -657,7 +657,7 @@
         "iDeck/NativeRuntime/Bridges/BenchmarkBridge.mm",
         "iDeck/NativeRuntime/Bridges/NativeRuntimeDiagnostics.mm"
       ],
-      "files": 6,
+      "files": 7,
       "framework": "Metal",
       "group": "Graphics",
       "linked_by_madeira": true,
@@ -737,9 +737,10 @@
       "audit_note": "",
       "examples": [
         "iDeck/NativeRuntime/WindowsRendererView.swift",
+        "iDeck/Runtime/Consoles/ConsoleLaunch.swift",
         "iDeck/SystemCoordinator.swift"
       ],
-      "files": 2,
+      "files": 3,
       "framework": "QuartzCore",
       "group": "Graphics",
       "linked_by_madeira": true,
@@ -779,7 +780,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 18,
+      "api_symbols": 25,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -787,7 +788,7 @@
         "iDeck/Application/SystemCoordinator+JIT.swift",
         "iDeck/Application/SystemCoordinator+Launch.swift"
       ],
-      "files": 37,
+      "files": 38,
       "framework": "UIKit",
       "group": "Interface",
       "linked_by_madeira": false,

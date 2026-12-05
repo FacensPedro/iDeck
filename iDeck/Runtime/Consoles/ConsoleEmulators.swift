@@ -32,46 +32,18 @@ enum GameConsole: String, CaseIterable, Codable, Identifiable {
     }
 }
 
-/// One emulator, fetched from its project's GitHub releases on first use.
+/// A console's native core, built into iDeck, and the folder of its files.
 struct ConsoleEmulator {
     let console: GameConsole
     let name: String
-    let repository: String          // owner/name
-    /// A release tag to fetch instead of the latest release (iDeck's own xemu build).
-    var tag: String? = nil
-    let assetMatches: (String) -> Bool
-    let executable: String
-    /// A word in its program's name, to find it when the download names it differently.
-    let stem: String
-    /// Folders and files beside the program that are the user's, never the emulator's:
-    /// system files and game saves stay when the
-    /// emulator is downloaded again (3.3, automatic saves).
-    var kept: Set<String> = ["system"]
 
-    /// 3.4: iDeck's own xemu build (.github/workflows/xemu.yml, release "xemu-ideck"):
-    /// upstream xemu with patches/xemu, which draws without geometry shaders (the GPU on
-    /// iOS has none, and the official build stopped on its first shader) and targets
-    /// x86-64-v2, without the AVX the official build needs.
-    static let xemu = ConsoleEmulator(
-        console: .xbox, name: "xemu", repository: "FacensPedro/iDeck", tag: "xemu-ideck",
-        assetMatches: { $0.lowercased() == "xemu-ideck-windows-x86_64.zip" },
-        executable: "xemu.exe", stem: "xemu")
-
-    /// Marks an emulator folder that holds iDeck's own build (xemu): an official xemu
-    /// installed before is replaced at the next start.
-    static let ownBuildMarker = ".ideck-build"
-    var needsOwnBuild: Bool { repository == "FacensPedro/iDeck" }
-
-    // Xbox 360 is handled exclusively by XeniaCore.framework in-process.
-    // This descriptor exists only for library metadata; no Windows Xenia binary is downloaded.
-    static let xenia = ConsoleEmulator(
-        console: .xbox360, name: "Xenia", repository: "xenios-jp/XeniOS",
-        assetMatches: { _ in false }, executable: "", stem: "xenia",
-        kept: ["system", "content", "cache"])
+    // Original Xbox: DukeXCore. Xbox 360: XeniaCore. Neither runs under Wine.
+    static let dukex = ConsoleEmulator(console: .xbox, name: "DukeX")
+    static let xenia = ConsoleEmulator(console: .xbox360, name: "Xenia")
 
     static func of(_ console: GameConsole) -> ConsoleEmulator {
         switch console {
-        case .xbox: return xemu
+        case .xbox: return dukex
         case .xbox360: return xenia
         }
     }
@@ -81,90 +53,6 @@ struct ConsoleEmulator {
     }
 
     var folder: URL { Self.root.appendingPathComponent(console.folder, isDirectory: true) }
-
-    /// The emulator's program when it is installed: the expected name, else any .exe
-    /// whose name contains the emulator's ("xemu", "xenia"), a few folders deep.
-    /// The Xenia Canary download named its program differently from xenia_canary.exe,
-    /// and iDeck said it was missing.
-    var installedExecutable: URL? {
-        let fm = FileManager.default
-        let direct = folder.appendingPathComponent(executable)
-        if fm.fileExists(atPath: direct.path) { return direct }
-        guard let walker = fm.enumerator(at: folder, includingPropertiesForKeys: nil) else { return nil }
-        var candidates: [URL] = []
-        for case let url as URL in walker {
-            if walker.level > 4 { walker.skipDescendants(); continue }
-            let name = url.lastPathComponent.lowercased()
-            if name == executable.lowercased() { return url }
-            if name.hasSuffix(".exe"), name.contains(stem), !name.contains("crash") { candidates.append(url) }
-        }
-        // The emulator itself before helpers such as an updater.
-        return candidates.sorted { a, b in
-            func rank(_ url: URL) -> (Int, Int, Int, Int) {
-                let n = url.lastPathComponent.lowercased()
-                return (n.contains("canary") ? 0 : 1, n.contains("update") ? 1 : 0,
-                        n.contains("debug") ? 1 : 0, n.count)
-            }
-            return rank(a) < rank(b)
-        }.first
-    }
-
-    enum InstallError: LocalizedError {
-        case noAsset(String)
-        case missingExecutable(String)
-        case unpack(String)
-        var errorDescription: String? {
-            switch self {
-            case .noAsset(let name): return tr("%@ has no Windows download in its latest release.", name)
-            case .missingExecutable(let name): return tr("%@ was downloaded, but its program is missing.", name)
-            case .unpack(let message): return tr(message)
-            }
-        }
-    }
-
-    /// Downloads and unpacks the latest Windows release into C:\iDeck\Emulators.
-    func install() async throws -> URL {
-        guard console == .xbox else {
-            throw InstallError.missingExecutable("XeniaCore.framework")
-        }
-        let marker = folder.appendingPathComponent(Self.ownBuildMarker)
-        if let existing = installedExecutable,
-           !needsOwnBuild || FileManager.default.fileExists(atPath: marker.path) { return existing }
-        let release = tag.map { "tags/" + $0 } ?? "latest"
-        var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/releases/\(release)")!)
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("iDeck", forHTTPHeaderField: "User-Agent")
-        let (data, _) = try await ConsoleDownload.data(request)
-        struct Release: Decodable {
-            struct Asset: Decodable { let name: String; let browser_download_url: URL }
-            let assets: [Asset]
-        }
-        let decoded = try JSONDecoder().decode(Release.self, from: data)
-        guard let asset = decoded.assets.first(where: { assetMatches($0.name) }) else { throw InstallError.noAsset(name) }
-        let (temporary, _) = try await ConsoleDownload.file(asset.browser_download_url)
-        defer { try? FileManager.default.removeItem(at: temporary) }
-        let fm = FileManager.default
-        // A new download replaces the emulator's files, never the console's own
-        // system files the user added (ConsoleEmulator.kept, ConsoleGames.SystemFile).
-        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        for name in (try? fm.contentsOfDirectory(atPath: folder.path)) ?? [] where !kept.contains(name) {
-            try? fm.removeItem(at: folder.appendingPathComponent(name))
-        }
-        let target = folder
-        try await Task.detached(priority: .utility) {
-            try GameZip.extract(archive: temporary, to: target)
-            // An archive inside the download (a .zip in the .zip): unpacked in place.
-            let fm = FileManager.default
-            for name in (try? fm.contentsOfDirectory(atPath: target.path)) ?? [] where name.lowercased().hasSuffix(".zip") {
-                let inner = target.appendingPathComponent(name)
-                try? GameZip.extract(archive: inner, to: target)
-            }
-        }.value
-        guard let exe = installedExecutable else { throw InstallError.missingExecutable(name) }
-        if needsOwnBuild { FileManager.default.createFile(atPath: marker.path, contents: Data(asset.name.utf8)) }
-        AppLog.record("[consoles] \(name) installed from \(asset.name)")
-        return exe
-    }
 }
 
 /// A console game added from Files: copied under C:\iDeck\ROMs so Wine can open it.
@@ -194,13 +82,6 @@ struct ConsoleGame: Codable, Hashable, Identifiable {
 
     /// The file the emulator opens: the game file itself, or a game folder's largest image.
     var launchURL: URL { ConsoleGames.launchFile(in: url, console: console) }
-    /// The game's path as Windows programs see it (C:\iDeck\ROMs\...).
-    var windowsPath: String {
-        let root = ConsoleGames.folder(console).standardizedFileURL.path
-        let relative = String(launchURL.standardizedFileURL.path.dropFirst(root.count))
-            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        return "C:\\iDeck\\ROMs\\\(console.folder)\\" + relative.replacingOccurrences(of: "/", with: "\\")
-    }
 }
 
 @MainActor
@@ -228,9 +109,6 @@ final class ConsoleGames: ObservableObject {
         static func of(_ console: GameConsole) -> [SystemFile] { allCases.filter { $0.console == console } }
 
         var url: URL { ConsoleEmulator.of(console).folder.appendingPathComponent(rawValue) }
-        var windowsPath: String {
-            "C:\\iDeck\\Emulators\\\(console.folder)\\" + rawValue.replacingOccurrences(of: "/", with: "\\")
-        }
         var isPresent: Bool { FileManager.default.fileExists(atPath: url.path) }
 
         /// Which file this is, from its name and size: the MCPX boot ROM is 512 bytes,
@@ -615,61 +493,5 @@ final class ConsoleGames: ObservableObject {
     /// The system files a console's games cannot start without.
     func missingFiles(_ console: GameConsole) -> [SystemFile] {
         SystemFile.of(console).filter { !$0.isPresent }
-    }
-
-    /// xemu reads xemu.toml beside its program (portable mode): the system files.
-    /// 3.4: and its Vulkan renderer. The OpenGL one needs geometry shaders, which zink on
-    /// MoltenVK (Metal) does not have: xemu stopped on its first shader.
-    func writeXemuConfig(beside exe: URL) {
-        let toml = """
-        [general]
-        show_welcome = false
-
-        [display]
-        renderer = 'VULKAN'
-
-        [sys.files]
-        bootrom_path = '\(SystemFile.bootROM.windowsPath)'
-        flashrom_path = '\(SystemFile.flash.windowsPath)'
-        hdd_path = '\(SystemFile.hardDisk.windowsPath)'
-
-        """
-        try? toml.write(to: exe.deletingLastPathComponent().appendingPathComponent("xemu.toml"),
-                        atomically: true, encoding: .utf8)
-    }
-}
-
-/// 3.4: the download a console game's first start makes (its emulator). That start also
-/// opens StikDebug for JIT, iOS puts iDeck in the background meanwhile and drops its
-/// connections ("The network connection was lost"). A dropped or timed-out connection is
-/// tried again, four times in all, once iDeck is back in front.
-enum ConsoleDownload {
-    static let transient: Set<URLError.Code> = [.networkConnectionLost, .timedOut, .notConnectedToInternet,
-                                               .cannotConnectToHost, .dnsLookupFailed, .cancelled,
-                                               .backgroundSessionWasDisconnected]
-
-    static func data(_ request: URLRequest) async throws -> (Data, URLResponse) {
-        try await retrying { try await URLSession.shared.data(for: request) }
-    }
-
-    static func file(_ url: URL) async throws -> (URL, URLResponse) {
-        try await retrying { try await URLSession.shared.download(from: url) }
-    }
-
-    private static func retrying<T>(_ body: () async throws -> T) async throws -> T {
-        var attempt = 0
-        while true {
-            attempt += 1
-            do { return try await body() } catch let error as URLError where transient.contains(error.code) && attempt < 4 {
-                AppLog.record("[consoles] download attempt \(attempt) failed (\(error.code.rawValue)); trying again")
-                try await Task.sleep(nanoseconds: UInt64(attempt) * 2_000_000_000)
-                // Wait until iDeck is in front again (StikDebug hands it back in a few seconds).
-                for _ in 0..<60 {
-                    let active = await MainActor.run { UIApplication.shared.applicationState == .active }
-                    if active { break }
-                    try await Task.sleep(nanoseconds: 500_000_000)
-                }
-            }
-        }
     }
 }
