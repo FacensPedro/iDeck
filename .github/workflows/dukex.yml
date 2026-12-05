@@ -55,6 +55,7 @@ jobs:
           path: vcpkg-cache
           key: dukex-vcpkg-v1-${{ runner.os }}-${{ env.VCPKG_TAG }}-${{ github.sha }}
           restore-keys: dukex-vcpkg-v1-${{ runner.os }}-${{ env.VCPKG_TAG }}-
+      # SDL from vcpkg: DukeX's own fallback configures SDL as for macOS on this cross build.
       - name: Build iOS libraries
         if: ${{ steps.core.outputs.cache-hit != 'true' }}
         run: |
@@ -71,7 +72,7 @@ jobs:
           ./vcpkg-src/vcpkg install --triplet arm64-ios --host-triplet arm64-osx --allow-unsupported \
             --overlay-triplets="$GITHUB_WORKSPACE/ideck/scripts/dukex_ios/triplets" \
             --x-install-root="$GITHUB_WORKSPACE/vcpkg/installed" \
-            glib pixman zlib libepoxy libpcap libsamplerate \
+            glib pixman zlib libepoxy libpcap libsamplerate 'sdl3[core,vulkan]' \
             || { log="$(ls -t vcpkg-src/buildtrees/*/*-err.log | head -n 1)"; echo "== $log"; tail -n 60 "$log"; exit 1; }
       - name: Save built iOS libraries
         if: ${{ always() && steps.core.outputs.cache-hit != 'true' && hashFiles('vcpkg-cache/**') != '' }}

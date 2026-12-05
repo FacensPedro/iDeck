@@ -40,6 +40,8 @@ class DukeXCoreTests(unittest.TestCase):
         self.assertIn("pip\" install --quiet pyyaml", workflow)
         self.assertIn("workflow_call:", workflow)
         self.assertIn("name: dukex-core", workflow)
+        # SDL built for iOS, not DukeX's fallback, which configured it for macOS.
+        self.assertIn("'sdl3[core,vulkan]'", workflow)
 
 
 if __name__ == "__main__":
