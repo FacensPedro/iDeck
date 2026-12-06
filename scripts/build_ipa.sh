@@ -118,6 +118,8 @@ fi
 # unsigned IPA), all cores, targets in parallel, and Swift packages checked
 # out into a folder the workflow caches between runs.
 JOBS="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
+# On-device pairing for Built-in StikJIT: the app target links this Rust library.
+bash rust/ideck-rppairing/build.sh
 xcodebuild build \
   -project iDeck.xcodeproj \
   -scheme iDeck \
@@ -277,6 +279,10 @@ for image in libslirp.0.dylib MoltenVK.framework libxemu-ios-core.dylib; do
   codesign --force --sign - --timestamp=none "$APP/Frameworks/$image"
 done
 echo "Required DukeX core embedded for original Xbox games"
+
+# Licence notices of the crates linked into the app by the pairing library.
+cp rust/ideck-rppairing/lib/LICENSES-rppairing-crates.txt "$APP/LICENSES-rppairing-crates.txt"
+cp LICENSES/idevice-MIT.txt "$APP/idevice-MIT.txt"
 
 VPN_EXE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/PlugIns/VPNExtension.appex/Info.plist")"
 APP_EXE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"

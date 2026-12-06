@@ -370,7 +370,7 @@ final class BugReportModel: ObservableObject {
         let hasExitCode = ideck_wineprocess_last_exit_code(&exitCode)
         var ntstatus: UInt32 = 0
         let hasNTStatus = ideck_wineprocess_last_ntstatus(&ntstatus)
-        let jitProvider = defaults.string(forKey: SystemCoordinator.jitMethodKey) ?? "builtIn"
+        let jitProvider = defaults.string(forKey: SystemCoordinator.jitMethodKey) ?? "automatic"
         var runtimeDiagnostics = [
             "Runtime core: Metal=" + (native.metal_available ? "yes" : "no")
                 + ", FEX linked=" + (native.fex_linked ? "yes" : "no")
@@ -406,7 +406,7 @@ final class BugReportModel: ObservableObject {
             "iDeck RAM now: " + (currentMiB >= 0 ? "\(currentMiB) MiB" : "unavailable"),
             (defaults.bool(forKey: "diagnostics.kernelPeak") ? "Last game session, iOS peak iDeck RAM: " : "Last game session, highest sampled iDeck RAM: ") + (peakMiB.map { "\($0) MiB" } ?? "unavailable"),
             "Memory+: increased limit \(name(MemoryPlus.increasedLimit)), extended addressing \(name(MemoryPlus.extendedAddressing)) (\(AddressSpaceCheck.diagnostics))",
-            "JIT: method \(defaults.string(forKey: SystemCoordinator.jitMethodKey) ?? "builtIn"), pool \(pool)",
+            "JIT: method \(defaults.string(forKey: SystemCoordinator.jitMethodKey) ?? "automatic"), pool \(pool)",
             "Windows runtime: x64 \(MadeiraRuntime.installed("wine-x64") ? "installed" : "missing"), x86 \(MadeiraRuntime.installed("wine-x86") ? "installed" : "missing")",
             "Device language: \(Locale.preferredLanguages.first ?? "unknown")"
                 + (free.map { ", storage free: \($0 / 1_073_741_824) GB" } ?? ""),

@@ -13,6 +13,8 @@ class SystemCoordinator: ObservableObject {
     @Published var windowsStatus: String = "Ready"
     @Published var isSteamConnected: Bool = false
     @Published var hasPairingFile: Bool = false
+    /// Why the last JIT request failed, for Settings › JIT setup.
+    @Published var jitRequestError: String?
     
     @Published var isMaxRefreshRateEnabled: Bool = false {
         didSet {
@@ -334,12 +336,12 @@ class SystemCoordinator: ObservableObject {
     static let lastLaunchJITKey = "jit.lastLaunchState"
 
     static let jitMethodKey = "jit.method"
+    /// Where the pairing file came from: "onDevice" or "imported".
+    static let pairingSourceKey = "jit.pairingSource"
 
-    /// "builtIn" (iDeck's integrated StikJIT helper) or "stikdebug".
-    /// Existing explicit user choices remain unchanged; new installs use StikJIT.
-    var jitMethod: String {
-        UserDefaults.standard.string(forKey: Self.jitMethodKey) ?? "builtIn"
-    }
+    /// The method a request uses: "builtIn" (iDeck's integrated StikJIT helper),
+    /// "hedgehog" or "stikdebug". Nothing stored means Automatic (JITMethod).
+    var jitMethod: String { JITMethod.current.rawValue }
 
     /// Retries of a built-in request whose loopback VPN did not answer.
     static var builtInVPNRetries = 0

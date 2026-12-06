@@ -10,3 +10,7 @@ build/*
 !build/host/
 !build/wineserver/
 vendor/
+
+# iDeck's on-device pairing library (Rust).
+rust/ideck-rppairing/target/
+rust/ideck-rppairing/lib/

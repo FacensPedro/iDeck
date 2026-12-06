@@ -66,7 +66,7 @@ extension SystemCoordinator {
                 }
             }
             if !detected && (self.currentStatus == "JIT confirmed via StikDebug" || self.currentStatus == "Ready") {
-                self.currentStatus = "JIT not detected. Enable it in StikDebug and return to iDeck."
+                self.currentStatus = tr("JIT not detected. Enable it with %@ and return to iDeck.", JITMethod.current.title)
             }
         }
         if Thread.isMainThread {
@@ -129,7 +129,7 @@ extension SystemCoordinator {
             return true
         }
         AppLog.record("[jit] native runtime launch waits for the debugger")
-        setWindowsStatus("The console core needs the debugger attached. Opening \(jitMethod == "builtIn" ? "built-in StikJIT" : "StikDebug")...")
+        setWindowsStatus("The console core needs the debugger attached. Opening \(JITMethod.current.title)...")
         jitRequestStartedAt = nil
         requestStikDebugJIT()
         resumeNativeLaunch(launch, generation: launchGeneration, deadline: Date().addingTimeInterval(120))
@@ -150,7 +150,7 @@ extension SystemCoordinator {
                 self.resumeNativeLaunch(launch, generation: generation, deadline: deadline)
             } else {
                 AppLog.record("[jit] console core launch dropped: no debugger attached within 120 s")
-                self.setWindowsStatus("The debugger did not attach. Enable JIT in StikDebug and start the game again.")
+                self.setWindowsStatus("The debugger did not attach. Enable JIT with \(JITMethod.current.title) and start the game again.")
             }
         }
     }
@@ -204,7 +204,7 @@ extension SystemCoordinator {
         // As Madeira: without a live debugger (none yet, or CS_DEBUGGED left
         // behind by an earlier attach, where no new authorization was requested
         // before) StikDebug is opened and the launch continues once it is attached.
-        let provider = jitMethod == "builtIn" ? "built-in StikJIT" : "StikDebug"
+        let provider = JITMethod.current.title
         setWindowsStatus(ideck_process_has_jit_permission()
             ? "JIT is enabled, but Wine's executable RX pool is not prepared. Reconnecting \(provider)..."
             : "JIT is not enabled for this iDeck process. Opening \(provider)...")
@@ -252,6 +252,7 @@ extension SystemCoordinator {
                 launch?()
             }
         case .failure(let error):
+            jitRequestError = error.localizedDescription
             if launch != nil { setWindowsStatus(error.localizedDescription) }
         }
     }
@@ -362,6 +363,7 @@ extension SystemCoordinator {
     /// per process, when a pairing file is there, no JIT is active yet and no Windows
     /// program runs. Nothing to tap and no app switch, as with StikDebug's own opening.
     func autoEnableBuiltInJIT() {
+        JITMethod.migrateStoredChoice()
         guard jitMethod == "builtIn", !Self.builtInAutoRequested,
               FileManager.default.fileExists(atPath: pairingFileURL.path),
               !ideck_wineprocess_running(), MadeiraBundleIdentity.isNative else { return }
@@ -379,6 +381,7 @@ extension SystemCoordinator {
         builtInWait = nil
         jitRequestStartedAt = nil
         pendingJITLaunch = nil
+        jitRequestError = message
         setWindowsStatus(message)
         AppLog.record("[jit-builtin] " + message)
     }
@@ -392,25 +395,38 @@ extension SystemCoordinator {
               StikJITHelper.scriptData != nil, !isClosingWindowsSession else { return }
         refreshJITStatus()
         guard !Self.jitPreparationValidated() else { return }
-        setWindowsStatus("JIT is not enabled for this iDeck process. Opening StikDebug...")
+        setWindowsStatus("JIT is not enabled for this iDeck process. Opening \(JITMethod.current.title)...")
         requestStikDebugJIT()
+    }
+
+    /// Another method was picked: a request made with the previous one no longer holds
+    /// back the next.
+    func jitMethodChanged() {
+        builtInWait?.invalidate()
+        builtInWait = nil
+        jitRequestStartedAt = nil
+        jitRequestError = nil
+        refreshJITStatus()
     }
 
     func requestStikDebugJIT() {
         if let started = jitRequestStartedAt, Date().timeIntervalSince(started) < 20 { return }
         jitRequestStartedAt = Date()
+        jitRequestError = nil
         if jitMethod == "builtIn" {
             // Built-in never falls back to StikDebug silently: the reason it cannot
             // run is shown instead, and the request ends.
             let unavailable = MainActor.assumeIsolated { IDeckBuiltInJIT.unavailableReason }
             if let unavailable {
                 jitRequestStartedAt = nil
+                jitRequestError = unavailable
                 setWindowsStatus("Built-in JIT: " + unavailable)
                 AppLog.record("[jit-builtin] unavailable: \(unavailable)")
                 return
             }
             guard FileManager.default.fileExists(atPath: pairingFileURL.path) else {
                 jitRequestStartedAt = nil
+                jitRequestError = tr("Import a pairing file first.")
                 setWindowsStatus("Built-in JIT needs this device's pairing file: import it in Settings › JIT.")
                 return
             }
@@ -424,7 +440,7 @@ extension SystemCoordinator {
         // How long the trip to StikDebug and back takes, for bug reports: when iDeck
         // is in front again, and whether the debugger was attached by then.
         let started = Date()
-        AppLog.record("[jit-handoff] opening StikDebug")
+        AppLog.record("[jit-handoff] opening \(JITMethod.current.title)")
         if let previous = jitHandoffObserver { NotificationCenter.default.removeObserver(previous) }
         jitHandoffObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification,
                                                                     object: nil, queue: .main) { [weak self] _ in
@@ -448,6 +464,17 @@ extension SystemCoordinator {
 
     func refreshPairingFileState() {
         hasPairingFile = FileManager.default.fileExists(atPath: pairingFileURL.path)
+    }
+
+    /// OnDevicePairing finished: its file becomes the pairing file and Built-in StikJIT
+    /// the method.
+    func storeOnDevicePairing(_ data: Data) throws {
+        try data.write(to: pairingFileURL, options: [.atomic, .completeFileProtection])
+        hasPairingFile = true
+        UserDefaults.standard.set("onDevice", forKey: Self.pairingSourceKey)
+        UserDefaults.standard.set(JITMethod.builtIn.rawValue, forKey: Self.jitMethodKey)
+        jitMethodChanged()
+        currentStatus = "Pairing file imported"
     }
 
     /// Imports a pairing file picked with the document picker. Files from the Files app are
@@ -474,6 +501,7 @@ extension SystemCoordinator {
             }
             try data.write(to: pairingFileURL, options: [.atomic, .completeFileProtection])
             hasPairingFile = true
+            UserDefaults.standard.set("imported", forKey: Self.pairingSourceKey)
             currentStatus = "Pairing file imported"
         } catch {
             currentStatus = "Pairing import failed: \(error.localizedDescription)"

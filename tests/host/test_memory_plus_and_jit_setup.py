@@ -42,9 +42,11 @@ class JITSetupStepTests(unittest.TestCase):
 
     def test_the_step_only_chooses_the_method(self):
         step = self.step()
-        self.assertIn('Text("StikDebug").tag("stikdebug")', step)
-        self.assertIn('Text("Built-in").tag("builtIn")', step)
-        for gone in ("Enable JIT", "Reconnect debugger", "requestBuiltInJIT", "requestStikDebugJIT"):
+        self.assertIn('jitChoice(.stikDebug,', step)
+        self.assertIn('jitChoice(.pairingFile,', step)
+        self.assertIn('jitChoice(.hedgehog,', step)
+        self.assertIn('jitChoice(.onDevice,', step)
+        for gone in ('tr("Enable JIT")', "Reconnect debugger", "requestBuiltInJIT", "requestStikDebugJIT"):
             self.assertNotIn(gone, step)
 
     def test_built_in_still_imports_its_pairing_file(self):

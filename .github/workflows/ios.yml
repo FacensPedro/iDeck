@@ -426,6 +426,12 @@ jobs:
           bash -n scripts/build_madeira_dcomp.sh
           bash -n scripts/build_madeira_luajit.sh
 
+      - name: Test the on-device pairing library
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:$PATH"
+          if command -v cargo >/dev/null; then (cd rust/ideck-rppairing && cargo test --release --locked); else echo "cargo is not installed here; the build job compiles the library"; fi
+
       - name: Test downloaded Wine startup paths
         run: |
           python3 -m unittest discover -s tests/host -p 'test_runtime_loader_paths.py' -v
@@ -533,6 +539,23 @@ jobs:
             echo "::error::Native build requires reviewing the Apple Metal Shader Converter license and explicitly confirming permission to package the converter."
             exit 2
           fi
+
+      - name: Prepare Rust for the on-device pairing library
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:$PATH"
+          command -v rustup >/dev/null || { brew install rustup && "$(brew --prefix rustup)/bin/rustup" default stable; }
+          if ! command -v rustup >/dev/null; then echo "$(brew --prefix rustup)/bin" >> "$GITHUB_PATH"; export PATH="$(brew --prefix rustup)/bin:$PATH"; fi
+          rustup toolchain install stable --profile minimal --target aarch64-apple-ios
+          rustup default stable
+
+      - name: Restore compiled pairing library crates
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/ideck-rppairing/target
+          key: ideck-rppairing-v1-${{ runner.os }}-${{ hashFiles('rust/ideck-rppairing/Cargo.lock', 'rust/ideck-rppairing/Cargo.toml', 'rust/ideck-rppairing/src/**') }}
 
       - name: Restore incremental Xcode build intermediates
         uses: actions/cache@v5

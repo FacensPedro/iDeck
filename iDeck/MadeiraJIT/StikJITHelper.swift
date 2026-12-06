@@ -8,8 +8,9 @@ enum StikJITHelper {
 
     // universal.jitscript in Copy Bundle Resources is the only script source.
 
-    /// The JIT apps iDeck hands over to, in order of preference.
-    static let jitSchemes = ["hedgehog", "stikdebug", "stikjit"]
+    /// The URL schemes of the JIT app chosen in Settings › JIT. iDeck never hands over
+    /// to another app after a failure.
+    static var jitSchemes: [String] { JITMethod.current.schemes }
 
     enum RequestError: LocalizedError {
         case scriptMissing
@@ -24,9 +25,9 @@ enum StikJITHelper {
             case .invalidRequest:
                 return "iDeck could not create the JIT request."
             case .unavailable:
-                return "Neither Hedgehog nor StikDebug is installed. Install one, or configure Built-in StikJIT."
+                return tr("%@ is not installed. Install it or choose another method in Settings › JIT.", JITMethod.current.title)
             case .timedOut:
-                return "Hedgehog or StikDebug did not attach to iDeck within 90 seconds. Check its pairing file and LocalDevVPN, then try again."
+                return tr("%@ did not attach to iDeck within 90 seconds. Check its pairing file and LocalDevVPN, then try again.", JITMethod.current.title)
             }
         }
     }
@@ -38,17 +39,11 @@ enum StikJITHelper {
         return try? Data(contentsOf: url)
     }
 
-    /// Whether Hedgehog or StikDebug is installed. `stikdebug` is StikDebug's canonical
-    /// scheme; its older `stikjit` alias remains declared for compatibility.
-    static var isAvailable: Bool {
-        jitSchemes.contains { scheme in
-            guard let url = URL(string: "\(scheme)://enable-jit") else { return false }
-            return UIApplication.shared.canOpenURL(url)
-        }
-    }
+    /// Whether the chosen JIT app is installed.
+    static var isAvailable: Bool { JITMethod.current.isInstalled }
 
-    /// Open StikDebug with our JIT script embedded in the URL.
-    /// PID targets this running process rather than asking StikDebug to launch a
+    /// Open Hedgehog or StikDebug with our JIT script embedded in the URL.
+    /// PID targets this running process rather than asking it to launch a
     /// replacement instance by bundle ID.
     static func enableJIT(completion: @escaping (Result<Void, Error>) -> Void) {
         guard let bundleID = Bundle.main.bundleIdentifier,
@@ -57,25 +52,26 @@ enum StikJITHelper {
             return
         }
         var components = URLComponents()
-        components.scheme = "hedgehog"
         components.host = "enable-jit"
         components.queryItems = [
             URLQueryItem(name: "bundle-id", value: bundleID),
             URLQueryItem(name: "pid", value: String(getpid())),
             URLQueryItem(name: "script-data", value: scriptData.base64EncodedString()),
         ]
+        let schemes = jitSchemes
+        components.scheme = schemes.first
         guard components.url != nil else {
             LogStore.shared.log("Failed to build StikJIT URL", level: .error)
             completion(.failure(RequestError.invalidRequest))
             return
         }
 
-        LogStore.shared.log("Opening Hedgehog/StikDebug to enable JIT...")
+        LogStore.shared.log("Opening \(JITMethod.current.title) to enable JIT...")
 
         whenActive {
-            openRequest(components, schemes: jitSchemes) { opened in
+            openRequest(components, schemes: schemes) { opened in
                 guard opened else {
-                    LogStore.shared.log("Hedgehog or StikDebug is not installed.", level: .error)
+                    LogStore.shared.log(RequestError.unavailable.localizedDescription, level: .error)
                     completion(.failure(RequestError.unavailable))
                     return
                 }
@@ -184,9 +180,9 @@ enum StikJITHelper {
     /// Why the last allocatePool() returned nil, in words for the person playing
     /// (the library shows it); nil after a success.
     private(set) static var poolFailure: String?
-    static let noDebuggerMessage = "JIT is switched on, but StikDebug is not attached to Madeira, so the JIT memory cannot "
-        + "be set up. This happens when JIT is enabled from StikDebug's own app list. Tap Enable JIT: StikDebug then "
-        + "reopens Madeira with Madeira's script, ready to play."
+    static let noDebuggerMessage = "JIT is switched on, but no debugger is attached to iDeck, so the JIT memory cannot "
+        + "be set up. This happens when JIT is enabled from the JIT app's own list. Tap Enable JIT: the JIT app then "
+        + "attaches with iDeck's script, ready to play."
 
     /// This app run's pool exists. The debugger detaches right after the pool is
     /// made, by design, so from then on "no debugger attached" is the normal state.

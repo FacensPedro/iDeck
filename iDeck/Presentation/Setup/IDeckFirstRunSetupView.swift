@@ -3,13 +3,37 @@
 
 import SwiftUI
 
+/// The ways into JIT the setup offers, each with its own guide.
+enum JITGuide {
+    case onDevice, pairingFile, stikDebug, hedgehog
+
+    var method: JITMethod {
+        switch self {
+        case .onDevice, .pairingFile: return .builtIn
+        case .stikDebug: return .stikDebug
+        case .hedgehog: return .hedgehog
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .onDevice: return tr("Pair on this device")
+        case .pairingFile: return tr("In-app with pairing file")
+        case .stikDebug, .hedgehog: return method.title
+        }
+    }
+}
+
 struct IDeckFirstRunSetupView: View {
     @Environment(\.verticalSizeClass) var setupHeight
     var compactPhone: Bool { setupHeight == .compact && UIDevice.current.userInterfaceIdiom == .phone }
     @ObservedObject var coordinator: SystemCoordinator
     let onFinish: () -> Void
 
-    @AppStorage(SystemCoordinator.jitMethodKey) var jitMethod = "builtIn"
+    @AppStorage(SystemCoordinator.jitMethodKey) var jitMethod = JITMethod.automatic.rawValue
+    /// The guide open in the JIT step; nil shows the choices.
+    @State var jitGuide: JITGuide?
+    @ObservedObject var pairing = OnDevicePairing.shared
     @ObservedObject var wineMono = WineMonoModel.shared
     @AppStorage("firstRunSetup.step.v3") var step = 0
     /// The JIT step counts as done only after a method was picked here: the stored
@@ -86,7 +110,9 @@ struct IDeckFirstRunSetupView: View {
         case .visualCpp: return prefixReady && vcReady
         case .wineMono: return wineMono.installed
         case .launchers: return dockReady && eaAppInstalled && ubisoftConnectInstalled
-        case .jit: return jitMethodChosen && (jitMethod != "builtIn" || coordinator.hasPairingFile)
+        case .jit:
+            return jitMethodChosen
+                && ((JITMethod(rawValue: jitMethod) ?? .automatic).resolved != .builtIn || coordinator.hasPairingFile)
         case .summary: return false
         }
     }
@@ -513,28 +539,143 @@ struct IDeckFirstRunSetupView: View {
 
     var jitStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            stepHeader(.jit, "Choose how iDeck turns JIT on each time a game starts.")
-            Picker("JIT method", selection: Binding(
-                get: { jitMethodChosen ? jitMethod : "" },
-                set: { jitMethod = $0; jitMethodChosen = true })) {
-                Text("StikDebug").tag("stikdebug")
-                Text("Built-in").tag("builtIn")
-            }
-            .pickerStyle(.segmented)
-            if !jitMethodChosen {
-                note("Pick StikDebug or Built-in to finish this step.")
-            } else if jitMethod == "builtIn" {
-                componentList {
-                    statusRow("Pairing file", coordinator.hasPairingFile, detail: coordinator.hasPairingFile ? "Imported" : "Missing")
-                }
-                Button(coordinator.hasPairingFile ? "Replace pairing file" : "Import pairing file") {
-                    pairingImporterPresented = true
-                }
-                .buttonStyle(.bordered)
-                note("Built-in turns JIT on from inside iDeck with this device's pairing file.")
+            stepHeader(.jit, tr("JIT lets iDeck run Windows code and console cores. Choose how your device gets it."))
+            if let guide = jitGuide {
+                jitGuidePage(guide)
             } else {
-                note("iDeck opens StikDebug when a game starts, and StikDebug turns JIT on for it.")
+                jitChoice(.onDevice, title: tr("In-app"), symbol: "iphone.radiowaves.left.and.right",
+                          detail: !OnDevicePairing.isSupported ? tr("Needs iOS 27 or later.")
+                              : tr("Pair this device with iDeck in Settings. No computer needed."),
+                          done: pairedWith("onDevice"), enabled: OnDevicePairing.isSupported)
+                jitChoice(.pairingFile, title: tr("In-app with pairing file"), symbol: "doc.badge.plus",
+                          detail: tr("Use a pairing file made on a computer."),
+                          done: pairedWith("imported"))
+                jitChoice(.stikDebug, title: "StikDebug", symbol: "ant",
+                          detail: tr("Enable JIT with the StikDebug app."),
+                          done: jitMethodChosen && jitMethod == JITMethod.stikDebug.rawValue)
+                jitChoice(.hedgehog, title: "Hedgehog", symbol: "hare",
+                          detail: tr("Enable JIT with the Hedgehog app."),
+                          done: jitMethodChosen && jitMethod == JITMethod.hedgehog.rawValue)
+                Button(tr("I'll do this later")) {
+                    withAnimation(.easeInOut(duration: 0.2)) { step += 1 }
+                }
+                .font(.subheadline)
+                .frame(maxWidth: .infinity)
             }
+        }
+    }
+
+    /// The built-in method is chosen and its pairing came from `source`.
+    private func pairedWith(_ source: String) -> Bool {
+        jitMethodChosen && jitMethod == JITMethod.builtIn.rawValue && coordinator.hasPairingFile
+            && (UserDefaults.standard.string(forKey: SystemCoordinator.pairingSourceKey) ?? "imported") == source
+    }
+
+    private func jitChoice(_ guide: JITGuide, title: String, symbol: String, detail: String,
+                           done: Bool, enabled: Bool = true) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) { jitGuide = guide }
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).font(.title2).foregroundStyle(.orange).frame(width: 36)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.headline).foregroundStyle(.white)
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                if done {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                } else {
+                    Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.5)
+    }
+
+    @ViewBuilder
+    private func jitGuidePage(_ guide: JITGuide) -> some View {
+        Text(guide.title)
+            .font(.headline).foregroundStyle(.white)
+        switch guide {
+        case .onDevice:
+            jitPoint(1, tr("Turn on Wi-Fi, then tap Start pairing and allow Local Network access."),
+                     done: pairing.phase != .idle || pairedWith("onDevice"))
+            jitPoint(2, tr("Open Settings › Privacy & Security › Developer Mode, scroll down and tap “Pair with iDeck”. Keep Wi-Fi on."),
+                     done: pairing.isShowingPin || pairedWith("onDevice"))
+            jitPoint(3, tr("Enter the code iDeck shows. It is also sent as a notification."),
+                     done: pairedWith("onDevice"))
+            jitPoint(4, tr("Install LocalDevVPN and connect it."))
+            OnDevicePairingPanel()
+        case .pairingFile:
+            jitPoint(1, tr("Import this device's pairing file."), done: coordinator.hasPairingFile)
+            Link(tr("How to create a pairing file"), destination: LocalDevVPN.pairingGuide)
+                .font(.subheadline)
+            jitPoint(2, tr("Install LocalDevVPN and connect it."))
+            jitPoint(3, tr("When you play, iDeck turns JIT on by itself."))
+            if coordinator.hasPairingFile {
+                Button(tr("Replace pairing file")) { pairingImporterPresented = true }
+                    .buttonStyle(.bordered)
+            }
+        case .stikDebug:
+            jitPoint(1, tr("Install StikDebug and import this device's pairing file there."),
+                     done: JITMethod.stikDebug.isInstalled)
+            Link(tr("Install StikDebug"), destination: LocalDevVPN.stikDebugDownload)
+                .font(.subheadline)
+            jitPoint(2, tr("Install LocalDevVPN and connect it."))
+            jitPoint(3, tr("When you play, iDeck opens StikDebug to enable JIT, then comes back."))
+        case .hedgehog:
+            jitPoint(1, tr("Install Hedgehog and set up this device's pairing file there."),
+                     done: JITMethod.hedgehog.isInstalled)
+            jitPoint(2, tr("Install LocalDevVPN and connect it."))
+            jitPoint(3, tr("When you play, iDeck opens Hedgehog to enable JIT, then comes back."))
+        }
+        Button(LocalDevVPN.actionTitle) { LocalDevVPN.open() }
+            .buttonStyle(.bordered)
+        if guide == .onDevice && !pairedWith("onDevice") {
+            Button(tr("Start pairing")) {
+                pairing.start {
+                    try coordinator.storeOnDevicePairing($0)
+                    jitMethodChosen = true
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(pairing.active)
+        } else if guide == .pairingFile && !coordinator.hasPairingFile {
+            Button(tr("Import pairing file")) { pairingImporterPresented = true }
+                .buttonStyle(.borderedProminent)
+        } else {
+            Button(guide == .onDevice ? tr("Continue") : tr("Use %@", guide.method.title)) {
+                jitMethod = guide.method.rawValue
+                jitMethodChosen = true
+                coordinator.jitMethodChanged()
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    jitGuide = nil
+                    step += 1
+                }
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        Button(tr("Back to options")) {
+            pairing.cancel()
+            withAnimation(.easeInOut(duration: 0.2)) { jitGuide = nil }
+        }
+        .font(.subheadline)
+    }
+
+    private func jitPoint(_ number: Int, _ text: String, done: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: done ? "checkmark.circle.fill" : "\(number).circle.fill")
+                .foregroundStyle(done ? Color.green : Color.orange)
+            Text(text).font(.subheadline).foregroundStyle(.white)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -554,7 +695,7 @@ struct IDeckFirstRunSetupView: View {
                 Divider().overlay(hairline).padding(.leading, 43)
                 statusRow("Ubisoft Connect", ubisoftConnectInstalled)
                 Divider().overlay(hairline).padding(.leading, 43)
-                statusRow("JIT method", done(.jit), detail: !jitMethodChosen ? "Not chosen" : (jitMethod == "builtIn" ? "Built-in" : "StikDebug"))
+                statusRow("JIT method", done(.jit), detail: !jitMethodChosen ? "Not chosen" : (JITMethod(rawValue: jitMethod) ?? .automatic).title)
             }
         }
     }

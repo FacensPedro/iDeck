@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 147,
+      "files": 148,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -512,7 +512,7 @@
         "iDeck/MainView.swift",
         "iDeck/Presentation/Settings/ConsoleBIOSSettingsView.swift"
       ],
-      "files": 5,
+      "files": 6,
       "framework": "UniformTypeIdentifiers",
       "group": "Files & storage",
       "linked_by_madeira": false,
@@ -763,15 +763,15 @@
         "iDeck/BugReportView.swift",
         "iDeck/EASignIn.swift"
       ],
-      "files": 54,
+      "files": 56,
       "framework": "SwiftUI",
       "group": "Interface",
       "linked_by_madeira": false,
       "minimum_ios": "13.0",
       "status": "public",
       "top_api": [
-        "View",
         "Text",
+        "View",
         "Button",
         "State",
         "VStack"
@@ -788,7 +788,7 @@
         "iDeck/Application/SystemCoordinator+JIT.swift",
         "iDeck/Application/SystemCoordinator+Launch.swift"
       ],
-      "files": 38,
+      "files": 40,
       "framework": "UIKit",
       "group": "Interface",
       "linked_by_madeira": false,
@@ -799,7 +799,7 @@
         "UIApplication",
         "UIImage",
         "UIView",
-        "UITouch"
+        "UIDevice"
       ],
       "used": true,
       "used_via": "iDeck"
@@ -1005,9 +1005,10 @@
       "audit": "direct",
       "audit_note": "",
       "examples": [
-        "iDeck/BackgroundDownloads.swift"
+        "iDeck/BackgroundDownloads.swift",
+        "iDeck/Presentation/Settings/JITPairing.swift"
       ],
-      "files": 1,
+      "files": 2,
       "framework": "BackgroundTasks",
       "group": "System & devices",
       "linked_by_madeira": false,
@@ -1167,10 +1168,10 @@
       "audit_note": "",
       "examples": [
         "iDeck/BackgroundDownloads.swift",
-        "iDeck/Presentation/Settings/SettingsView+General.swift",
-        "iDeck/SettingsView.swift"
+        "iDeck/Presentation/Settings/JITPairing.swift",
+        "iDeck/Presentation/Settings/SettingsView+General.swift"
       ],
-      "files": 3,
+      "files": 4,
       "framework": "UserNotifications",
       "group": "System & devices",
       "linked_by_madeira": false,

@@ -72,7 +72,7 @@ extension SystemCoordinator {
             if !reopenWithFreeMemory(reason: "next launch needs a fresh process (\(why))", exitAnyway: false) {
                 setWindowsStatus(jitMethod == "builtIn"
                     ? "Execution Error: \(why). Restart iDeck before starting another game: swipe iDeck away in the app switcher, then open it again; the built-in JIT turns on by itself."
-                    : "Execution Error: \(why). Restart iDeck before starting another game: swipe iDeck away in the app switcher, then open it again through StikDebug.")
+                    : "Execution Error: \(why). Restart iDeck before starting another game: swipe iDeck away in the app switcher, then open it again through \(JITMethod.current.title).")
             }
             return true
         }
@@ -157,14 +157,14 @@ extension SystemCoordinator {
     func reopenWithFreeMemory(reason: String, exitAnyway: Bool = true) -> Bool {
         let canRelaunch = jitMethod != "builtIn" && StikJITHelper.isAvailable && StikJITHelper.scriptData != nil
         guard canRelaunch else {
-            AppLog.record("[relaunch] \(reason): StikDebug cannot reopen iDeck here"
+            AppLog.record("[relaunch] \(reason): no JIT app can reopen iDeck here"
                           + (exitAnyway ? "; iDeck exits, open it again" : "; kept running"))
             if exitAnyway { _exit(0) }
             return false
         }
-        AppLog.record("[relaunch] \(reason): StikDebug opens a new iDeck with the memory free "
+        AppLog.record("[relaunch] \(reason): \(JITMethod.current.title) opens a new iDeck with the memory free "
                       + "(available now \(Int(os_proc_available_memory() >> 20)) MiB)")
-        setWindowsStatus("Freeing memory: iDeck reopens through StikDebug…")
+        setWindowsStatus("Freeing memory: iDeck reopens through \(JITMethod.current.title)…")
         StikJITHelper.requestFreshInstance { opened in
             DispatchQueue.main.async {
                 if opened {
@@ -173,7 +173,7 @@ extension SystemCoordinator {
                     return
                 }
                 UserDefaults.standard.removeObject(forKey: StikJITHelper.relaunchRequestedAtKey)
-                AppLog.record("[relaunch] StikDebug could not be opened" + (exitAnyway ? "; iDeck exits" : ""))
+                AppLog.record("[relaunch] the JIT app could not be opened" + (exitAnyway ? "; iDeck exits" : ""))
                 if exitAnyway { _exit(0) }
                 self.setWindowsStatus(Self.restartMessage)
             }

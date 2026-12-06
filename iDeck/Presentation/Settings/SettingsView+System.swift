@@ -10,19 +10,29 @@ extension SettingsView {
                 statusRow
             }
             Section {
-                Picker(tr("Method"), selection: $jitMethod) {
-                    Text(tr("Built-in StikJIT")).tag("builtIn")
-                    Text("StikDebug").tag("stikdebug")
+                Picker(tr("JIT method"), selection: $jitMethod) {
+                    ForEach(JITMethod.allCases) { Text($0.title).tag($0.rawValue) }
                 }
-                // The pairing file is used only by the built-in method.
-                if jitMethod == "builtIn" {
-                    LabeledContent(tr("Pairing file"), value: coordinator.hasPairingFile ? tr("Imported") : tr("Missing"))
-                    Button(coordinator.hasPairingFile ? tr("Replace pairing file") : tr("Import pairing file")) {
-                        isPairingImporterPresented = true
-                    }
+                Button {
+                    isJITSetupPresented = true
+                } label: {
+                    Label(tr("JIT setup"), systemImage: "bolt.badge.clock")
+                }
+                Button {
+                    UserDefaults.standard.set(false, forKey: "firstRunSetup.complete.v1")
+                    dismissSettings()
+                } label: {
+                    Label(tr("Run setup again"), systemImage: "wand.and.stars")
+                }
+                if JITMethod(rawValue: jitMethod) ?? .automatic == .automatic {
+                    Text(JITMethod.automaticDescription)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             } header: {
-                Text(tr("Activation"))
+                Text("JIT")
+            } footer: {
+                Text(tr("Pick how iDeck turns JIT on. JIT setup holds the pairing file, LocalDevVPN and the checks of each method."))
             }
             Section {
                 Picker(selection: $wineJITPoolMiB) {
@@ -41,6 +51,8 @@ extension SettingsView {
             }
         }
         .navigationTitle(tr("JIT & Debugging"))
+        .sheet(isPresented: $isJITSetupPresented) { JITSetupView(coordinator: coordinator) }
+        .onChange(of: jitMethod) { _, _ in coordinator.jitMethodChanged() }
     }
 
     @ViewBuilder
@@ -69,7 +81,7 @@ extension SettingsView {
             }
         }
         if coordinator.isJITEnabled && !coordinator.isStikDebugAttached && !coordinator.isWineJITPrepared {
-            let provider = jitMethod == "builtIn" ? "StikJIT" : "StikDebug"
+            let provider = (JITMethod(rawValue: jitMethod) ?? .automatic).resolved.title
             Text(tr("JIT permission is active, but %@ is not connected. Use the button below to reconnect before starting Wine.", provider))
                 .font(.caption)
                 .foregroundStyle(.orange)
