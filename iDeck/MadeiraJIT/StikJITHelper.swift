@@ -349,6 +349,28 @@ enum StikJITHelper {
         }
     }
 
+    /// Gives back what holdExecutableWindowAtLaunch() holds, which sits in [5 GB, 6 GB):
+    /// Xenia needs 512 MB in one piece below 8 GB for its JIT code, and the JIT tool can
+    /// only prepare memory there ("Xenia couldn't find room for its JIT memory"). A
+    /// native console core uses no Wine pool, so the reservations are not needed; the
+    /// Windows runtime asks for them again by itself. Returns what was released, in MB.
+    @discardableResult
+    static func releaseLaunchReservationsForNativeCore() -> Int {
+        var released = 0
+        if appPoolBase != 0 {
+            vm_deallocate(mach_task_self_, appPoolBase, vm_size_t(appPoolSize))
+            released += Int(appPoolSize >> 20)
+            appPoolBase = 0
+            appPoolSize = 0
+        }
+        if appWindowBase != 0 {
+            vm_deallocate(mach_task_self_, appWindowBase, vm_size_t(0x8000000))
+            released += 128
+            appWindowBase = 0
+        }
+        return released
+    }
+
     /// madeira-bcd exe-window-mb, automatic: the window a game's own fixed-base
     /// exe needs, measured from its PE header before the session starts
     /// (fixedBaseWindowMB). 0: nothing larger than the 128MB window was found.

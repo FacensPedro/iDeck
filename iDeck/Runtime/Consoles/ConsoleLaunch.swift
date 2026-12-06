@@ -306,7 +306,12 @@ enum XeniaCore {
             AppLog.record("[xenia] launch refused: no JIT debugger attached")
             return "Xenia requires JIT to be enabled for iDeck. Enable JIT and try again."
         }
-        if handle == nil { handle = dlopen(path, RTLD_NOW | RTLD_LOCAL) }
+        if handle == nil {
+            // Loading the core makes it claim 512 MB below 8 GB for its JIT code.
+            let freed = StikJITHelper.releaseLaunchReservationsForNativeCore()
+            AppLog.record("[xenia] released \(freed) MB held below 8 GB for the core's JIT code")
+            handle = dlopen(path, RTLD_NOW | RTLD_LOCAL)
+        }
         guard let handle else {
             let reason = dlerror().map { String(cString: $0) } ?? "unknown"
             AppLog.record("[xenia] XeniaCore could not be loaded: \(reason)")
