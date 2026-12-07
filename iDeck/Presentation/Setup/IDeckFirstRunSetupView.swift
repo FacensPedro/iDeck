@@ -59,14 +59,13 @@ struct IDeckFirstRunSetupView: View {
     @State var storeClientsAfterDock = false
 
     private enum Step: Int, CaseIterable {
-        case visualCpp, wineMono, launchers, jit, summary
+        case visualCpp, wineMono, launchers, jit
         var title: String {
             switch self {
             case .visualCpp: return "Visual C++"
             case .wineMono: return "Wine Mono"
             case .launchers: return "Launchers"
             case .jit: return "JIT"
-            case .summary: return "Summary"
             }
         }
         var icon: String {
@@ -75,7 +74,6 @@ struct IDeckFirstRunSetupView: View {
             case .wineMono: return "gearshape.2.fill"
             case .launchers: return "square.grid.2x2.fill"
             case .jit: return "bolt.fill"
-            case .summary: return "checkmark.seal.fill"
             }
         }
         var tint: Color {
@@ -84,7 +82,6 @@ struct IDeckFirstRunSetupView: View {
             case .wineMono: return .purple
             case .launchers: return .red
             case .jit: return .orange
-            case .summary: return .green
             }
         }
     }
@@ -122,12 +119,11 @@ struct IDeckFirstRunSetupView: View {
         case .jit:
             return jitMethodChosen
                 && ((JITMethod(rawValue: jitMethod) ?? .automatic).resolved != .builtIn || coordinator.hasPairingFile)
-        case .summary: return false
         }
     }
 
     var body: some View {
-        let current = Step(rawValue: step) ?? .summary
+        let current = Step(rawValue: step) ?? .jit
         NavigationStack {
             ZStack {
                 background.ignoresSafeArea()
@@ -148,7 +144,6 @@ struct IDeckFirstRunSetupView: View {
                             case .wineMono: wineMonoStep
                             case .launchers: launchersStep
                             case .jit: jitStep
-                            case .summary: completeStep
                             }
                         }
                         .id(refresh)
@@ -266,7 +261,7 @@ struct IDeckFirstRunSetupView: View {
                 .tint(.white)
             }
             Spacer()
-            if current != .summary {
+            if current != .jit {
                 Button { withAnimation(.easeInOut(duration: 0.2)) { step += 1 } } label: {
                     HStack(spacing: 6) { Text("Continue"); Image(systemName: "chevron.right") }.frame(minWidth: 120)
                 }
@@ -565,11 +560,10 @@ struct IDeckFirstRunSetupView: View {
                 jitChoice(.hedgehog, title: "Hedgehog", symbol: "hare",
                           detail: tr("Enable JIT with the Hedgehog app."),
                           done: jitMethodChosen && jitMethod == JITMethod.hedgehog.rawValue)
-                Button(tr("I'll do this later")) {
-                    withAnimation(.easeInOut(duration: 0.2)) { step += 1 }
-                }
+                Button(tr("I'll do this later")) { step = 0; onFinish() }
                 .font(.subheadline)
                 .frame(maxWidth: .infinity)
+                note(tr("You can change the JIT method or import a pairing file from Settings › JIT."))
             }
         }
     }
@@ -669,10 +663,9 @@ struct IDeckFirstRunSetupView: View {
                 jitMethod = guide.method.rawValue
                 jitMethodChosen = true
                 coordinator.jitMethodChanged()
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    jitGuide = nil
-                    step += 1
-                }
+                jitGuide = nil
+                step = 0
+                onFinish()
             }
         }
         if let error = coordinator.jitRequestError {
@@ -704,27 +697,5 @@ struct IDeckFirstRunSetupView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
-    }
-
-    // MARK: - Summary
-
-    var completeStep: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            stepHeader(.summary, "Everything iDeck needs. Unfinished items can be completed later from Settings.")
-            componentList {
-                statusRow("Visual C++", prefixReady && vcReady)
-                Divider().overlay(hairline).padding(.leading, 43)
-                statusRow("Wine Mono", wineMono.installed, badge: false)
-                Divider().overlay(hairline).padding(.leading, 43)
-                statusRow("Madeira Dock", MadeiraDock.clientInstalled)
-                Divider().overlay(hairline).padding(.leading, 43)
-                statusRow("EA app", eaAppInstalled)
-                Divider().overlay(hairline).padding(.leading, 43)
-                statusRow("Ubisoft Connect", ubisoftConnectInstalled)
-                Divider().overlay(hairline).padding(.leading, 43)
-                statusRow("JIT method", done(.jit), detail: !jitMethodChosen ? "Not chosen" : (JITMethod(rawValue: jitMethod) ?? .automatic).title)
-            }
-            note(tr("You can change the JIT method or import a pairing file from Settings › JIT."))
-        }
     }
 }

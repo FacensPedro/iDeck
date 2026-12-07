@@ -38,7 +38,7 @@ class MemoryPlusTests(unittest.TestCase):
 class JITSetupStepTests(unittest.TestCase):
     def step(self) -> str:
         view = text("iDeck/MainView.swift")
-        return view[view.index("    var jitStep: some View {"):view.index("    // MARK: - Summary")]
+        return view[view.index("    var jitStep: some View {"):]
 
     def test_the_step_only_chooses_the_method(self):
         step = self.step()
