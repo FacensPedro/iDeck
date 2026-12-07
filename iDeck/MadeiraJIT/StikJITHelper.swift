@@ -368,7 +368,72 @@ enum StikJITHelper {
             released += 128
             appWindowBase = 0
         }
+        if let held = exeWinExtension {
+            vm_deallocate(mach_task_self_, held.base, vm_size_t(held.size))
+            released += Int(held.size >> 20)
+            exeWinExtension = nil
+        }
+        if nativeCoreHold != 0 {
+            vm_deallocate(mach_task_self_, nativeCoreHold, vm_size_t(nativeCoreHoldSize))
+            released += Int(nativeCoreHoldSize >> 20)
+            nativeCoreHold = 0
+        }
         return released
+    }
+
+    /// The 512 MB the Xbox 360 core needs below 8 GB for its JIT code, held from app
+    /// start while the address space is still unfragmented (UIKit, Metal and the
+    /// downloads that follow leave no 512 MB run in one piece), and handed back right
+    /// before XeniaCore loads. Hinted like the core's own search: 256 MB steps from
+    /// 4 GB, taking only a range that is free (VM_FLAGS_FIXED fails otherwise).
+    private static var nativeCoreHold: vm_address_t = 0
+    private static let nativeCoreHoldSize: vm_address_t = 0x20000000
+
+    static func holdNativeCoreRegionAtLaunch() {
+        guard nativeCoreHold == 0, XeniaCore.available else { return }
+        var hint: vm_address_t = 0x100000000
+        while hint + nativeCoreHoldSize <= 0x200000000 {
+            var a = hint
+            if vm_allocate(mach_task_self_, &a, vm_size_t(nativeCoreHoldSize), 0 /* VM_FLAGS_FIXED */) == KERN_SUCCESS {
+                if a == hint {
+                    vm_protect(mach_task_self_, a, vm_size_t(nativeCoreHoldSize), 0, VM_PROT_NONE)
+                    nativeCoreHold = a
+                    LogStore.shared.log(String(format: "[xenia] held [0x%lx,+512MB) at app start for the console core's JIT code", Int(a)),
+                                        level: .success)
+                    return
+                }
+                vm_deallocate(mach_task_self_, a, vm_size_t(nativeCoreHoldSize))
+            }
+            hint += 0x10000000
+        }
+        LogStore.shared.log("[xenia] no free 512 MB run below 8 GB at app start", level: .error)
+    }
+
+    /// The largest free run in [4 GB, 8 GB), in MB, with where it starts: what the
+    /// console core can still claim. Logged before the core loads.
+    static func largestFreeRunBelow8GB() -> (mb: Int, base: UInt64) {
+        let low: vm_address_t = 0x100000000, high: vm_address_t = 0x200000000
+        var best: (size: vm_address_t, base: vm_address_t) = (0, low)
+        var cursor = low
+        var address = low
+        while address < high {
+            var regionAddress = address
+            var regionSize: vm_size_t = 0
+            var info = vm_region_basic_info_data_64_t()
+            var count = mach_msg_type_number_t(MemoryLayout<vm_region_basic_info_data_64_t>.size / MemoryLayout<Int32>.size)
+            var object: mach_port_t = 0
+            let kr = withUnsafeMutablePointer(to: &info) {
+                $0.withMemoryRebound(to: Int32.self, capacity: Int(count)) {
+                    vm_region_64(mach_task_self_, &regionAddress, &regionSize, VM_REGION_BASIC_INFO_64, $0, &count, &object)
+                }
+            }
+            let start = kr == KERN_SUCCESS ? min(regionAddress, high) : high
+            if start > cursor, start - cursor > best.size { best = (start - cursor, cursor) }
+            if kr != KERN_SUCCESS { break }
+            cursor = max(cursor, regionAddress + vm_address_t(regionSize))
+            address = regionAddress + vm_address_t(regionSize)
+        }
+        return (Int(best.size >> 20), UInt64(best.base))
     }
 
     /// madeira-bcd exe-window-mb, automatic: the window a game's own fixed-base

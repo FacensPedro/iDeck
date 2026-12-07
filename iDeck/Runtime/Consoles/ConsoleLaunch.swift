@@ -310,6 +310,8 @@ enum XeniaCore {
             // Loading the core makes it claim 512 MB below 8 GB for its JIT code.
             let freed = StikJITHelper.releaseLaunchReservationsForNativeCore()
             AppLog.record("[xenia] released \(freed) MB held below 8 GB for the core's JIT code")
+            let room = StikJITHelper.largestFreeRunBelow8GB()
+            AppLog.record(String(format: "[xenia] largest free run in [4 GB, 8 GB): %d MB at 0x%llx (the core needs 512 MB)", room.mb, room.base))
             handle = dlopen(path, RTLD_NOW | RTLD_LOCAL)
         }
         guard let handle else {
