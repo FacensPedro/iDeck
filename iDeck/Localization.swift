@@ -352,7 +352,6 @@ enum Translations {
         "Turn on Wi-Fi, then tap Start pairing and allow Local Network access.": ["pt": "Ligue o Wi-Fi, toque em Iniciar pareamento e permita o acesso à Rede Local.", "es": "Activa el Wi-Fi, toca Iniciar emparejamiento y permite el acceso a la red local."],
         "Enter the code iDeck shows. It is also sent as a notification.": ["pt": "Digite o código que o iDeck mostrar. Ele também chega por notificação.", "es": "Introduce el código que muestra iDeck. También llega como notificación."],
         "Start pairing": ["pt": "Iniciar pareamento", "es": "Iniciar emparejamiento"],
-        "Before you play, connect LocalDevVPN. iDeck enables JIT through it.": ["pt": "Antes de jogar, conecte o LocalDevVPN. O iDeck ativa o JIT por ele.", "es": "Antes de jugar, conecta LocalDevVPN. iDeck activa el JIT a través de él."],
         "You can change the JIT method or import a pairing file from Settings › JIT.": ["pt": "Você pode trocar o método de JIT ou importar um arquivo de pareamento em Ajustes › JIT.", "es": "Puedes cambiar el método de JIT o importar un archivo de emparejamiento en Ajustes › JIT."],
         "Paired on this device": ["pt": "Pareado neste aparelho", "es": "Emparejado en este dispositivo"],
         "Language": ["pt": "Idioma", "es": "Idioma"],

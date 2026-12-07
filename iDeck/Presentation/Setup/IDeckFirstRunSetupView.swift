@@ -650,11 +650,6 @@ struct IDeckFirstRunSetupView: View {
             jitPoint(2, tr("Install LocalDevVPN and connect it."))
             jitPoint(3, tr("When you play, iDeck opens Hedgehog to enable JIT, then comes back."))
         }
-        if !pairedWith("onDevice") || guide != .onDevice {
-            Label(tr("Before you play, connect LocalDevVPN. iDeck enables JIT through it."), systemImage: "network")
-                .font(.subheadline).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
         Button(LocalDevVPN.actionTitle) { LocalDevVPN.open() }
             .buttonStyle(.bordered).frame(maxWidth: .infinity)
         if guide == .onDevice && pairedWith("onDevice") {
