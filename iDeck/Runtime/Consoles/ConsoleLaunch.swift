@@ -53,6 +53,11 @@ enum DukeXCore {
             return tr("Enable JIT for iDeck and try again.")
         }
         guard !started else { return tr("To play another original Xbox game, close iDeck completely and open it again.") }
+        // The Wine JIT pool made when iDeck opened (560 MB counted against iOS's memory
+        // limit) is of no use to a native core; hand it back before the core allocates.
+        if let pool = MadeiraWinePool.release() {
+            AppLog.record("[dukex] released the \(pool) MB Wine JIT pool before the core loads")
+        }
         guard let handle = dlopen(path, RTLD_NOW | RTLD_LOCAL) else {
             let reason = dlerror().map { String(cString: $0) } ?? "unknown"
             AppLog.record("[dukex] the core could not be loaded: \(reason)")
@@ -310,6 +315,12 @@ enum XeniaCore {
             // Loading the core makes it claim 512 MB below 8 GB for its JIT code.
             let freed = StikJITHelper.releaseLaunchReservationsForNativeCore()
             AppLog.record("[xenia] released \(freed) MB held below 8 GB for the core's JIT code")
+            // The Wine JIT pool is prepared when iDeck opens with the debugger attached. It
+            // sits in [4 GB, 8 GB) (e.g. 0x119aac000 +560 MB), exactly where the core
+            // needs its own 512 MB, and no Windows session is running to use it.
+            if let pool = MadeiraWinePool.release() {
+                AppLog.record("[xenia] released the \(pool) MB Wine JIT pool so the core can take its JIT room")
+            }
             let room = StikJITHelper.largestFreeRunBelow8GB()
             AppLog.record(String(format: "[xenia] largest free run in [4 GB, 8 GB): %d MB at 0x%llx (the core needs 512 MB)", room.mb, room.base))
             handle = dlopen(path, RTLD_NOW | RTLD_LOCAL)

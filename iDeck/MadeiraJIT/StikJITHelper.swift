@@ -373,40 +373,7 @@ enum StikJITHelper {
             released += Int(held.size >> 20)
             exeWinExtension = nil
         }
-        if nativeCoreHold != 0 {
-            vm_deallocate(mach_task_self_, nativeCoreHold, vm_size_t(nativeCoreHoldSize))
-            released += Int(nativeCoreHoldSize >> 20)
-            nativeCoreHold = 0
-        }
         return released
-    }
-
-    /// The 512 MB the Xbox 360 core needs below 8 GB for its JIT code, held from app
-    /// start while the address space is still unfragmented (UIKit, Metal and the
-    /// downloads that follow leave no 512 MB run in one piece), and handed back right
-    /// before XeniaCore loads. Hinted like the core's own search: 256 MB steps from
-    /// 4 GB, taking only a range that is free (VM_FLAGS_FIXED fails otherwise).
-    private static var nativeCoreHold: vm_address_t = 0
-    private static let nativeCoreHoldSize: vm_address_t = 0x20000000
-
-    static func holdNativeCoreRegionAtLaunch() {
-        guard nativeCoreHold == 0, XeniaCore.available else { return }
-        var hint: vm_address_t = 0x100000000
-        while hint + nativeCoreHoldSize <= 0x200000000 {
-            var a = hint
-            if vm_allocate(mach_task_self_, &a, vm_size_t(nativeCoreHoldSize), 0 /* VM_FLAGS_FIXED */) == KERN_SUCCESS {
-                if a == hint {
-                    vm_protect(mach_task_self_, a, vm_size_t(nativeCoreHoldSize), 0, VM_PROT_NONE)
-                    nativeCoreHold = a
-                    LogStore.shared.log(String(format: "[xenia] held [0x%lx,+512MB) at app start for the console core's JIT code", Int(a)),
-                                        level: .success)
-                    return
-                }
-                vm_deallocate(mach_task_self_, a, vm_size_t(nativeCoreHoldSize))
-            }
-            hint += 0x10000000
-        }
-        LogStore.shared.log("[xenia] no free 512 MB run below 8 GB at app start", level: .error)
     }
 
     /// The largest free run in [4 GB, 8 GB), in MB, with where it starts: what the
