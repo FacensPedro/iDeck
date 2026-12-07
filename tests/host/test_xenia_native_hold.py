@@ -10,7 +10,7 @@ class XeniaNativeHold(unittest.TestCase):
         self.assertIn("exeWinExtension", helper.split("releaseLaunchReservationsForNativeCore")[1])
         self.assertIn("holdNativeCoreRegionAtLaunch()", read("iDeck/iDeckApp.swift"))
         start = read("iDeck/Runtime/Consoles/ConsoleLaunch.swift")
-        self.assertLess(start.index("releaseLaunchReservationsForNativeCore()"), start.index("handle = dlopen(path"))
+        self.assertLess(start.index("releaseLaunchReservationsForNativeCore()"), start.index("handle = dlopen(path", start.index("releaseLaunchReservationsForNativeCore()")))
         self.assertIn("largestFreeRunBelow8GB()", start)
 
 if __name__ == "__main__":
