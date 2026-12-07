@@ -15,6 +15,15 @@ enum JITGuide {
         }
     }
 
+    var symbol: String {
+        switch self {
+        case .onDevice: return "iphone.radiowaves.left.and.right"
+        case .pairingFile: return "doc.badge.plus"
+        case .stikDebug: return "ant"
+        case .hedgehog: return "hare"
+        }
+    }
+
     var title: String {
         switch self {
         case .onDevice: return tr("Pair on this device")
@@ -602,8 +611,12 @@ struct IDeckFirstRunSetupView: View {
 
     @ViewBuilder
     private func jitGuidePage(_ guide: JITGuide) -> some View {
-        Text(guide.title)
-            .font(.headline).foregroundStyle(.white)
+        HStack(spacing: 12) {
+            Image(systemName: guide.symbol).font(.title2).foregroundStyle(.orange).frame(width: 36)
+            Text(guide.title).font(.title3.bold()).foregroundStyle(.white)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
         switch guide {
         case .onDevice:
             jitPoint(1, tr("Turn on Wi-Fi, then tap Start pairing and allow Local Network access."),
@@ -637,22 +650,29 @@ struct IDeckFirstRunSetupView: View {
             jitPoint(2, tr("Install LocalDevVPN and connect it."))
             jitPoint(3, tr("When you play, iDeck opens Hedgehog to enable JIT, then comes back."))
         }
+        if !pairedWith("onDevice") || guide != .onDevice {
+            Label(tr("Before you play, connect LocalDevVPN. iDeck enables JIT through it."), systemImage: "network")
+                .font(.subheadline).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
         Button(LocalDevVPN.actionTitle) { LocalDevVPN.open() }
-            .buttonStyle(.bordered)
+            .buttonStyle(.bordered).frame(maxWidth: .infinity)
+        if guide == .onDevice && pairedWith("onDevice") {
+            Label(tr("Paired on this device"), systemImage: "checkmark.circle.fill")
+                .font(.headline).foregroundStyle(.green)
+        }
         if guide == .onDevice && !pairedWith("onDevice") {
-            Button(tr("Start pairing")) {
+            primaryButton(tr("Start pairing"), systemImage: "dot.radiowaves.left.and.right", disabled: pairing.active) {
                 pairing.start {
                     try coordinator.storeOnDevicePairing($0)
                     jitMethodChosen = true
                 }
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(pairing.active)
         } else if guide == .pairingFile && !coordinator.hasPairingFile {
-            Button(tr("Import pairing file")) { pairingImporterPresented = true }
-                .buttonStyle(.borderedProminent)
+            primaryButton(tr("Import pairing file"), systemImage: "folder", disabled: false) { pairingImporterPresented = true }
         } else {
-            Button(guide == .onDevice ? tr("Continue") : tr("Use %@", guide.method.title)) {
+            primaryButton(guide == .onDevice ? tr("Continue") : tr("Use %@", guide.method.title),
+                          systemImage: "arrow.right", disabled: false) {
                 jitMethod = guide.method.rawValue
                 jitMethodChosen = true
                 coordinator.jitMethodChanged()
@@ -661,22 +681,36 @@ struct IDeckFirstRunSetupView: View {
                     step += 1
                 }
             }
-            .buttonStyle(.borderedProminent)
+        }
+        if let error = coordinator.jitRequestError {
+            Label(error, systemImage: "exclamationmark.circle.fill")
+                .font(.subheadline).foregroundStyle(.red)
+                .fixedSize(horizontal: false, vertical: true)
         }
         Button(tr("Back to options")) {
             pairing.cancel()
             withAnimation(.easeInOut(duration: 0.2)) { jitGuide = nil }
         }
         .font(.subheadline)
+        .frame(maxWidth: .infinity, minHeight: 44)
     }
 
     private func jitPoint(_ number: Int, _ text: String, done: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: done ? "checkmark.circle.fill" : "\(number).circle.fill")
-                .foregroundStyle(done ? Color.green : Color.orange)
-            Text(text).font(.subheadline).foregroundStyle(.white)
+            ZStack {
+                if done {
+                    Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.green)
+                } else {
+                    Text("\(number)").font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                }
+            }
+            .frame(width: 26, height: 26)
+            .background((done ? Color.green : Color.orange).opacity(0.18), in: Circle())
+            .accessibilityHidden(true)
+            Text(text).font(.subheadline).foregroundStyle(done ? Color.secondary : Color.white)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Summary
@@ -697,6 +731,7 @@ struct IDeckFirstRunSetupView: View {
                 Divider().overlay(hairline).padding(.leading, 43)
                 statusRow("JIT method", done(.jit), detail: !jitMethodChosen ? "Not chosen" : (JITMethod(rawValue: jitMethod) ?? .automatic).title)
             }
+            note(tr("You can change the JIT method or import a pairing file from Settings › JIT."))
         }
     }
 }
