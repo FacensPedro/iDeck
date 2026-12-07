@@ -167,18 +167,17 @@ struct BugReportView: View {
             Spacer(minLength: 8)
             previewButton(preview)
             Button(action: copy) { Image(systemName: "doc.on.doc") }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderless)
                 .accessibilityLabel(tr("Copy"))
         }
         .disabled(!available)
         .padding(.vertical, 2)
     }
 
-    /// The eye on a round background.
+    /// The eye, without a background.
     private func previewButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: "eye") }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.circle)
+            .buttonStyle(.borderless)
             .accessibilityLabel(tr("Preview"))
     }
 
