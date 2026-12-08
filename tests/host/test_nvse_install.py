@@ -15,6 +15,13 @@ class NVSEInstall(unittest.TestCase):
         self.assertIn('.hasSuffix(".pdb")', src)
         self.assertIn('"nvse_loader.exe"', src)
 
+    def test_game_starts_with_nvse_through_appinit_not_a_second_process(self):
+        src = read("iDeck/NVSEInstaller.swift")
+        self.assertIn("AppInit_DLLs", src)
+        self.assertIn("nvse_steam_loader.dll", src)
+        self.assertIn("hookValues(enabled: wanted)", src)
+        self.assertIn("NVSEInstaller.prepareLaunch(", read("iDeck/Application/SystemCoordinator+Dock.swift"))
+
     def test_file_is_in_the_project(self):
         self.assertIn("NVSEInstaller.swift in Sources", read("iDeck.xcodeproj/project.pbxproj"))
 

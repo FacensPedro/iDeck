@@ -100,4 +100,54 @@ enum NVSEInstaller {
             AppLog.record("[nvse] not installed (\(error.localizedDescription)); the game stays without it")
         }
     }
+
+    // MARK: - Starting the game with NVSE
+
+    /// nvse_loader.exe starts FalloutNV.exe suspended and injects a DLL into it, which
+    /// needs a second 32-bit process (the runtime allows one per session) and remote
+    /// threads. nvse_steam_loader.dll needs neither: loaded into the game before its
+    /// first instruction, it hooks the game's own start-up and loads nvse_1_4.dll from
+    /// the game's folder. Windows' AppInit_DLLs setting loads a DLL into every 32-bit
+    /// program that uses user32, so it is set for Fallout: New Vegas only, and set off
+    /// again before any other game starts (the loader would otherwise hook them).
+    static let hookStateKey = "nvse.launchHookEnabled"
+    /// No spaces: AppInit_DLLs splits its value on them.
+    static let hookFolderName = "nvse"
+    static let appInitKeys = ["Software\\Microsoft\\Windows NT\\CurrentVersion\\Windows",
+                              "Software\\Wow6432Node\\Microsoft\\Windows NT\\CurrentVersion\\Windows"]
+
+    static func hookValues(enabled: Bool) -> [SteamInstallValue] {
+        let list = enabled ? "C:\\\(hookFolderName)\\nvse_steam_loader.dll" : ""
+        return appInitKeys.flatMap { key in [
+            SteamInstallValue(hive: .machine, key: key, name: "AppInit_DLLs", data: .string(list), followsInstall: true),
+            SteamInstallValue(hive: .machine, key: key, name: "LoadAppInit_DLLs", data: .dword(enabled ? 1 : 0), followsInstall: true),
+            SteamInstallValue(hive: .machine, key: key, name: "RequireSignedAppInit_DLLs", data: .dword(0), followsInstall: true),
+        ] }
+    }
+
+    /// Run before each Steam game starts, while no Windows session runs.
+    static func prepareLaunch(appID: Int, gameFolder: URL, prefix: URL) {
+        let defaults = UserDefaults.standard
+        let wanted = appID == GameRecommendations.falloutNewVegasAppID && installed(in: gameFolder)
+        guard wanted || defaults.bool(forKey: hookStateKey) else { return }
+        guard wine_process_is_running() == 0, wineserver_is_running() == 0 else { return }
+        do {
+            if wanted {
+                let fm = FileManager.default
+                let folder = prefix.appendingPathComponent("drive_c/\(hookFolderName)", isDirectory: true)
+                try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+                let source = gameFolder.appendingPathComponent("nvse_steam_loader.dll")
+                let target = folder.appendingPathComponent("nvse_steam_loader.dll")
+                if !fm.contentsEqual(atPath: source.path, andPath: target.path) {
+                    if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
+                    try fm.copyItem(at: source, to: target)
+                }
+            }
+            let changed = try EARegistry.write(hookValues(enabled: wanted), prefix: prefix)
+            defaults.set(wanted, forKey: hookStateKey)
+            AppLog.record("[nvse] launch hook \(wanted ? "on" : "off") (\(changed) registry line(s) written)")
+        } catch {
+            AppLog.record("[nvse] launch hook not changed (\(error.localizedDescription))")
+        }
+    }
 }
