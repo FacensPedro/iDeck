@@ -89,6 +89,8 @@ enum DukeXCore {
         let screen = DukeXScreen(scene: scene) { shutdown() }
         setLayer(screen.layerPointer)
         started = true
+        GameOrientationLock.nativeCoreActive = true
+        GameOrientationLock.refresh()
         AppLog.record("[dukex] starting \(game.lastPathComponent), universal JIT \(universalJIT)")
         // Not a block on the main dispatch queue: the core keeps the main thread for the
         // whole game and runs the run loop itself, which must still drain that queue.
@@ -99,6 +101,8 @@ enum DukeXCore {
                 screen.close()
                 recordLog()
                 AppLog.record("[dukex] core returned \(status)")
+                GameOrientationLock.nativeCoreActive = false
+                GameOrientationLock.refresh()
                 onExit?(status)
             }
         }
@@ -311,6 +315,10 @@ enum XeniaCore {
             AppLog.record("[xenia] launch refused: no JIT debugger attached")
             return "Xenia requires JIT to be enabled for iDeck. Enable JIT and try again."
         }
+        GameOrientationLock.nativeCoreActive = true
+        GameOrientationLock.refresh()
+        var started = false
+        defer { if !started { GameOrientationLock.nativeCoreActive = false; GameOrientationLock.refresh() } }
         if handle == nil {
             // Loading the core makes it claim 512 MB below 8 GB for its JIT code.
             let freed = StikJITHelper.releaseLaunchReservationsForNativeCore()
@@ -332,7 +340,14 @@ enum XeniaCore {
         }
         guard let symbol = dlsym(handle, "xenia_embed_start") else { return "xenia_embed_start missing" }
         let start = unsafeBitCast(symbol, to: StartFunction.self)
-        let result = game.path.withCString { start($0, { DispatchQueue.main.async { XeniaCore.onExit?() } }) }
+        let result = game.path.withCString {
+            start($0, { DispatchQueue.main.async {
+                GameOrientationLock.nativeCoreActive = false
+                GameOrientationLock.refresh()
+                XeniaCore.onExit?()
+            } })
+        }
+        started = result == 0
         AppLog.record("[xenia] \(game.lastPathComponent): Xenia start returned \(result)")
         return result == 0 ? nil : "Xenia could not start (\(result))"
     }
