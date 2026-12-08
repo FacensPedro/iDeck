@@ -331,8 +331,12 @@ enum XeniaCore {
             }
             let room = StikJITHelper.largestFreeRunBelow8GB()
             AppLog.record(String(format: "[xenia] largest free run in [4 GB, 8 GB): %d MB at 0x%llx (the core needs 512 MB)", room.mb, room.base))
-            if !StikJITHelper.coreRoomBelow8GB() {
-                AppLog.record("[xenia] no 512 MB range is free at a 256 MB step in [4 GB, 8 GB): the core would stop with its \"no room for JIT memory\" alert")
+            // No run of 512 MB at all: the core cannot succeed wherever it asks.
+            // (A run that is not on a 256 MB step may still work: the kernel then picks
+            // the address itself, so this only logs it.)
+            AppLog.record("[xenia] a 512 MB block on the core's 256 MB steps: \(StikJITHelper.coreRoomBelow8GB() ? "yes" : "no")")
+            if room.mb < 512 {
+                AppLog.record("[xenia] no 512 MB run is free in [4 GB, 8 GB): the core would stop with its \"no room for JIT memory\" alert")
                 return "JIT is on, but iDeck's memory below 8 GB has no free 512 MB block left for Xbox 360 games. Close iDeck completely, open it again and start the Xbox 360 game before any Windows game."
             }
             handle = dlopen(path, RTLD_NOW | RTLD_LOCAL)

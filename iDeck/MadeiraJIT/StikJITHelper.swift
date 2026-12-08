@@ -373,6 +373,17 @@ enum StikJITHelper {
             released += Int(held.size >> 20)
             exeWinExtension = nil
         }
+        // The executable window the Windows runtime holds since image load (the C
+        // constructor's hold, not appWindowBase). With it kept, the freed pool left a
+        // hole starting at 0x148000000, and the core's search only tries 256 MB steps
+        // (0x140000000, 0x150000000, ...): 0x150000000+512 MB ran past the hole's end.
+        // Free, [0x140000000, ...) is one run and the first step fits.
+        if madeira_early_window_base != 0 {
+            vm_deallocate(mach_task_self_, vm_address_t(madeira_early_window_base), vm_size_t(madeira_early_window_size))
+            released += Int(madeira_early_window_size >> 20)
+            madeira_early_window_base = 0
+            madeira_early_window_size = 0
+        }
         return released
     }
 

@@ -16,6 +16,7 @@ class NativeCoreRoom(unittest.TestCase):
         helper = read("iDeck/MadeiraJIT/StikJITHelper.swift")
         body = helper.split("static func releaseLaunchReservationsForNativeCore")[1]
         self.assertIn("exeWinExtension", body)
+        self.assertIn("madeira_early_window_base", body)
         self.assertNotIn("holdNativeCoreRegionAtLaunch", read("iDeck/iDeckApp.swift"))
 
     def test_ea_app_installer_is_skipped_in_dock_installs(self):
