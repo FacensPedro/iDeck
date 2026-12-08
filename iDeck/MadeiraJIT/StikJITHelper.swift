@@ -376,6 +376,40 @@ enum StikJITHelper {
         return released
     }
 
+    /// Whether the core's own search would succeed: it tries 512 MB at each 256 MB step
+    /// from 4 GB up to 8 GB and needs the whole range free. Checked before the core
+    /// loads, so a failure is reported by iDeck instead of by the core's fatal alert.
+    static func coreRoomBelow8GB() -> Bool {
+        let low: UInt64 = 0x100000000, high: UInt64 = 0x200000000
+        let need: UInt64 = 0x20000000, step: UInt64 = 0x10000000
+        var runs: [(UInt64, UInt64)] = []   // free [start, end)
+        var cursor = low
+        var address = low
+        while address < high {
+            var regionAddress = vm_address_t(address)
+            var regionSize: vm_size_t = 0
+            var info = vm_region_basic_info_data_64_t()
+            var count = mach_msg_type_number_t(MemoryLayout<vm_region_basic_info_data_64_t>.size / MemoryLayout<Int32>.size)
+            var object: mach_port_t = 0
+            let kr = withUnsafeMutablePointer(to: &info) {
+                $0.withMemoryRebound(to: Int32.self, capacity: Int(count)) {
+                    vm_region_64(mach_task_self_, &regionAddress, &regionSize, VM_REGION_BASIC_INFO_64, $0, &count, &object)
+                }
+            }
+            let start = kr == KERN_SUCCESS ? min(UInt64(regionAddress), high) : high
+            if start > cursor { runs.append((cursor, start)) }
+            if kr != KERN_SUCCESS { break }
+            cursor = max(cursor, UInt64(regionAddress) + UInt64(regionSize))
+            address = UInt64(regionAddress) + UInt64(regionSize)
+        }
+        var hint = low
+        while hint + need <= high {
+            if runs.contains(where: { $0.0 <= hint && hint + need <= $0.1 }) { return true }
+            hint += step
+        }
+        return false
+    }
+
     /// The largest free run in [4 GB, 8 GB), in MB, with where it starts: what the
     /// console core can still claim. Logged before the core loads.
     static func largestFreeRunBelow8GB() -> (mb: Int, base: UInt64) {

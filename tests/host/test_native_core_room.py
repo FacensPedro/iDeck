@@ -10,6 +10,7 @@ class NativeCoreRoom(unittest.TestCase):
         dukex = start[start.index("enum DukeXCore"):start.index("enum XeniaCore")]
         self.assertLess(dukex.index("MadeiraWinePool.release()"), dukex.index("dlopen(path"))
         self.assertIn("largestFreeRunBelow8GB()", xenia)
+        self.assertLess(xenia.index("coreRoomBelow8GB()"), xenia.index("handle = dlopen(path"))
 
     def test_launch_reservations_are_released(self):
         helper = read("iDeck/MadeiraJIT/StikJITHelper.swift")
