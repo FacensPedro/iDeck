@@ -658,6 +658,10 @@ final class SteamOwnedGamesModel: ObservableObject {
                 let folder = steamApps.appendingPathComponent("common", isDirectory: true)
                     .appendingPathComponent(installFolder, isDirectory: true)
                 Task { await RockstarLauncher.installIfNeeded(gameFolder: folder) }
+                // Fallout: New Vegas gets xNVSE (Script Extender) beside FalloutNV.exe.
+                if Int(appID) == GameRecommendations.falloutNewVegasAppID {
+                    Task { await NVSEInstaller.installIfNeeded(gameFolder: folder) }
+                }
             }
             if let measuredSize = downloadProgress[appID]?.installedBytes, measuredSize > 0 {
                 installedSizes[appID] = measuredSize

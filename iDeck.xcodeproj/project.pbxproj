@@ -95,6 +95,7 @@
 		F3B0000000000000DFE0B86A /* SettingsView+General.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000DFE0B86A /* SettingsView+General.swift */; };
 		F3B0000000000000CC5C324E /* SettingsView+System.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000CC5C324E /* SettingsView+System.swift */; };
 		F3B00000000000001A5E7001 /* JITSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000001A5E7001 /* JITSetup.swift */; };
+		F3B00000000000001A5E7003 /* NVSEInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000001A5E7003 /* NVSEInstaller.swift */; };
 		F3B00000000000001A5E7002 /* JITPairing.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000001A5E7002 /* JITPairing.swift */; };
 		F3B0000000000000CA8986BE /* SettingsView+Stores.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000CA8986BE /* SettingsView+Stores.swift */; };
 		F3B00000000000009A746AFC /* UbisoftAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000009A746AFC /* UbisoftAccount.swift */; };
@@ -317,6 +318,7 @@
 		F4B0000000000000DFE0B86A /* SettingsView+General.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Presentation/Settings/SettingsView+General.swift"; sourceTree = "<group>"; };
 		F4B0000000000000CC5C324E /* SettingsView+System.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Presentation/Settings/SettingsView+System.swift"; sourceTree = "<group>"; };
 		F4B00000000000001A5E7001 /* JITSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Presentation/Settings/JITSetup.swift"; sourceTree = "<group>"; };
+		F4B00000000000001A5E7003 /* NVSEInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NVSEInstaller.swift; sourceTree = "<group>"; };
 		F4B00000000000001A5E7002 /* JITPairing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Presentation/Settings/JITPairing.swift"; sourceTree = "<group>"; };
 		F4B0000000000000CA8986BE /* SettingsView+Stores.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Presentation/Settings/SettingsView+Stores.swift"; sourceTree = "<group>"; };
 		F4B00000000000009A746AFC /* UbisoftAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stores/Ubisoft/UbisoftAccount.swift; sourceTree = "<group>"; };
@@ -604,6 +606,7 @@
 				F3B0000000000000CC5C324E /* SettingsView+System.swift in Sources */,
 				F3B00000000000001A5E7001 /* JITSetup.swift in Sources */,
 				F3B00000000000001A5E7002 /* JITPairing.swift in Sources */,
+				F3B00000000000001A5E7003 /* NVSEInstaller.swift in Sources */,
 				F3B0000000000000CA8986BE /* SettingsView+Stores.swift in Sources */,
 				F3B00000000000009A746AFC /* UbisoftAccount.swift in Sources */,
 				F3B000000000000050EFFF27 /* SettingsComponents.swift in Sources */,
@@ -866,6 +869,7 @@
 				F4B0000000000000CC5C324E /* SettingsView+System.swift */,
 				F4B00000000000001A5E7001 /* JITSetup.swift */,
 				F4B00000000000001A5E7002 /* JITPairing.swift */,
+				F4B00000000000001A5E7003 /* NVSEInstaller.swift */,
 				F4B0000000000000CA8986BE /* SettingsView+Stores.swift */,
 				F4B00000000000009A746AFC /* UbisoftAccount.swift */,
 				F4B000000000000050EFFF27 /* SettingsComponents.swift */,
