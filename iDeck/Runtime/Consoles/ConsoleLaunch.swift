@@ -55,6 +55,12 @@ enum DukeXCore {
         guard !started else { return tr("To play another original Xbox game, close iDeck completely and open it again.") }
         // The Wine JIT pool made when iDeck opened (560 MB counted against iOS's memory
         // limit) is of no use to a native core; hand it back before the core allocates.
+        // 3.4: also the placeholders made at launch (the Windows runtime's executable
+        // window and early window), as for the Xbox 360 core: the core maps its own JIT
+        // region and translation cache and can stop on the logo when the address space
+        // below 8 GB is still held.
+        let freed = StikJITHelper.releaseLaunchReservationsForNativeCore()
+        if freed > 0 { AppLog.record("[dukex] released \(freed) MB of launch reservations before the core loads") }
         if let pool = MadeiraWinePool.release() {
             AppLog.record("[dukex] released the \(pool) MB Wine JIT pool before the core loads")
         }
@@ -92,6 +98,15 @@ enum DukeXCore {
         GameOrientationLock.nativeCoreActive = true
         GameOrientationLock.refresh()
         AppLog.record("[dukex] starting \(game.lastPathComponent), universal JIT \(universalJIT)")
+        // 3.4: a game that stays on the logo leaves nothing in the app log (the core keeps
+        // running), so what the core has printed so far is copied after 20 and 60 seconds.
+        for delay in [20.0, 60.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                guard GameOrientationLock.nativeCoreActive else { return }
+                AppLog.record("[dukex] still running after \(Int(delay)) s")
+                recordLog()
+            }
+        }
         // Not a block on the main dispatch queue: the core keeps the main thread for the
         // whole game and runs the run loop itself, which must still drain that queue.
         RunLoop.main.perform(inModes: [.common]) {
