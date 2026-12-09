@@ -135,26 +135,157 @@ struct VirtualXboxControllerOverlay: UIViewRepresentable {
     }
 }
 
+/// Where each control of the on-screen controller sits and how big it is, kept between
+/// games. "Edit Controls" in the in-game menu turns on `editing`: controls are dragged and
+/// resized instead of pressed. 3.4.
+@MainActor
+final class VirtualPadLayout: ObservableObject {
+    static let shared = VirtualPadLayout()
+    struct Item: Codable, Equatable { var dx: Double = 0, dy: Double = 0, scale: Double = 1 }
+    /// Names for the editing bar, in the order they appear in the layout.
+    static let titles: [String: String] = [
+        "lt": "LT", "lb": "LB", "rt": "RT", "rb": "RB", "dpad": "D-pad", "lstick": "Left stick", "l3": "L3",
+        "face": "A B X Y", "rstick": "Right stick", "r3": "R3", "view": "View", "guide": "Guide", "menu": "Menu"]
+    private static let key = "virtualPadLayout.v1", opacityKey = "virtualPadOpacity"
+
+    @Published private(set) var items: [String: Item] = [:]
+    @Published var opacity: Double = 1 { didSet { UserDefaults.standard.set(opacity, forKey: Self.opacityKey) } }
+    @Published var editing = false {
+        didSet { if editing { VirtualPadState.shared.reset() } else { selected = nil } }
+    }
+    @Published var selected: String?
+
+    init() {
+        if let data = UserDefaults.standard.data(forKey: Self.key),
+           let saved = try? JSONDecoder().decode([String: Item].self, from: data) { items = saved }
+        let stored = UserDefaults.standard.object(forKey: Self.opacityKey) as? Double
+        opacity = min(1, max(0.2, stored ?? 1))
+    }
+
+    func item(_ key: String) -> Item { items[key] ?? Item() }
+    func scale(_ key: String) -> CGFloat { CGFloat(item(key).scale) }
+
+    func move(_ key: String, to offset: CGSize) {
+        var current = item(key)
+        current.dx = Double(offset.width); current.dy = Double(offset.height)
+        items[key] = current
+        save()
+    }
+
+    func setScale(_ key: String, _ value: Double) {
+        var current = item(key)
+        current.scale = min(1.8, max(0.6, value))
+        items[key] = current
+        save()
+    }
+
+    func reset() {
+        items = [:]
+        opacity = 1
+        save()
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(items) { UserDefaults.standard.set(data, forKey: Self.key) }
+    }
+}
+
+/// Puts one control where the layout says; while editing, a finger drags it and a tap selects it.
+private struct PadLayoutItem: ViewModifier {
+    let key: String
+    @ObservedObject private var layout = VirtualPadLayout.shared
+    @GestureState private var drag = CGSize.zero
+
+    func body(content: Content) -> some View {
+        let item = layout.item(key)
+        let selected = layout.selected == key
+        content
+            .allowsHitTesting(!layout.editing)
+            .overlay {
+                if layout.editing {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(selected ? Color.yellow : Color.white.opacity(0.75),
+                                      style: StrokeStyle(lineWidth: selected ? 3 : 1.5, dash: [6, 4]))
+                        .background(Color.white.opacity(0.001))
+                        .contentShape(Rectangle())
+                        .onTapGesture { layout.selected = key }
+                        .gesture(DragGesture(minimumDistance: 2)
+                            .updating($drag) { value, state, _ in state = value.translation }
+                            .onChanged { _ in if layout.selected != key { layout.selected = key } }
+                            .onEnded { value in
+                                layout.move(key, to: CGSize(width: item.dx + value.translation.width,
+                                                            height: item.dy + value.translation.height))
+                            })
+                }
+            }
+            .offset(x: item.dx + drag.width, y: item.dy + drag.height)
+    }
+}
+
+private extension View {
+    func padItem(_ key: String) -> some View { modifier(PadLayoutItem(key: key)) }
+}
+
+/// The bar shown while the layout is being edited.
+private struct PadEditBar: View {
+    @ObservedObject var layout = VirtualPadLayout.shared
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(layout.selected.flatMap { VirtualPadLayout.titles[$0] }.map { tr($0) }
+                 ?? tr("Drag a control to move it; tap one to resize it."))
+                .font(.subheadline.weight(.semibold))
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                Slider(value: Binding(
+                    get: { layout.selected.map { layout.item($0).scale } ?? 1 },
+                    set: { value in if let key = layout.selected { layout.setScale(key, value) } }),
+                       in: 0.6...1.8)
+                    .disabled(layout.selected == nil)
+            }
+            HStack(spacing: 10) {
+                Image(systemName: "circle.lefthalf.filled")
+                Slider(value: $layout.opacity, in: 0.2...1)
+            }
+            HStack {
+                Button(tr("Reset")) { layout.reset() }
+                Spacer()
+                Button(tr("Done")) { layout.editing = false }.fontWeight(.semibold)
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.white)
+        .tint(.white)
+        .padding(14)
+        .frame(width: 330)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.black.opacity(0.78)))
+        .padRegion("edit-bar")
+        .onDisappear { VirtualPadState.shared.regions["edit-bar"] = nil }
+    }
+}
+
 /// The controller's layout: shoulders and triggers on top, D-pad and left stick on
 /// the left, A B X Y and the right stick on the right, View / Guide / Menu between.
 struct VirtualXboxPad: View {
     @ObservedObject private var pad = VirtualPadState.shared
+    @ObservedObject private var layout = VirtualPadLayout.shared
 
     var body: some View {
         GeometryReader { geo in
             let unit = min(max(min(geo.size.width, geo.size.height) / 7.5, 40), 64)
             ZStack {
+              ZStack {
                 // Shoulders and triggers, below the 60 pt top bar.
                 VStack {
                     HStack {
                         VStack(spacing: 8) {
-                            TriggerButton(title: "LT", pad: pad, left: true, unit: unit)
-                            PadButton(title: "LB", bit: VirtualXboxController.leftShoulder, pad: pad, width: unit * 1.6, height: unit * 0.7)
+                            TriggerButton(title: "LT", pad: pad, left: true, unit: unit * layout.scale("lt")).padItem("lt")
+                            PadButton(title: "LB", bit: VirtualXboxController.leftShoulder, pad: pad, width: unit * 1.6 * layout.scale("lb"), height: unit * 0.7 * layout.scale("lb")).padItem("lb")
                         }
                         Spacer()
                         VStack(spacing: 8) {
-                            TriggerButton(title: "RT", pad: pad, left: false, unit: unit)
-                            PadButton(title: "RB", bit: VirtualXboxController.rightShoulder, pad: pad, width: unit * 1.6, height: unit * 0.7)
+                            TriggerButton(title: "RT", pad: pad, left: false, unit: unit * layout.scale("rt")).padItem("rt")
+                            PadButton(title: "RB", bit: VirtualXboxController.rightShoulder, pad: pad, width: unit * 1.6 * layout.scale("rb"), height: unit * 0.7 * layout.scale("rb")).padItem("rb")
                         }
                     }
                     Spacer()
@@ -164,10 +295,10 @@ struct VirtualXboxPad: View {
                 // Left side: D-pad above the left stick.
                 VStack(alignment: .leading, spacing: unit * 0.4) {
                     Spacer()
-                    DPad(pad: pad, unit: unit)
+                    DPad(pad: pad, unit: unit * layout.scale("dpad")).padItem("dpad")
                     HStack(alignment: .bottom, spacing: 10) {
-                        Stick(pad: pad, left: true, unit: unit)
-                        PadButton(title: "L3", bit: VirtualXboxController.leftThumb, pad: pad, width: unit * 0.7, height: unit * 0.7)
+                        Stick(pad: pad, left: true, unit: unit * layout.scale("lstick")).padItem("lstick")
+                        PadButton(title: "L3", bit: VirtualXboxController.leftThumb, pad: pad, width: unit * 0.7 * layout.scale("l3"), height: unit * 0.7 * layout.scale("l3")).padItem("l3")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -175,10 +306,10 @@ struct VirtualXboxPad: View {
                 // Right side: A B X Y above the right stick.
                 VStack(alignment: .trailing, spacing: unit * 0.4) {
                     Spacer()
-                    FaceButtons(pad: pad, unit: unit)
+                    FaceButtons(pad: pad, unit: unit * layout.scale("face")).padItem("face")
                     HStack(alignment: .bottom, spacing: 10) {
-                        PadButton(title: "R3", bit: VirtualXboxController.rightThumb, pad: pad, width: unit * 0.7, height: unit * 0.7)
-                        Stick(pad: pad, left: false, unit: unit)
+                        PadButton(title: "R3", bit: VirtualXboxController.rightThumb, pad: pad, width: unit * 0.7 * layout.scale("r3"), height: unit * 0.7 * layout.scale("r3")).padItem("r3")
+                        Stick(pad: pad, left: false, unit: unit * layout.scale("rstick")).padItem("rstick")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -187,18 +318,23 @@ struct VirtualXboxPad: View {
                 VStack {
                     Spacer()
                     HStack(spacing: unit * 0.5) {
-                        PadButton(symbol: "rectangle.on.rectangle", bit: VirtualXboxController.back, pad: pad, width: unit * 0.8, height: unit * 0.6)
-                        PadButton(symbol: "xbox.logo", fallback: "circle.circle", bit: VirtualXboxController.guide, pad: pad, width: unit * 0.8, height: unit * 0.8)
-                        PadButton(symbol: "line.3.horizontal", bit: VirtualXboxController.start, pad: pad, width: unit * 0.8, height: unit * 0.6)
+                        PadButton(symbol: "rectangle.on.rectangle", bit: VirtualXboxController.back, pad: pad, width: unit * 0.8 * layout.scale("view"), height: unit * 0.6 * layout.scale("view")).padItem("view")
+                        PadButton(symbol: "xbox.logo", fallback: "circle.circle", bit: VirtualXboxController.guide, pad: pad, width: unit * 0.8 * layout.scale("guide"), height: unit * 0.8 * layout.scale("guide")).padItem("guide")
+                        PadButton(symbol: "line.3.horizontal", bit: VirtualXboxController.start, pad: pad, width: unit * 0.8 * layout.scale("menu"), height: unit * 0.6 * layout.scale("menu")).padItem("menu")
                     }
                     .padding(.bottom, 4)
                 }
+              }
+              .opacity(layout.opacity)
+              if layout.editing {
+                  VStack { PadEditBar().padding(.top, RuntimeConfiguration.topBarHeight + 8); Spacer() }
+              }
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 14)
             .frame(width: geo.size.width, height: geo.size.height)
         }
-        .onDisappear { pad.reset(); pad.regions = [:] }
+        .onDisappear { pad.reset(); pad.regions = [:]; layout.editing = false }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(tr("Virtual controller") + " (Xbox)")
     }

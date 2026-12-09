@@ -52,6 +52,8 @@ struct SessionControlsSheet: View {
             Toggle(tr("Virtual controller"), isOn: $virtualPad)
         }
         case .settings: sub(tr("Settings")) {
+            Toggle(tr("Touch screen"), isOn: $touch)
+            Toggle(tr("Virtual controller"), isOn: $virtualPad)
             Toggle(tr("Auto Save"), isOn: $autoSave)
             Toggle(tr("Performance overlay (FPS, GPU)"), isOn: $performanceHUD)
         } footer: { tr("The performance overlay shows on the next game you start.") }
@@ -91,7 +93,12 @@ struct SessionControlsSheet: View {
                     .background(Capsule().fill(.white))
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                tile(tr("Controls"), "hand.raised") { page = .controls }
+                tile(tr("Edit Controls"), "hand.raised") {
+                    virtualPad = true
+                    dismiss()
+                    // The pad is mounted by the time the menu has gone.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { VirtualPadLayout.shared.editing = true }
+                }
                 tile(tr("Settings"), "slider.horizontal.3") { page = .settings }
                 tile(tr("Quit Game"), "power", tint: Color(red: 1, green: 0.45, blue: 0.42)) {
                     dismiss()

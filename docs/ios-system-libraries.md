@@ -129,7 +129,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | ImageIO | 2 | CGImageSourceCreateImageAtIndex, CGImageSourceCreateWithData |
 | Metal | 3 | MTLCreateSystemDefaultDevice, MTLDevice, MTLGPUFamilyApple7 |
 | QuartzCore | 3 | CAMetalLayer, CADisplayLink, CAFrameRateRange |
-| SwiftUI | 19 | Text, View, Button, State, VStack |
+| SwiftUI | 19 | View, Text, Button, State, VStack |
 | UIKit | 25 | UIKit, UIApplication, UIImage, UIView, UIWindow |
 | Network | 6 | NWConnection, NWEndpoint, NWParameters, NWPathMonitor, NWProtocolIP |
 | AuthenticationServices | 4 | ASWebAuthenticationSession, ASPresentationAnchor, ASWebAuthenticationPresentationContextProviding, ASWebAuthenticationSessionError |
