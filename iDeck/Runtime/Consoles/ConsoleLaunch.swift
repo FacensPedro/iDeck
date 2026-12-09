@@ -101,7 +101,7 @@ enum DukeXCore {
         AppLog.record("[dukex] starting \(game.lastPathComponent), universal JIT \(universalJIT)")
         // 3.4: a game that stays on the logo leaves nothing in the app log (the core keeps
         // running), so what the core has printed so far is copied after 20 and 60 seconds.
-        for delay in [20.0, 60.0] {
+        for delay in [20.0, 75.0] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                 guard GameOrientationLock.nativeCoreActive else { return }
                 AppLog.record("[dukex] still running after \(Int(delay)) s")
@@ -161,7 +161,13 @@ enum DukeXCore {
 
     private static func recordLog() {
         guard let data = try? Data(contentsOf: logURL) else { return }
-        let lines = String(decoding: data.suffix(48 * 1024), as: UTF8.self).split(separator: "\n").suffix(150)
+        // 3.4: the start of the log too (JIT and boot lines come first; the last 150 lines
+        // alone began after them), and its size, to tell a silent core from a busy one.
+        let all = String(decoding: data.prefix(256 * 1024), as: UTF8.self).split(separator: "\n", omittingEmptySubsequences: true)
+        let head = all.filter { !$0.hasPrefix("\t") && !$0.hasPrefix("VK_") }.prefix(60)
+        AppLog.record("[emulator-log] dukex.log is \(data.count) bytes; its first \(head.count) lines (extension lists left out):")
+        for line in head { AppLog.record("[emulator-log] " + line.prefix(300)) }
+        let lines = String(decoding: data.suffix(48 * 1024), as: UTF8.self).split(separator: "\n").suffix(100)
         AppLog.record("[emulator-log] dukex.log, last \(lines.count) lines:")
         for line in lines { AppLog.record("[emulator-log] " + line.prefix(400)) }
     }
@@ -229,7 +235,8 @@ enum DukeXCore {
             "XEMU_IOS_SKIP_GL_FINISH": "1",
             "XEMU_IOS_TCG_WATCHDOG": "off",
             "XEMU_IOS_COROUTINE_PRIME_COUNT": "640",
-            "XEMU_IOS_VK_PIPELINE_CACHE_PATH": shaders.path,
+            // A file, not the folder: the core reads and writes the cache there ("Is a directory" before).
+            "XEMU_IOS_VK_PIPELINE_CACHE_PATH": shaders.appendingPathComponent("xbox-vulkan-pipeline.bin").path,
             "MVK_CONFIG_SYNCHRONOUS_QUEUE_SUBMITS": "0",
         ]
         for (name, value) in values { setenv(name, value, 1) }
