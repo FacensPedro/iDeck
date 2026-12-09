@@ -5,6 +5,7 @@
 import Foundation
 import Metal
 import QuartzCore
+import SwiftUI
 import UIKit
 
 enum ConsoleLaunch {
@@ -311,6 +312,31 @@ private final class DukeXScreen {
     }
 }
 
+/// iDeck's on-screen controller in a window of its own above Xenia's: touches that miss
+/// a control pass through to the game.
+@MainActor
+enum XeniaPadWindow {
+    private final class PassThroughWindow: UIWindow {
+        override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+            guard VirtualPadState.shared.contains(windowPoint: point) else { return nil }
+            return super.hitTest(point, with: event)
+        }
+    }
+
+    static func make() -> UIWindow? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else { return nil }
+        let window = PassThroughWindow(windowScene: scene)
+        window.windowLevel = UIWindow.Level(UIWindow.Level.normal.rawValue + 5)
+        window.backgroundColor = .clear
+        let host = UIHostingController(rootView: VirtualXboxPad())
+        host.view.backgroundColor = .clear
+        window.rootViewController = host
+        window.isHidden = false
+        return window
+    }
+}
+
 /// 3.4: Xenia built into iDeck as XeniaCore.framework, from the XeniOS fork for iOS
 /// (release "xenia-ideck", .github/workflows/xenia.yml). Xbox 360 games run with it natively. There is deliberately no Windows Xenia fallback under Wine.
 enum XeniaCore {
@@ -322,6 +348,19 @@ enum XeniaCore {
     nonisolated(unsafe) private static var handle: UnsafeMutableRawPointer?
     /// Called on the main thread when the game exits and Xenia's window hides.
     nonisolated(unsafe) static var onExit: (() -> Void)?
+    @MainActor private static var padWindow: UIWindow?
+    @MainActor private static var padUse: (@convention(c) (Int32) -> Void)?
+
+    /// Takes iDeck's pad off the screen when the game exits.
+    @MainActor
+    static func closePad() {
+        VirtualPadState.shared.sink = nil
+        VirtualPadState.shared.reset()
+        padWindow?.isHidden = true
+        padWindow = nil
+        padUse?(0)
+        padUse = nil
+    }
 
     /// Starts the game; nil when it started, else why not.
     @MainActor
@@ -333,7 +372,7 @@ enum XeniaCore {
         GameOrientationLock.nativeCoreActive = true
         GameOrientationLock.refresh()
         var started = false
-        defer { if !started { GameOrientationLock.nativeCoreActive = false; GameOrientationLock.refresh() } }
+        defer { if !started { GameOrientationLock.nativeCoreActive = false; GameOrientationLock.refresh(); closePad() } }
         if handle == nil {
             // Loading the core makes it claim 512 MB below 8 GB for its JIT code.
             let freed = StikJITHelper.releaseLaunchReservationsForNativeCore()
@@ -363,10 +402,28 @@ enum XeniaCore {
         }
         guard let symbol = dlsym(handle, "xenia_embed_start") else { return "xenia_embed_start missing" }
         let start = unsafeBitCast(symbol, to: StartFunction.self)
+        // 3.4: iDeck's own on-screen controller instead of XeniOS's overlay, when this
+        // build of the core has the hook (patches/xenia/xenia-ideck-pad.patch) and no
+        // hardware controller is connected.
+        if let useSymbol = dlsym(handle, "xenia_embed_use_external_pad"),
+           let setSymbol = dlsym(handle, "xenia_embed_set_pad") {
+            typealias Use = @convention(c) (Int32) -> Void
+            typealias SetPad = @convention(c) (UInt16, Int16, Int16, Int16, Int16, UInt8, UInt8) -> Void
+            let use = unsafeBitCast(useSymbol, to: Use.self)
+            let setPad = unsafeBitCast(setSymbol, to: SetPad.self)
+            use(1)
+            VirtualPadState.shared.reset()
+            VirtualPadState.shared.sink = { setPad($0, $1, $2, $3, $4, $5, $6) }
+            padWindow = XeniaPadWindow.make()
+            padUse = use
+        } else {
+            AppLog.record("[xenia] this core has no external pad hook: XeniOS's own touch controls stay")
+        }
         let result = game.path.withCString {
             start($0, { DispatchQueue.main.async {
                 GameOrientationLock.nativeCoreActive = false
                 GameOrientationLock.refresh()
+                XeniaCore.closePad()
                 XeniaCore.onExit?()
             } })
         }

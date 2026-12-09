@@ -1,0 +1,91 @@
+diff --git a/src/xenia/hid/touch/touch_input_driver_ios.cc b/src/xenia/hid/touch/touch_input_driver_ios.cc
+index 3db5d1680..0697149b2 100644
+--- a/src/xenia/hid/touch/touch_input_driver_ios.cc
++++ b/src/xenia/hid/touch/touch_input_driver_ios.cc
+@@ -14,17 +14,37 @@
+ #include <cstring>
+ #include <utility>
+ 
++#include "xenia/base/cvar.h"
+ #include "xenia/base/logging.h"
+ #include "xenia/hid/touch/touch_layout_ios.h"
+ #include "xenia/ui/ios/app/windowed_app_context_ios.h"
+ #include "xenia/ui/virtual_key.h"
+ 
++DECLARE_bool(ios_touch_overlay);
++
+ namespace xe {
+ namespace hid {
+ namespace touch {
+ 
+ namespace {
+ 
++// iDeck: the host app draws its own on-screen pad and sends its state here
++// (xenia_embed_set_pad); while it does, this driver reports that state instead
++// of XeniOS's own overlay, which is switched off.
++std::mutex g_external_pad_mutex;
++bool g_external_pad_enabled = false;
++IOSTouchResolvedState g_external_pad_state;
++
++IOSTouchResolvedState LoadStateOrExternal(IOSTouchRuntimeModel* model) {
++  {
++    std::lock_guard<std::mutex> lock(g_external_pad_mutex);
++    if (g_external_pad_enabled) {
++      return g_external_pad_state;
++    }
++  }
++  return model->LoadResolvedState();
++}
++
+ constexpr uint8_t kTouchTriggerCapability = 0xFF;
+ constexpr int16_t kTouchThumbCapability = static_cast<int16_t>(0xFFFFu);
+ constexpr uint8_t kTouchTriggerThreshold = 0x1F;
+@@ -286,7 +306,7 @@ X_RESULT TouchInputDriver::GetState(uint32_t user_index,
+     return X_ERROR_DEVICE_NOT_CONNECTED;
+   }
+ 
+-  IOSTouchResolvedState state = runtime_model_->LoadResolvedState();
++  IOSTouchResolvedState state = LoadStateOrExternal(runtime_model_);
+   std::memset(out_state, 0, sizeof(*out_state));
+   out_state->packet_number = state.packet_number;
+   // While the overlay is hidden (a controller is in use, or a menu or the layout editor is
+@@ -328,7 +348,7 @@ X_RESULT TouchInputDriver::GetKeystroke(uint32_t user_index, uint32_t flags,
+   }
+ 
+   std::memset(out_keystroke, 0, sizeof(*out_keystroke));
+-  IOSTouchResolvedState state = runtime_model_->LoadResolvedState();
++  IOSTouchResolvedState state = LoadStateOrExternal(runtime_model_);
+   std::lock_guard<std::mutex> lock(keystroke_mutex_);
+   if (!state.gameplay_enabled) {
+     pending_keystrokes_.clear();
+@@ -399,3 +419,30 @@ bool TouchInputDriver::IsUserSupported(uint32_t user_index) const {
+ }  // namespace touch
+ }  // namespace hid
+ }  // namespace xe
++
++extern "C" __attribute__((visibility("default"))) void xenia_embed_use_external_pad(
++    int enabled) {
++  {
++    std::lock_guard<std::mutex> lock(xe::hid::touch::g_external_pad_mutex);
++    xe::hid::touch::g_external_pad_enabled = enabled != 0;
++    xe::hid::touch::g_external_pad_state = {};
++    xe::hid::touch::g_external_pad_state.gameplay_enabled = enabled != 0;
++  }
++  cvars::ios_touch_overlay = enabled == 0;
++}
++
++extern "C" __attribute__((visibility("default"))) void xenia_embed_set_pad(
++    uint16_t buttons, int16_t lx, int16_t ly, int16_t rx, int16_t ry,
++    uint8_t left_trigger, uint8_t right_trigger) {
++  std::lock_guard<std::mutex> lock(xe::hid::touch::g_external_pad_mutex);
++  auto& state = xe::hid::touch::g_external_pad_state;
++  state.buttons = buttons;
++  state.thumb_lx = lx;
++  state.thumb_ly = ly;
++  state.thumb_rx = rx;
++  state.thumb_ry = ry;
++  state.left_trigger = left_trigger;
++  state.right_trigger = right_trigger;
++  state.gameplay_enabled = true;
++  ++state.packet_number;
++}

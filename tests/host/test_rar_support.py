@@ -22,6 +22,14 @@ class RarSupportTests(unittest.TestCase):
         for needle in ("unsafe path", "ROADF_SOLID", "RHDF_ENCRYPTED", "UCM_NEEDPASSWORD"):
             self.assertIn(needle, text)
 
+    def test_xenia_uses_ideck_pad(self):
+        patch = (ROOT / "patches/xenia/xenia-ideck-pad.patch").read_text()
+        for needle in ("xenia_embed_set_pad", "xenia_embed_use_external_pad", "ios_touch_overlay"):
+            self.assertIn(needle, patch)
+        launch = (ROOT / "iDeck/Runtime/Consoles/ConsoleLaunch.swift").read_text()
+        self.assertIn('dlsym(handle, "xenia_embed_set_pad")', launch)
+        self.assertIn("VirtualPadState.shared.sink", launch)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -63,9 +63,13 @@ final class VirtualPadState: ObservableObject {
 
     private func axis(_ v: CGFloat) -> Int16 { Int16(max(-32767, min(32767, (v * 32767).rounded()))) }
 
+    /// 3.4: a native core that reads the pad itself (Xenia) takes the same state.
+    var sink: ((UInt16, Int16, Int16, Int16, Int16, UInt8, UInt8) -> Void)?
+
     private func publish() {
         ideck_touch_gamepad_set_state(buttons, axis(left.x), axis(left.y), axis(right.x), axis(right.y),
                                       leftTrigger, rightTrigger)
+        sink?(buttons, axis(left.x), axis(left.y), axis(right.x), axis(right.y), leftTrigger, rightTrigger)
     }
 }
 

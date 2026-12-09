@@ -763,7 +763,7 @@
         "iDeck/BugReportView.swift",
         "iDeck/EASignIn.swift"
       ],
-      "files": 56,
+      "files": 57,
       "framework": "SwiftUI",
       "group": "Interface",
       "linked_by_madeira": false,
@@ -799,7 +799,7 @@
         "UIApplication",
         "UIImage",
         "UIView",
-        "UIDevice"
+        "UIWindow"
       ],
       "used": true,
       "used_via": "iDeck"
