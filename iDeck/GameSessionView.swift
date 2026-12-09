@@ -477,7 +477,7 @@ struct GameSessionView: View {
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .modifier(WineGamepadEventClaim())
-        .sheet(isPresented: $showControlsSheet) { SessionControlsSheet(coordinator: coordinator) }
+        .fullScreenCover(isPresented: $showControlsSheet) { SessionControlsSheet(coordinator: coordinator, logURL: wineLogURL) }
         .onChange(of: showGamePerformanceOverlay) { _, on in
             metrics.sample(collectPerformance: on)
         }
