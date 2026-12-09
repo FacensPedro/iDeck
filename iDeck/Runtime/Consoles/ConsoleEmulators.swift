@@ -176,7 +176,6 @@ final class ConsoleGames: ObservableObject {
     private func describe(_ list: [ConsoleGame]) async {
         guard !describing else { return }
         describing = true
-        defer { describing = false }
         for game in list {
             let url = game.url
             let info = await Task.detached(priority: .utility) { ConsoleDisc.inspect(url) }.value
@@ -185,6 +184,10 @@ final class ConsoleGames: ObservableObject {
                 try? data.write(to: Self.sidecarURL(url))
             }
         }
+        // 3.4: free before the refresh: a game imported while this ran (a big archive takes
+        // minutes) was still unread when refresh() asked, and describe() refused it, so it
+        // stayed without a cover until another refresh.
+        describing = false
         refresh()
     }
 

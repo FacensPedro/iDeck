@@ -177,6 +177,19 @@ enum ConsoleCovers {
                     break
                 }
             }
+            // 3.4: a file from an archive is often named like a release ("Halo.3.USA.XBOX360-GRP",
+            // "Halo 3 [Region Free]"): the name is cleaned of tags and matched by its start.
+            if game == nil {
+                for name in names {
+                    let wanted = looseName(name)
+                    guard wanted.count >= 5 else { continue }
+                    if let found = games.first(where: { looseName($0.title ?? "") == wanted })
+                        ?? games.first(where: { let t = looseName($0.title ?? ""); return t.count >= 5 && wanted.hasPrefix(t) }) {
+                        game = found
+                        break
+                    }
+                }
+            }
         }
         id = game?.id.uppercased() ?? id
         guard let id, id.count == 8, id.allSatisfy(\.isHexDigit) else { return [] }
@@ -240,6 +253,20 @@ enum ConsoleCovers {
             $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
                 .flatMap { URL(string: "https://raw.githubusercontent.com/\(mobcat)/main/\($0)") }
         }
+    }
+
+    /// A release name without its tags: text in () or [], what follows a platform or region
+    /// word, dots and underscores as spaces, then letters and digits only.
+    private static func looseName(_ text: String) -> String {
+        var name = text.replacingOccurrences(of: #"[\(\[].*?[\)\]]"#, with: " ", options: .regularExpression)
+        name = name.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: ".", with: " ")
+        let stop: Set<String> = ["usa", "eur", "pal", "ntsc", "ntscu", "ntscj", "xbox360", "xbox", "x360", "regionfree", "rf", "multi", "multi5", "dlc", "iso", "god", "jtag", "rgh", "proper", "repack"]
+        var kept: [Substring] = []
+        for word in name.split(separator: " ") {
+            if stop.contains(word.lowercased()) { break }
+            kept.append(word)
+        }
+        return kept.joined().lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
     private static func normalized(_ text: String) -> String {
