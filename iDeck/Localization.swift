@@ -353,6 +353,8 @@ enum Translations {
         "Start pairing": ["pt": "Iniciar pareamento", "es": "Iniciar emparejamiento"],
         "You can change the JIT method or import a pairing file from Settings › JIT.": ["pt": "Você pode trocar o método de JIT ou importar um arquivo de pareamento em Ajustes › JIT.", "es": "Puedes cambiar el método de JIT o importar un archivo de emparejamiento en Ajustes › JIT."],
         "Paired on this device": ["pt": "Pareado neste aparelho", "es": "Emparejado en este dispositivo"],
+        "Performance overlay (FPS, GPU)": ["pt": "Painel de desempenho (FPS, GPU)", "es": "Panel de rendimiento (FPS, GPU)"],
+        "Shown over the next game you start: Windows games and the Xbox and Xbox 360 cores.": ["pt": "Aparece sobre o próximo jogo que você abrir: jogos de Windows e os núcleos do Xbox e do Xbox 360.", "es": "Aparece sobre el próximo juego que abras: juegos de Windows y los núcleos de Xbox y Xbox 360."],
         "Language": ["pt": "Idioma", "es": "Idioma"],
         "System default": ["pt": "Padrão do sistema", "es": "Predeterminado del sistema"],
         "JIT & Debugging": ["pt": "JIT e depuração", "es": "JIT y depuración"],

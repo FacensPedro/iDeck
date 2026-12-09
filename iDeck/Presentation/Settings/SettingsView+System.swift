@@ -121,6 +121,10 @@ extension SettingsView {
         Form {
             // The everyday choices only; renderers, memory and sync are under Advanced.
             settingsSection(title: tr("Graphics & Performance")) {
+                // 3.4: FPS, GPU time, frame interval and memory over the game.
+                toggleRow(title: tr("Performance overlay (FPS, GPU)"), isOn: $performanceHUD)
+                Text(tr("Shown over the next game you start: Windows games and the Xbox and Xbox 360 cores."))
+                    .font(.footnote).foregroundStyle(.secondary)
                 // 3.1: always listed. Only a display faster than 60 Hz (ProMotion, 120 Hz)
                 // can choose it; on the others it stays off and locked.
                 let promotion = UIScreen.main.maximumFramesPerSecond > 60

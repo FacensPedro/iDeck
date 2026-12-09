@@ -16,6 +16,7 @@ struct SettingsView: View {
     @AppStorage("controllerDeadzone") var controllerDeadzone = 0.10
     @AppStorage(VirtualXboxController.enabledKey) var virtualXboxController = false
     @AppStorage(VirtualSwap.enabledKey) var virtualSwap = true
+    @AppStorage(GraphicsConfig.performanceHUDKey) var performanceHUD = false
     @State var autoDLLNotice: String?
     @AppStorage("wineJITPoolMiB") var wineJITPoolMiB = 560
     @AppStorage(BackgroundDownloads.continuedKey) var continueDownloadsInBackground = true

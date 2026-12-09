@@ -96,6 +96,7 @@ enum DukeXCore {
         let screen = DukeXScreen(scene: scene) { shutdown() }
         setLayer(screen.layerPointer)
         started = true
+        GraphicsConfig.applyPerformanceHUD()
         GameOrientationLock.nativeCoreActive = true
         GameOrientationLock.refresh()
         AppLog.record("[dukex] starting \(game.lastPathComponent), universal JIT \(universalJIT)")
@@ -376,6 +377,7 @@ enum XeniaCore {
             AppLog.record("[xenia] launch refused: no JIT debugger attached")
             return "Xenia requires JIT to be enabled for iDeck. Enable JIT and try again."
         }
+        GraphicsConfig.applyPerformanceHUD()
         GameOrientationLock.nativeCoreActive = true
         GameOrientationLock.refresh()
         var started = false
