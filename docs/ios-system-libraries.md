@@ -18,7 +18,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Core System | Combine | 13.0 | public | yes | 4 | iDeck | 3 | direct |
 | Core System | CoreFoundation | 2.0 | public | no | 0 | Madeira | - | indirect |
 | Core System | CoreServices | 12.0 | public (MobileCoreServices on older) | no | 0 | none | - | not applicable |
-| Core System | Darwin | 2.0 | public (libSystem) | yes | 39 | iDeck | 46 | direct |
+| Core System | Darwin | 2.0 | public (libSystem) | yes | 39 | iDeck | 57 | direct |
 | Core System | Dispatch | 4.0 | public | yes | 3 | iDeck | 21 | direct |
 | Core System | ExtensionFoundation | 26.0 | public (app extensions) | yes | 1 | iDeck | - | direct (dlopen) |
 | Core System | Foundation | 2.0 | public | yes | 149 | iDeck | 70 | direct |
@@ -114,7 +114,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 |---|---|---|
 | AVFoundation | 3 | AVAudioSession, AVFoundation, AVAudioSessionPortDescription |
 | Combine | 3 | Published, sink, ObservableObject |
-| Darwin | 46 | vm_address_t, setenv, mach_task_self_, vm_size_t, unsetenv |
+| Darwin | 57 | vm_address_t, setenv, mach_task_self_, vm_size_t, unsetenv |
 | Dispatch | 21 | DispatchQueue, dispatch_get_main_queue, dispatch_async, DispatchSemaphore, DispatchSource |
 | Foundation | 70 | URL, Data, FileManager, Date, UserDefaults |
 | MachO | 5 | _dyld_image_count, mach_header, _dyld_get_image_header, _dyld_get_image_name, mach_header_64 |

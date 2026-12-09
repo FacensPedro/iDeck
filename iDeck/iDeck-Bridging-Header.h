@@ -20,6 +20,7 @@
 #import "NativeRuntime/Bridges/IDeckRPPairing.h"
 #import "SwiftSteam/lzma_shim.h"
 #import "SteamLZMA/SevenZipExtract.h"
+#import "SteamLZMA/RarExtract.h"
 #import "SwiftSteam/zstd_edu.h"
 #import "SwiftSteam/chunk_zip.h"
 

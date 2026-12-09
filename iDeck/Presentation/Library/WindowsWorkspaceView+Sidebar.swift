@@ -255,7 +255,7 @@ extension WindowsWorkspaceView {
         default: known = nil
         }
         let folder = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
-        let consoleFiles: Set<String> = ["xiso", "xex", "zar", "iso", "zip", "7z"]
+        let consoleFiles: Set<String> = ["xiso", "xex", "zar", "iso", "zip", "7z", "rar"]
         guard folder || consoleFiles.contains(ext) else { return false }
         importConsoleGame(url, console: known)
         return true

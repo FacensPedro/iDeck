@@ -9,7 +9,7 @@ import Foundation
 
 enum GameZip {
     enum Failure: LocalizedError {
-        case invalid, unsupported, unsafe(String), rar
+        case invalid, unsupported, unsafe(String)
         /// 3.3: which entry and why, instead of "damaged" for every failure.
         case damaged(String, String)
         case unwritable(String, String)
@@ -18,7 +18,6 @@ enum GameZip {
             case .invalid: return tr("The .zip file is damaged.")
             case .damaged(let name, let reason): return tr("The .zip file is damaged at %@ (%@).", name, reason)
             case .unwritable(let name, let reason): return tr("%@ from the .zip could not be written (%@).", name, reason)
-            case .rar: return tr("This file is a RAR archive with a .zip name. iDeck unpacks .zip and .7z: convert it to one of them.")
             case .unsupported: return tr("This .zip uses a method iDeck cannot unpack (encrypted, or not Deflate).")
             case .unsafe(let name): return tr("The .zip file has an unsafe path: %@", name)
             }
@@ -47,7 +46,15 @@ enum GameZip {
                 }
                 return
             }
-            if magic.starts(with: Array("Rar!".utf8)) { throw Failure.rar }
+            // 3.4: a RAR (by its first bytes, whatever the name): UnRAR, in parallel when it is not solid.
+            if magic.starts(with: Array("Rar!".utf8)) {
+                try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+                var message = [CChar](repeating: 0, count: 512)
+                guard ideck_rar_extract_all(coordinated.path, destination.path, &message, message.count) == 0 else {
+                    throw ConsoleGames.SevenZipError(message: String(cString: message))
+                }
+                return
+            }
         }
         let data = try Data(contentsOf: coordinated, options: .alwaysMapped)
         let fm = FileManager.default

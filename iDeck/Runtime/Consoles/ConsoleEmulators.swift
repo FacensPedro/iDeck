@@ -205,7 +205,7 @@ final class ConsoleGames: ObservableObject {
     nonisolated static func unpacked(_ picked: URL, matching matches: (String) -> Bool = { _ in true },
                                      extensions: [String] = []) throws -> (file: URL, cleanup: URL?) {
         let kind = picked.pathExtension.lowercased()
-        guard kind == "zip" || kind == "7z" else { return (picked, nil) }
+        guard kind == "zip" || kind == "7z" || kind == "rar" else { return (picked, nil) }
         let access = picked.startAccessingSecurityScopedResource()
         defer { if access { picked.stopAccessingSecurityScopedResource() } }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ideck-archive-" + UUID().uuidString, isDirectory: true)
@@ -291,7 +291,7 @@ final class ConsoleGames: ObservableObject {
 
     static func displayName(_ url: URL) -> String {
         let kind = url.pathExtension.lowercased()
-        return kind == "zip" || kind == "7z" ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent
+        return kind == "zip" || kind == "7z" || kind == "rar" ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent
     }
 
     private func savePending(_ picked: URL, console: GameConsole?) {
@@ -442,7 +442,7 @@ final class ConsoleGames: ObservableObject {
                             try place(output, as: file, move: true)
                         }
                     }
-                } else if kind == "zip" {
+                } else if kind == "zip" || kind == "rar" {
                     try GameZip.extract(archive: url, to: folder)
                     var best: [SystemFile: (URL, Int)] = [:]
                     if let walker = fm.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) {
