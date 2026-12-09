@@ -15,7 +15,7 @@ struct SessionControlsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var page: Page = .home
 
-    private enum Page: String { case home, controls, settings, graphics, display }
+    private enum Page: String { case home, controls, settings, graphics, display, achievements }
 
     private var profile: WindowsGameProfile? {
         coordinator.activeWindowsProfile.map { library.profile(for: $0.id, title: $0.title) }
@@ -76,6 +76,15 @@ struct SessionControlsSheet: View {
         case .display: sub(tr("Display")) {
             Toggle(tr("Show FPS"), isOn: $showFPS)
         }
+        case .achievements: sub(tr("Achievements")) {
+            if let appID = coordinator.activeSteamGameID {
+                ScrollView { SteamAchievementsCard(appID: appID, showsEmpty: true) }
+                    .frame(maxHeight: 340)
+            } else {
+                Text(tr("Achievements are shown for Steam games. The other stores are not available yet."))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+        }
         }
     }
 
@@ -106,12 +115,13 @@ struct SessionControlsSheet: View {
                 }
                 tile(tr("Graphics"), "cpu") { page = .graphics }
                 tile(tr("Display"), "rectangle.on.rectangle") { page = .display }
-                if let logURL {
-                    ShareLink(item: RedactedLogFile(url: logURL), preview: SharePreview("Wine-log.txt")) {
-                        tileLabel(tr("Log"), "doc.text", tint: .white)
-                    }
-                } else {
-                    tileLabel(tr("Log"), "doc.text", tint: .white).opacity(0.35)
+                tile(tr("Achievements"), "trophy") { page = .achievements }
+            }
+            // Bottom row, as in XeniOS's menu.
+            if let logURL {
+                ShareLink(item: RedactedLogFile(url: logURL), preview: SharePreview("Wine-log.txt")) {
+                    Label(tr("Log"), systemImage: "doc.text").font(.title3).foregroundStyle(.white.opacity(0.75))
+                        .frame(maxWidth: .infinity)
                 }
             }
         }

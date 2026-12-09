@@ -370,6 +370,7 @@ enum Translations {
         "View": ["pt": "Ver", "es": "Ver"],
         "Guide": ["pt": "Guia", "es": "Guía"],
         "Menu": ["pt": "Menu", "es": "Menú"],
+        "Achievements are shown for Steam games. The other stores are not available yet.": ["pt": "As conquistas aparecem para jogos da Steam. As outras lojas ainda não estão disponíveis.", "es": "Los logros se muestran para juegos de Steam. Las otras tiendas aún no están disponibles."],
         "Language": ["pt": "Idioma", "es": "Idioma"],
         "System default": ["pt": "Padrão do sistema", "es": "Predeterminado del sistema"],
         "JIT & Debugging": ["pt": "JIT e depuração", "es": "JIT y depuración"],
