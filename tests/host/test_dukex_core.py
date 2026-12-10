@@ -25,8 +25,9 @@ class DukeXCoreTests(unittest.TestCase):
         self.assertIn("show_welcome = false", LAUNCHER)
         self.assertIn('"XEMU_IOS_VK_SWAPCHAIN": "1"', LAUNCHER)
 
-    def test_the_core_keeps_the_debugger_other_cores_need(self):
-        self.assertIn('"XEMU_IOS_UNIVERSAL_JIT_DETACH": "0"', LAUNCHER)
+    def test_the_core_detaches_the_debugger_as_dukexs_own_app_does(self):
+        self.assertNotIn('"XEMU_IOS_UNIVERSAL_JIT_DETACH"', LAUNCHER)
+        self.assertIn('unsetenv("XEMU_IOS_UNIVERSAL_JIT_DETACH")', LAUNCHER)
 
     def test_core_is_started_once_with_jit_and_returns_ideck_its_state(self):
         core = LAUNCHER[LAUNCHER.index("enum DukeXCore"):LAUNCHER.index("private final class DukeXMetalView")]

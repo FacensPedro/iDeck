@@ -195,9 +195,13 @@ enum DukeXCore {
         func quoted(_ text: String) -> String {
             "\"" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
         }
+        let eeprom = folder.appendingPathComponent("system/eeprom.bin")
+        let eepromLine = FileManager.default.fileExists(atPath: eeprom.path)
+            ? "eeprom_path = \(quoted(eeprom.path))\n        " : ""
         let toml = """
         [general]
         show_welcome = false
+        skip_boot_anim = false
 
         [display]
         renderer = "VULKAN"
@@ -221,8 +225,7 @@ enum DukeXCore {
         bootrom_path = \(quoted(ConsoleGames.SystemFile.bootROM.url.path))
         flashrom_path = \(quoted(ConsoleGames.SystemFile.flash.url.path))
         hdd_path = \(quoted(ConsoleGames.SystemFile.hardDisk.url.path))
-        eeprom_path = \(quoted(folder.appendingPathComponent("system/eeprom.bin").path))
-        dvd_path = \(quoted(game.path))
+        \(eepromLine)        dvd_path = \(quoted(game.path))
 
         """
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -236,8 +239,6 @@ enum DukeXCore {
         let values = [
             "XEMU_IOS_JIT_MODE": universalJIT ? "universal-js" : "wx-reprotection",
             "XEMU_IOS_UNIVERSAL_JIT": universalJIT ? "1" : "0",
-            // The debugger stays attached: iDeck's other cores need it too.
-            "XEMU_IOS_UNIVERSAL_JIT_DETACH": "0",
             "XEMU_IOS_VK_SWAPCHAIN": "1",
             "XEMU_IOS_NATIVE_METAL_PRESENTER": "1",
             "XEMU_IOS_PRESENTER_ASPECT": "auto",
@@ -259,6 +260,14 @@ enum DukeXCore {
             "MVK_CONFIG_SYNCHRONOUS_QUEUE_SUBMITS": "0",
         ]
         for (name, value) in values { setenv(name, value, 1) }
+        // As DukeX's own app: the debugger detaches once the core's JIT region is prepared
+        // (the core's default). Keeping it attached (3.4) sent every code copy through the
+        // debugger, which leaves the guest on the Xbox logo. One core runs per process and
+        // quitting it closes iDeck, so nothing else needs this attach.
+        unsetenv("XEMU_IOS_UNIVERSAL_JIT_DETACH")
+        for name in ["XEMU_IOS_TCG_MAX_INSNS", "XEMU_IOS_TCG_IRQ_INSNS", "XEMU_IOS_TCG_NOCHAIN", "XEMU_IOS_DIRECT_RWX_COPY"] {
+            unsetenv(name)
+        }
     }
 }
 
