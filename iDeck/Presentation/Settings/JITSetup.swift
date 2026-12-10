@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The JIT menu, ported from Madeira's JITSetup.swift (github.com/willfaust/madeira)
-// with Hedgehog added as a method of its own.
+// (Hedgehog was removed in 0.4.0).
 // Madeira Converter Exception: see LICENSE-EXCEPTION.md
 
 import SwiftUI
@@ -12,7 +12,6 @@ import UniformTypeIdentifiers
 enum JITMethod: String, CaseIterable, Identifiable {
     case automatic
     case stikDebug = "stikdebug"
-    case hedgehog
     case builtIn
 
     var id: String { rawValue }
@@ -21,7 +20,6 @@ enum JITMethod: String, CaseIterable, Identifiable {
         switch self {
         case .automatic: return tr("Automatic")
         case .stikDebug: return "StikDebug"
-        case .hedgehog: return "Hedgehog"
         case .builtIn: return tr("Built-in StikJIT")
         }
     }
@@ -31,7 +29,6 @@ enum JITMethod: String, CaseIterable, Identifiable {
     var schemes: [String] {
         switch self {
         case .stikDebug: return ["stikdebug", "stikjit"]
-        case .hedgehog: return ["hedgehog"]
         case .automatic, .builtIn: return []
         }
     }
@@ -53,7 +50,6 @@ enum JITMethod: String, CaseIterable, Identifiable {
 
     var resolved: JITMethod {
         guard self == .automatic else { return self }
-        if JITMethod.hedgehog.isInstalled { return .hedgehog }
         if JITMethod.stikDebug.isInstalled { return .stikDebug }
         return .builtIn
     }
@@ -61,20 +57,15 @@ enum JITMethod: String, CaseIterable, Identifiable {
     static var automaticDescription: String {
         let method = JITMethod.automatic.resolved
         return method == .builtIn
-            ? tr("Neither Hedgehog nor StikDebug was detected, so iDeck will use its built-in helper.")
+            ? tr("StikDebug was not detected, so iDeck will use its built-in helper.")
             : tr("%@ is installed, so iDeck will open it directly.", method.title)
     }
 
-    /// Before Hedgehog had its own entry, the "StikDebug" choice opened Hedgehog first
-    /// when it was installed. Such a choice becomes "Hedgehog", once.
+    /// 0.4.0: Hedgehog is no longer a method. A stored "hedgehog" choice becomes Automatic.
     static func migrateStoredChoice() {
         let defaults = UserDefaults.standard
-        let flag = "jit.method.hedgehogChoice"
-        guard !defaults.bool(forKey: flag) else { return }
-        defaults.set(true, forKey: flag)
-        if defaults.string(forKey: SystemCoordinator.jitMethodKey) == JITMethod.stikDebug.rawValue,
-           JITMethod.hedgehog.isInstalled {
-            defaults.set(JITMethod.hedgehog.rawValue, forKey: SystemCoordinator.jitMethodKey)
+        if defaults.string(forKey: SystemCoordinator.jitMethodKey) == "hedgehog" {
+            defaults.removeObject(forKey: SystemCoordinator.jitMethodKey)
         }
     }
 }
@@ -176,14 +167,13 @@ struct JITSetupView: View {
                     if stored == .automatic {
                         Text(JITMethod.automaticDescription).font(.caption).foregroundStyle(.secondary)
                     }
-                    LabeledContent("Hedgehog", value: installed(.hedgehog))
                     LabeledContent("StikDebug", value: installed(.stikDebug))
                     LabeledContent(tr("Built-in helper"),
                                    value: IDeckBuiltInJIT.isAvailable ? tr("Available") : tr("Unavailable"))
                 } header: {
                     Text(tr("JIT method"))
                 } footer: {
-                    Text(tr("Automatic uses Hedgehog or StikDebug when one is installed. iDeck does not silently change methods after a failure."))
+                    Text(tr("Automatic uses StikDebug when it is installed. iDeck does not silently change methods after a failure."))
                 }
                 if method == .builtIn {
                     builtInSections
@@ -289,17 +279,12 @@ struct JITSetupView: View {
                 Link(destination: LocalDevVPN.stikDebugDownload) {
                     Label(tr("Install StikDebug"), systemImage: "arrow.down.app")
                 }
-            } else {
-                Text(tr("Hedgehog was not detected. Install it on this device, then come back."))
-                    .foregroundStyle(.orange)
             }
             localDevVPNButton
         } header: {
             Text(method.title)
         } footer: {
-            Text(method == .hedgehog
-                 ? tr("Hedgehog needs a pairing file and an active LocalDevVPN connection. iDeck sends its own script automatically, and Hedgehog returns to iDeck once attached.")
-                 : tr("StikDebug needs a pairing file and an active LocalDevVPN connection. iDeck sends its own script automatically."))
+            Text(tr("StikDebug needs a pairing file and an active LocalDevVPN connection. iDeck sends its own script automatically."))
         }
     }
 

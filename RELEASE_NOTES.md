@@ -7,7 +7,7 @@
 - Xbox 360: covers are the ones XeniOS shows (x360db's box art, by the game's title ID, or by name without one); games added before are looked up again.
 - Xbox 360: games run exclusively through Xenia (XeniaCore.framework, built from the XeniOS fork for iOS), embedded in iDeck and using its native Metal renderer and ARM64 translator. Windows Xenia under Wine is no longer used as a fallback. Xenia shares iDeck's process-level JIT permission: if JIT is already active, it starts directly; otherwise iDeck requests JIT with the method chosen in Settings before launching. When the game exits, iDeck returns to the library.
 - Xbox: games run natively inside iDeck, without Wine, on the emulation core of DukeX (xemu for iOS, GPL-2.0; its license and source are named in the IPA). None of DukeX's interface is used; a button on the game's screen leaves the game. One original Xbox game per start of iDeck: to play another, close iDeck and open it again.
-- JIT menu, as Madeira's, with Hedgehog: Settings › JIT & Debugging picks Automatic, StikDebug, Hedgehog or Built-in StikJIT, and JIT setup holds the pairing, LocalDevVPN and each method's checks. The initial setup offers each way in with its steps. iDeck does not change methods by itself after a failure; Hedgehog returns to iDeck once its debugger is attached.
+- JIT menu, as Madeira's: Settings › JIT & Debugging picks Automatic, StikDebug or Built-in StikJIT, and JIT setup holds the pairing, LocalDevVPN and each method's checks. The initial setup offers each way in with its steps. iDeck does not change methods by itself after a failure; Hedgehog returns to iDeck once its debugger is attached.
 - On iOS 27, Built-in StikJIT can pair the device from iDeck itself, without a computer (Settings › Privacy & Security › Developer Mode › Pair with iDeck), using the pairing library ported from Madeira (Rust, idevice).
 - Xbox and Xbox 360 games show their name only: the file name's region, languages and dump tags ("(USA, Europe) (En,Fr,De,Es,It)") are left out.
 - A .zip or .7z iDeck unpacks (a game or system files) is kept: 3.3 deleted it once its contents were in place.
@@ -53,14 +53,14 @@
 
 ### WoW64 and JIT
 - WoW64 is part of every native build; x64-only packages are no longer supported.
-- The default JIT method is Automatic: Hedgehog or StikDebug when one is installed, otherwise the built-in StikJIT.
+- The default JIT method is Automatic: StikDebug when it is installed, otherwise the built-in StikJIT.
 - The diagnostic report shows the state of the native runtime.
 
 ### Removed
 - PlayStation, PlayStation 2 and PlayStation 3 support was removed.
 
 ### Version
-- Updated the application version to 0.3.4 (build 137).
+- Updated the application version to 0.4.0 (build 138).
 
 
 ### Steam, Wine and launch lifecycle

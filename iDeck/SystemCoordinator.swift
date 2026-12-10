@@ -340,7 +340,7 @@ class SystemCoordinator: ObservableObject {
     static let pairingSourceKey = "jit.pairingSource"
 
     /// The method a request uses: "builtIn" (iDeck's integrated StikJIT helper),
-    /// "hedgehog" or "stikdebug". Nothing stored means Automatic (JITMethod).
+    /// "stikdebug". Nothing stored means Automatic (JITMethod).
     var jitMethod: String { JITMethod.current.rawValue }
 
     /// Retries of a built-in request whose loopback VPN did not answer.

@@ -44,7 +44,6 @@ class JITSetupStepTests(unittest.TestCase):
         step = self.step()
         self.assertIn('jitChoice(.stikDebug,', step)
         self.assertIn('jitChoice(.pairingFile,', step)
-        self.assertIn('jitChoice(.hedgehog,', step)
         self.assertIn('jitChoice(.onDevice,', step)
         for gone in ('tr("Enable JIT")', "Reconnect debugger", "requestBuiltInJIT", "requestStikDebugJIT"):
             self.assertNotIn(gone, step)

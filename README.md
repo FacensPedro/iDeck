@@ -11,7 +11,7 @@
 - **Graphics:** DXMT, WineMetal and Direct3D 12 integration, with graphics options including MetalFX and experimental alternative renderers.
 - **Game controls:** Game controller and touch-input support.
 - **Runtime setup:** Wine prefixes, Madeira Dock, Wine Mono, Wine Gecko and Visual C++ dependency preparation.
-- **JIT:** Hedgehog, StikDebug or the built-in StikJIT (with on-device pairing on iOS 27), for devices and configurations that support it.
+- **JIT:** StikDebug or the built-in StikJIT (with on-device pairing on iOS 27), for devices and configurations that support it.
 - **Diagnostics:** Wine logs, runtime status and troubleshooting information.
 
 Feature availability depends on the build configuration, installed runtime components and device compatibility.

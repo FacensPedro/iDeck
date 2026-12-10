@@ -27,7 +27,6 @@
     <array>
         <string>stikdebug</string>
         <string>stikjit</string>
-        <string>hedgehog</string>
         <string>localdevvpn</string>
     </array>
 	<key>UIFileSharingEnabled</key>

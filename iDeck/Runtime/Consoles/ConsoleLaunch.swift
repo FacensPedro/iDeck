@@ -32,6 +32,22 @@ enum ConsoleLaunch {
 /// DukeX's emulation core (https://github.com/MaftyManicEMU/DukeX, xemu for iOS, GPL-2.0),
 /// built as libxemu-ios-core.dylib (.github/workflows/dukex.yml). None of DukeX's app is
 /// used: iDeck gives the core a Metal layer in its own window, with one button to leave.
+/// 0.4.0: leaving a console game closes iDeck. The cores keep the process's main thread,
+/// JIT region and address space, so returning to the library is not a clean state.
+@MainActor
+enum ConsoleCoreExit {
+    /// `startedAt` is when the game started: a core that stops within seconds failed, and
+    /// its message stays on screen instead.
+    static func closeIDeck(after startedAt: Date, core: String) {
+        guard Date().timeIntervalSince(startedAt) > 4 else {
+            AppLog.record("[\(core)] the core stopped within 4 s: iDeck stays open to show why")
+            return
+        }
+        AppLog.record("[\(core)] game closed: closing iDeck")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { exit(0) }
+    }
+}
+
 enum DukeXCore {
     private typealias Main = @convention(c) (Int32, UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?) -> Int32
     private typealias SetLayer = @convention(c) (UnsafeMutableRawPointer?) -> Void
@@ -111,6 +127,7 @@ enum DukeXCore {
         }
         // Not a block on the main dispatch queue: the core keeps the main thread for the
         // whole game and runs the run loop itself, which must still drain that queue.
+        let launched = Date()
         RunLoop.main.perform(inModes: [.common]) {
             MainActor.assumeIsolated {
                 let status = run(main, arguments: arguments)
@@ -121,6 +138,7 @@ enum DukeXCore {
                 GameOrientationLock.nativeCoreActive = false
                 GameOrientationLock.refresh()
                 onExit?(status)
+                if status == 0 { ConsoleCoreExit.closeIDeck(after: launched, core: "dukex") }
             }
         }
         return nil
@@ -428,12 +446,14 @@ enum XeniaCore {
         } else {
             AppLog.record("[xenia] this core has no external pad hook: XeniOS's own touch controls stay")
         }
+        let launched = Date()
         let result = game.path.withCString {
             start($0, { DispatchQueue.main.async {
                 GameOrientationLock.nativeCoreActive = false
                 GameOrientationLock.refresh()
                 XeniaCore.closePad()
                 XeniaCore.onExit?()
+                MainActor.assumeIsolated { ConsoleCoreExit.closeIDeck(after: launched, core: "xenia") }
             } })
         }
         started = result == 0

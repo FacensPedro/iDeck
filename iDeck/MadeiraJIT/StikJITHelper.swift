@@ -42,7 +42,7 @@ enum StikJITHelper {
     /// Whether the chosen JIT app is installed.
     static var isAvailable: Bool { JITMethod.current.isInstalled }
 
-    /// Open Hedgehog or StikDebug with our JIT script embedded in the URL.
+    /// Open StikDebug with our JIT script embedded in the URL.
     /// PID targets this running process rather than asking it to launch a
     /// replacement instance by bundle ID.
     static func enableJIT(completion: @escaping (Result<Void, Error>) -> Void) {
@@ -91,10 +91,6 @@ enum StikJITHelper {
         }
         var components = original
         components.scheme = scheme
-        // Hedgehog returns to iDeck (CFBundleURLTypes) once its debugger is attached.
-        if scheme == "hedgehog" {
-            components.queryItems?.append(URLQueryItem(name: "callback", value: "ideck"))
-        }
         guard let url = components.url else {
             openRequest(original, schemes: Array(schemes.dropFirst()), completion: completion)
             return

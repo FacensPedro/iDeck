@@ -5,13 +5,12 @@ import SwiftUI
 
 /// The ways into JIT the setup offers, each with its own guide.
 enum JITGuide {
-    case onDevice, pairingFile, stikDebug, hedgehog
+    case onDevice, pairingFile, stikDebug
 
     var method: JITMethod {
         switch self {
         case .onDevice, .pairingFile: return .builtIn
         case .stikDebug: return .stikDebug
-        case .hedgehog: return .hedgehog
         }
     }
 
@@ -20,7 +19,6 @@ enum JITGuide {
         case .onDevice: return "iphone.radiowaves.left.and.right"
         case .pairingFile: return "doc.badge.plus"
         case .stikDebug: return "ant"
-        case .hedgehog: return "hare"
         }
     }
 
@@ -28,7 +26,7 @@ enum JITGuide {
         switch self {
         case .onDevice: return tr("Pair on this device")
         case .pairingFile: return tr("In-app with pairing file")
-        case .stikDebug, .hedgehog: return method.title
+        case .stikDebug: return method.title
         }
     }
 }
@@ -557,9 +555,6 @@ struct IDeckFirstRunSetupView: View {
                 jitChoice(.stikDebug, title: "StikDebug", symbol: "ant",
                           detail: tr("Enable JIT with the StikDebug app."),
                           done: jitMethodChosen && jitMethod == JITMethod.stikDebug.rawValue)
-                jitChoice(.hedgehog, title: "Hedgehog", symbol: "hare",
-                          detail: tr("Enable JIT with the Hedgehog app."),
-                          done: jitMethodChosen && jitMethod == JITMethod.hedgehog.rawValue)
                 Button(tr("I'll do this later")) { step = 0; onFinish() }
                 .font(.subheadline)
                 .frame(maxWidth: .infinity)
@@ -638,11 +633,6 @@ struct IDeckFirstRunSetupView: View {
                 .font(.subheadline)
             jitPoint(2, tr("Install LocalDevVPN and connect it."))
             jitPoint(3, tr("When you play, iDeck opens StikDebug to enable JIT, then comes back."))
-        case .hedgehog:
-            jitPoint(1, tr("Install Hedgehog and set up this device's pairing file there."),
-                     done: JITMethod.hedgehog.isInstalled)
-            jitPoint(2, tr("Install LocalDevVPN and connect it."))
-            jitPoint(3, tr("When you play, iDeck opens Hedgehog to enable JIT, then comes back."))
         }
         if guide == .onDevice && pairedWith("onDevice") {
             Label(tr("Paired on this device"), systemImage: "checkmark.circle.fill")
