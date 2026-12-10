@@ -48,6 +48,65 @@ enum ConsoleCoreExit {
     }
 }
 
+/// An original Xbox disc image. xemu reads the plain game partition ("XISO", the XDVDFS
+/// volume descriptor at 0x10000). A Redump dump has the 387 MB video partition in front
+/// of it; the Xbox then shows its green "Your Xbox requires service" screen.
+enum XboxDisc {
+    private static let redumpOffset: UInt64 = 0x18300000
+    private static let magic = Data("MICROSOFT*XBOX*MEDIA".utf8)
+
+    enum Layout: String { case xiso, redump, unknown }
+
+    static func layout(of url: URL) -> Layout {
+        guard let file = try? FileHandle(forReadingFrom: url) else { return .unknown }
+        defer { try? file.close() }
+        func hasMagic(at offset: UInt64) -> Bool {
+            guard (try? file.seek(toOffset: offset)) != nil,
+                  let data = try? file.read(upToCount: magic.count) else { return false }
+            return data == magic
+        }
+        if hasMagic(at: 0x10000) { return .xiso }
+        if hasMagic(at: redumpOffset + 0x10000) { return .redump }
+        return .unknown
+    }
+
+    /// The image the core can read: the file itself, or a copy of its game partition
+    /// (made once, kept in the Xbox folder). nil when the copy failed.
+    static func playableURL(for url: URL, progress: @escaping (Int) -> Void) -> URL? {
+        let layout = layout(of: url)
+        AppLog.record("[dukex] disc image \(url.lastPathComponent): \(layout.rawValue) layout")
+        guard layout == .redump else { return url }
+        let folder = ConsoleEmulator.of(.xbox).folder.appendingPathComponent("xiso", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let target = folder.appendingPathComponent(url.deletingPathExtension().lastPathComponent + ".iso")
+        let sourceSize = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { UInt64($0) } ?? 0
+        let wanted = sourceSize > redumpOffset ? sourceSize - redumpOffset : 0
+        let have = (try? target.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { UInt64($0) } ?? 0
+        if have == wanted, wanted > 0 { return target }
+        FileManager.default.createFile(atPath: target.path, contents: nil)
+        guard let input = try? FileHandle(forReadingFrom: url),
+              let output = try? FileHandle(forWritingTo: target) else { return nil }
+        defer { try? input.close(); try? output.close() }
+        do {
+            try input.seek(toOffset: redumpOffset)
+            var done: UInt64 = 0
+            var lastPercent = -1
+            while let chunk = try input.read(upToCount: 8 << 20), !chunk.isEmpty {
+                try output.write(contentsOf: chunk)
+                done += UInt64(chunk.count)
+                let percent = wanted > 0 ? Int(done * 100 / wanted) : 0
+                if percent != lastPercent { lastPercent = percent; progress(percent) }
+            }
+        } catch {
+            AppLog.record("[dukex] could not make the game partition copy: \(error.localizedDescription)")
+            try? FileManager.default.removeItem(at: target)
+            return nil
+        }
+        AppLog.record("[dukex] Redump image: game partition copied to \(target.lastPathComponent)")
+        return target
+    }
+}
+
 enum DukeXCore {
     private typealias Main = @convention(c) (Int32, UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?) -> Int32
     private typealias SetLayer = @convention(c) (UnsafeMutableRawPointer?) -> Void

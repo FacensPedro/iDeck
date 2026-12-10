@@ -417,7 +417,29 @@ extension WindowsWorkspaceView {
                 DukeXCore.onExit = { [weak coordinator] status in
                     if status != 0 { coordinator?.setWindowsStatus("DukeX: exit code \(status)") }
                 }
-                failure = DukeXCore.start(game.launchURL)
+                let source = game.launchURL
+                if XboxDisc.layout(of: source) == .redump {
+                    // A Redump image has a video partition the core cannot read past: its
+                    // game partition is copied once, off the main thread.
+                    coordinator.setWindowsStatus(tr("Preparing the Xbox disc image…"))
+                    Task.detached {
+                        let playable = XboxDisc.playableURL(for: source) { percent in
+                            Task { @MainActor in coordinator.setWindowsStatus(tr("Preparing the Xbox disc image… %d%%", percent)) }
+                        }
+                        await MainActor.run {
+                            guard let playable else {
+                                coordinator.setWindowsStatus("DukeX: " + tr("The disc image could not be prepared."))
+                                return
+                            }
+                            if let failure = DukeXCore.start(playable) {
+                                coordinator.setWindowsStatus("DukeX: " + failure)
+                            }
+                        }
+                    }
+                    return
+                }
+                _ = XboxDisc.playableURL(for: source) { _ in }   // logs the layout
+                failure = DukeXCore.start(source)
             case .xbox360:
                 failure = XeniaCore.start(game.launchURL)
             }
