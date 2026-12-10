@@ -13,6 +13,8 @@ class SystemCoordinator: ObservableObject {
     @Published var windowsStatus: String = "Ready"
     @Published var isSteamConnected: Bool = false
     @Published var hasPairingFile: Bool = false
+    /// Why the last JIT request failed, for Settings › JIT setup.
+    @Published var jitRequestError: String?
     
     @Published var isMaxRefreshRateEnabled: Bool = false {
         didSet {
@@ -319,6 +321,9 @@ class SystemCoordinator: ObservableObject {
     /// stale and never starts Wine into a session that is being torn down.
     var launchGeneration = 0
     var pendingJITLaunchGeneration = 0
+    /// Set once a native console core asked for the debugger: iDeck then no longer
+    /// prepares Wine's pool by itself, which ends with the debugger detached.
+    var nativeCoreOwnsDebugger = false
 
     /// JIT is ready for a launch: CS_DEBUGGED is set and the pool is prepared or a
     /// debugger is attached to prepare it.
@@ -331,11 +336,12 @@ class SystemCoordinator: ObservableObject {
     static let lastLaunchJITKey = "jit.lastLaunchState"
 
     static let jitMethodKey = "jit.method"
+    /// Where the pairing file came from: "onDevice" or "imported".
+    static let pairingSourceKey = "jit.pairingSource"
 
-    /// "builtIn" (iDeck's own helper through LocalDevVPN) or "stikdebug".
-    var jitMethod: String {
-        UserDefaults.standard.string(forKey: Self.jitMethodKey) ?? "stikdebug"
-    }
+    /// The method a request uses: "builtIn" (iDeck's integrated StikJIT helper),
+    /// "stikdebug". Nothing stored means Automatic (JITMethod).
+    var jitMethod: String { JITMethod.current.rawValue }
 
     /// Retries of a built-in request whose loopback VPN did not answer.
     static var builtInVPNRetries = 0

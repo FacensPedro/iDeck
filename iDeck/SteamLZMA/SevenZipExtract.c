@@ -26,6 +26,10 @@
 static const ISzAlloc g_Alloc = { SzAlloc, SzFree };
 static const ISzAlloc g_AllocTemp = { SzAllocTemp, SzFreeTemp };
 
+/* 3.3.1: the unpack progress lives in ZipNative.c (shared with .zip). */
+extern void ideck_unpack_progress_add_total(unsigned long long total);
+extern void ideck_unpack_progress_add(unsigned long long bytes);
+
 static void say(char *error, size_t size, const char *text) {
     if (error && size) snprintf(error, size, "%s", text);
 }
@@ -218,6 +222,7 @@ static SRes stream_block(const CSzArEx *db, ILookInStreamPtr look, UInt32 fi, Bl
         packLeft -= used;
         unpackLeft -= outLen;
         if (outLen && !sink(ctx, out, outLen)) { res = SZ_ERROR_WRITE; break; }
+        ideck_unpack_progress_add(outLen);
     }
     if (method == 0x30101) LzmaDec_Free(&lzma, &g_Alloc);
     else if (method == 0x21) Lzma2Dec_Free(&lzma2, &g_Alloc);
@@ -300,6 +305,8 @@ int ideck_7z_extract_largest(const char *archive, const char *extensions,
         UInt64 offset = 0;
         for (UInt32 i = db->FolderToFile[folder]; i < (UInt32)index; i++) offset += SzArEx_GetFileSize(db, i);
         RangeSink sink = { fd, 0, offset, fileSize, CRC_INIT_VAL };
+        /* The block is decoded from its start, so the bytes before the file count too. */
+        ideck_unpack_progress_add_total(offset + fileSize);
         res = stream_block(db, &a.look.vt, folder, range_sink, &sink);
         if (res == SZ_OK && SzBitWithVals_Check(&db->CRCs, (UInt32)index) && CRC_GET_DIGEST(sink.crc) != db->CRCs.Vals[index])
             res = SZ_ERROR_CRC;
@@ -328,7 +335,9 @@ int ideck_7z_extract_largest(const char *archive, const char *extensions,
                 Flusher flusher = { map, (size_t)unpackSize, 0 };
                 pthread_t flushThread;
                 int flushing = pthread_create(&flushThread, NULL, flush_loop, &flusher) == 0;
+                ideck_unpack_progress_add_total(unpackSize);
                 res = SzAr_DecodeFolder(&db->db, folder, &a.look.vt, start, (Byte *)map, (size_t)unpackSize, &g_AllocTemp);
+                ideck_unpack_progress_add(unpackSize);
                 flusher.done = 1;
                 if (flushing) pthread_join(flushThread, NULL);
                 msync(map, (size_t)unpackSize, MS_SYNC);
@@ -487,6 +496,7 @@ static SRes extract_block(Archive *a, UInt32 folder, const char *output_dir, con
     int flushing = pthread_create(&flushThread, NULL, flush_loop, &flusher) == 0;
     /* SzAr_DecodeFolder adds the block's own pack position (7zDec.c). */
     SRes res = SzAr_DecodeFolder(&db->db, folder, &a->look.vt, db->dataPos, (Byte *)map, (size_t)unpackSize, &g_AllocTemp);
+    ideck_unpack_progress_add(unpackSize);
     flusher.done = 1;
     if (flushing) pthread_join(flushThread, NULL);
     FilesSink sink = { db, output_dir, utf16, relative, path, first, end, 0, -1, CRC_INIT_VAL, 0 };
@@ -555,6 +565,7 @@ int ideck_7z_extract_all(const char *archive, const char *output_dir, char *erro
     }
     /* 3.3: blocks decode in parallel, one per thread (up to 4); one block alone, here. */
     UInt32 blocks = res == SZ_OK ? db->db.NumFolders : 0;
+    for (UInt32 folder = 0; folder < blocks; folder++) ideck_unpack_progress_add_total(SzAr_GetFolderUnpackSize(&db->db, folder));
     long cpus = sysconf(_SC_NPROCESSORS_ONLN);
     int threads = (int)(cpus > 1 ? cpus - 1 : 1);
     if (threads > 4) threads = 4;

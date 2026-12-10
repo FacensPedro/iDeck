@@ -54,12 +54,15 @@ extension SystemCoordinator {
             let gameFolder = SteamInstallPaths.common(drive: drive).appendingPathComponent(folderName, isDirectory: true)
             await EASteamBridge.prepare(steamAppID: game.appID, gameFolder: gameFolder)
             UbisoftConnectSetup.apply()
+            // Fallout: New Vegas starts with xNVSE once it is installed; every other game without it.
+            NVSEInstaller.prepareLaunch(appID: Int(game.appID), gameFolder: gameFolder, prefix: MadeiraDock.prefix)
             let program: URL
             let arguments: String
             do {
                 guard let signIn = SteamSignIn.credentialsForDock() else {
                     throw DockError.message("Sign in to Steam to start games through Steam.")
                 }
+                if let blocker = EASteamBridge.blocker { throw DockError.message(blocker) }
                 try MadeiraDock.writeHandoff(account: signIn.accountName, token: signIn.refreshToken, appID: dockGame.id)
                 let launchOption = self.gameLaunchOption(game, prefixPath: prefixPath)
                 if launchOption == 0 { self.skipGameLauncher(game, prefixPath: prefixPath) }

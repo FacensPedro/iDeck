@@ -1,0 +1,416 @@
+diff --git a/cmake/ios/App.cmake b/cmake/ios/App.cmake
+index 3eed424f74acbbb81ef75478f35fb880b7b5b4b9..9c6436c7f5dd5a4238cd9aecd8a001c7e7ed1b73 100644
+--- a/cmake/ios/App.cmake
++++ b/cmake/ios/App.cmake
+@@ -190,3 +190,37 @@ add_custom_target(xenia-app-ios-package
+   DEPENDS xenia-app
+   VERBATIM)
+ xe_target_defaults(xenia-app)
++
++# iDeck: XeniOS's core as XeniaCore.framework, for another app to load (xenia_embed.mm).
++option(XENIA_IOS_EMBED "Build XeniaCore.framework for embedding" OFF)
++if(XENIA_IOS_EMBED)
++  get_target_property(_xe_embed_libs xenia-app LINK_LIBRARIES)
++  get_target_property(_xe_embed_sources xenia-app SOURCES)
++  list(FILTER _xe_embed_sources EXCLUDE REGEX "windowed_app_main_ios\\.mm$|\\.entitlements$")
++  add_library(xenia-embed SHARED
++    ${_xe_embed_sources}
++    ${PROJECT_SOURCE_DIR}/src/xenia/ui/ios/app/xenia_embed.mm)
++  set_target_properties(xenia-embed PROPERTIES
++    FRAMEWORK TRUE
++    OUTPUT_NAME "XeniaCore"
++    MACOSX_FRAMEWORK_IDENTIFIER "com.ideck.xenia.core"
++    MACOSX_FRAMEWORK_BUNDLE_VERSION "1"
++    MACOSX_FRAMEWORK_SHORT_VERSION_STRING "1.0"
++    INSTALL_NAME_DIR "@rpath")
++  target_link_libraries(xenia-embed PRIVATE ${_xe_embed_libs})
++  target_include_directories(xenia-embed PRIVATE
++    "${PROJECT_SOURCE_DIR}/third_party/rapidjson/include")
++  target_compile_definitions(xenia-embed PRIVATE
++    XBYAK_NO_OP_NAMES
++    XBYAK_ENABLE_OMITTED_OPERAND)
++  target_link_options(xenia-embed PRIVATE
++    "-Wl,-u,___clear_cache"
++    "-Wl,-exported_symbol,_xenia_embed_start"
++    "-Wl,-exported_symbol,_xenia_embed_hide"
++    "-Wl,-exported_symbol,_xenia_embed_version")
++  xe_embed_compressed_bundle(xenia-embed "${XENIA_DATA_REPOS_DIR}/x360db/games.json" game_db)
++  xe_embed_compressed_bundle(xenia-embed "${PROJECT_SOURCE_DIR}/assets/xdb/games.json" xbox_db)
++  xe_embed_binary_assets(xenia-embed "${PROJECT_SOURCE_DIR}/assets/icons" icons)
++  xe_embed_compressed_bundle(xenia-embed "${XENIA_IOS_COMPATIBILITY_DATA_DIR}" game_compat)
++  xe_target_defaults(xenia-embed)
++endif()
+diff --git a/src/xenia/ui/ios/app/ios_app_delegate.mm b/src/xenia/ui/ios/app/ios_app_delegate.mm
+index 4ebdb709237e11cd2642e89760b8daeb87c6cda2..9c3f8fb52f7060b4f4f7e36e0ea7c47d4c2a7d13 100644
+--- a/src/xenia/ui/ios/app/ios_app_delegate.mm
++++ b/src/xenia/ui/ios/app/ios_app_delegate.mm
+@@ -34,6 +34,12 @@
+ DECLARE_path(log_file);
+ DECLARE_bool(log_to_stdout);
+ 
++// iDeck: set by xenia_embed.mm when XeniOS runs inside another app; a game's exit
++// returns to that app instead of XeniOS's launcher.
++void (*xe_ios_embed_exit_hook)(void) = nullptr;
++// A launch failure is on screen; its OK button runs the exit hook.
++bool xe_ios_embed_failure_shown = false;
++
+ @implementation XeniaAppDelegate {
+   std::unique_ptr<xe::ui::IOSWindowedAppContext> app_context_;
+   std::unique_ptr<xe::ui::WindowedApp> app_;
+@@ -237,7 +243,12 @@ DECLARE_bool(log_to_stdout);
+         [typed_text release];
+         return true;
+       });
+-  app_context_->set_game_exited_callback([vc]() { [vc showLauncherOverlay]; });
++  app_context_->set_game_exited_callback([vc]() {
++    [vc showLauncherOverlay];
++    if (xe_ios_embed_exit_hook) {
++      xe_ios_embed_exit_hook();
++    }
++  });
+   app_context_->set_game_launch_failed_callback([vc](const std::string& reason) {
+     [vc presentGameLaunchFailureAlertWithMessage:ToNSString(reason)];
+   });
+diff --git a/src/xenia/ui/ios/app/ios_main_view_controller.mm b/src/xenia/ui/ios/app/ios_main_view_controller.mm
+index 86f5beb875e5ed234b0b6a948aa9579b9f72ff20..34006129c5ac57c5fd04c2d72280c189753413f7 100644
+--- a/src/xenia/ui/ios/app/ios_main_view_controller.mm
++++ b/src/xenia/ui/ios/app/ios_main_view_controller.mm
+@@ -117,6 +117,10 @@ DECLARE_bool(ios_touch_overlay);
+ DECLARE_bool(present_letterbox);
+ DECLARE_path(cache_root);
+ 
++// iDeck embeds this core without XeniOS's own interface (ios_app_delegate.mm).
++extern void (*xe_ios_embed_exit_hook)(void);
++extern bool xe_ios_embed_failure_shown;
++
+ using xe::ui::ApplyIOSCompatibilityDataToDiscoveredGames;
+ using xe::ui::BuildDiscoveredGameFromPath;
+ using xe::ui::ExtractLaunchPathFromExternalURL;
+@@ -516,7 +520,7 @@ NSString* const kZarSuggestionDismissedBytesKey = @"XeniaZarSuggestionDismissedB
+ - (void)viewDidLoad {
+   [super viewDidLoad];
+   self.view.backgroundColor = [UIColor blackColor];
+-  self.jitAcquired = NO;
++  self.jitAcquired = YES;  // iDeck turns JIT on before it starts the core.
+   self.memoryEntitlementEnabled = YES;
+   self.gameRunning = NO;
+   self.gameStopInProgress = NO;
+@@ -746,8 +750,9 @@ NSString* const kZarSuggestionDismissedBytesKey = @"XeniaZarSuggestionDismissedB
+   [self finishImportedGamesRefresh];
+   [self refreshImportedGamesAsync];
+ 
+-  // Start polling for JIT.
+-  [self startJITPoll];
++  // iDeck: the core is only ever shown while a game runs, so the library stays hidden.
++  self.launcherOverlayView.hidden = YES;
++  self.launcherOverlayView.alpha = 0.0;
+   [self.controllerNavigationCoordinator start];
+ 
+   // Cold-launch "Open in XeniOS" with auto-StikDebug enabled backgrounds the
+@@ -914,12 +919,6 @@ NSString* const kZarSuggestionDismissedBytesKey = @"XeniaZarSuggestionDismissedB
+ 
+ - (void)handleAppDidBecomeActive:(NSNotification* __unused)note {
+   [self updateMemoryEntitlementStatusUI];
+-  if (!self.gameRunning) {
+-    [self noteJITTurnedOff];
+-  }
+-  if (!self.jitAcquired && !self.jitPollTimer) {
+-    [self startJITPoll];
+-  }
+   if (!self.gameRunning && self.launcherOverlayView.hidden == NO) {
+     [self refreshImportedGamesAsync];
+   }
+@@ -945,10 +944,7 @@ NSString* const kZarSuggestionDismissedBytesKey = @"XeniaZarSuggestionDismissedB
+ - (void)viewDidAppear:(BOOL)animated {
+   [super viewDidAppear:animated];
+   xe_request_current_orientation(self);
+-  if ([self presentOnlineFeaturesNoticeIfNeeded]) {
+-    return;
+-  }
+-  [self runAppearanceTasks];
++  // iDeck: none of XeniOS's launch-time prompts, dashboard, update or account checks.
+ }
+ 
+ - (void)runAppearanceTasks {
+@@ -2234,8 +2230,6 @@ static bool XeJITUsable() {
+   if (self.presentedViewController) {
+     [self dismissViewControllerAnimated:NO completion:nil];
+   }
+-  self.launcherOverlayView.hidden = NO;
+-  self.launcherOverlayView.alpha = 1.0;
+   [self updateTouchControlsOverlayVisibilityAnimated:YES];
+   xe_request_current_orientation(self);
+   // Stays up until teardown finishes (showLauncherOverlay or the failure path dismisses it), so
+@@ -3341,9 +3335,9 @@ static bool XeJITUsable() {
+ 
+ - (BOOL)requestAutomaticStikDebugJITHandoffForPendingLaunchPath:
+     (const std::filesystem::path*)launch_path {
+-  return [self requestStikDebugJITHandoffForPendingLaunchPath:launch_path
+-                                            requirePreference:YES
+-                                 promptForAutomationOnSuccess:NO];
++  // iDeck owns the JIT handoff.
++  (void)launch_path;
++  return NO;
+ }
+ 
+ - (void)evaluateAutomaticStikDebugJITHandoffIfNeeded {
+@@ -4024,18 +4018,6 @@ static bool XeJITUsable() {
+ 
+ - (void)proceedWithExternalLaunchPath:(const std::filesystem::path&)launch_path
+                           displayName:(NSString*)display_name {
+-  if (!self.jitAcquired) {
+-    pending_external_launch_path_ = launch_path;
+-    if (![self requestAutomaticStikDebugJITHandoffForPendingLaunchPath:&launch_path]) {
+-      [self showStatusToast:[NSString
+-                                stringWithFormat:NSLocalizedString(@"Waiting for JIT to launch: %@",
+-                                                                   @"Toast; %@ is the game title"),
+-                                                 display_name]
+-                      style:XeniaIOSStatusToastStyleInfo];
+-    }
+-    return;
+-  }
+-
+   [self launchGameAtPath:launch_path displayName:display_name];
+ }
+ 
+@@ -4206,18 +4188,14 @@ static bool XeJITUsable() {
+                      preparation:(const LaunchPreparation&)preparation {
+   NSString* path_ns = ToNSString(launch_path.string());
+   if (preparation.missing_god_data) {
+-    XEPresentOKAlert(
+-        self,
+-        NSLocalizedString(@"Missing Game Data",
+-                          @"Alert title: GOD package lacks its .data folder"),
+-        NSLocalizedString(
+-            @"This GOD package needs its matching .data folder in the same directory. Transfer "
+-            @"both the GOD file and its .data folder, then try again.",
+-            @"Alert message: GOD package lacks its .data folder"));
++    [self presentGameLaunchFailureAlertWithMessage:NSLocalizedString(
++              @"This GOD package needs its matching .data folder in the same directory. Transfer "
++              @"both the GOD file and its .data folder, then try again.",
++              @"Alert message: GOD package lacks its .data folder")];
+     return;
+   }
+   if (preparation.problem) {
+-    [self presentLaunchProblemAlertWithMessage:preparation.problem];
++    [self presentGameLaunchFailureAlertWithMessage:preparation.problem];
+     if (preparation.refresh_library) {
+       [self refreshImportedGamesAsync];
+     }
+@@ -4226,31 +4204,11 @@ static bool XeJITUsable() {
+   // An original Xbox game runs through the Xbox emulator, which the user brings. Said here,
+   // before the game starts, so the launch doesn't fail for it later.
+   if (preparation.original_xbox && !xe::ui::IsIOSXeFuReady(preparation.title_id)) {
+-    [self presentMissingXboxEmulatorAlert];
++    [self presentGameLaunchFailureAlertWithMessage:
++              @"This is an original Xbox game; add it to iDeck as an Xbox game."];
+     return;
+   }
+ 
+-  if ([self noteJITTurnedOff]) {
+-    if ([self requestAutomaticStikDebugJITHandoffForPendingLaunchPath:&launch_path]) {
+-      pending_external_launch_path_ = launch_path;
+-    } else {
+-      [self presentJITTurnedOffAlertForLaunchPath:launch_path displayName:display_name];
+-    }
+-    return;
+-  }
+-  if (!self.jitAcquired) {
+-    [self presentJITRequiredAlertForLaunchPath:launch_path displayName:display_name];
+-    return;
+-  }
+-
+-  if (!skipMemoryEntitlementWarning) {
+-    [self updateMemoryEntitlementStatusUI];
+-    if (!self.memoryEntitlementEnabled) {
+-      [self presentMemoryEntitlementWarningForLaunchPath:launch_path displayName:display_name];
+-      return;
+-    }
+-  }
+-
+   const uint32_t launch_title_id = preparation.title_id;
+   NSMutableArray<XeniaIOSExternalLibraryAccess*>* launch_external_accesses = preparation.accesses;
+   const BOOL launches_dashboard = xe::ui::IsIOSInstalledDashboardPath(launch_path);
+@@ -4295,7 +4253,7 @@ static bool XeJITUsable() {
+       [self noteLaunchForLiveInvite:launch_title_id];
+       self.appContext->LaunchGame(std::string([path_ns UTF8String]));
+     } else {
+-      [self presentLaunchProblemAlertWithMessage:NSLocalizedString(
++      [self presentGameLaunchFailureAlertWithMessage:NSLocalizedString(
+           @"XeniOS isn't ready yet. Try again.",
+           @"Alert message: launch could not be queued")];
+     }
+@@ -4326,12 +4284,9 @@ static bool XeJITUsable() {
+     [self noteLaunchForLiveInvite:launch_title_id];
+     self.appContext->LaunchGame(std::string([path_ns UTF8String]));
+   } else {
+-    [self presentLaunchProblemAlertWithMessage:NSLocalizedString(
++    [self presentGameLaunchFailureAlertWithMessage:NSLocalizedString(
+         @"XeniOS isn't ready yet. Try again.",
+         @"Alert message: launch failed")];
+-    self.launcherOverlayView.hidden = NO;
+-    self.launcherOverlayView.alpha = 1.0;
+-    [self updateTouchControlsOverlayVisibilityAnimated:YES];
+   }
+ }
+ 
+@@ -6262,42 +6217,27 @@ static constexpr NSUInteger kXeniaIOSTouchLayoutURLMaxLength = 2048;
+     [self dismissViewControllerAnimated:NO completion:nil];
+   }
+   [self hideInGameMenuOverlay];
+-  self.launcherOverlayView.hidden = NO;
+-  [self refreshSignedInProfileUI];
+-  [self updateJITStatusIndicator];
+-  [self updateJITAvailabilityUI];
+-  [self updateMemoryEntitlementStatusUI];
+-  [self refreshImportedGamesAsync];
+-  [self.controllerNavigationCoordinator refreshLauncherFocus];
+-  xe_request_current_orientation(self);
+-  [UIView animateWithDuration:0.3
+-                   animations:^{
+-                     self.launcherOverlayView.alpha = 1.0;
+-                   }];
++  // iDeck: the state of the finished game is cleared, but XeniOS's library is not shown;
++  // the exit hook (ios_app_delegate.mm) returns to iDeck.
+   [self updateTouchControlsOverlayVisibilityAnimated:YES];
+ }
+ 
+ - (void)presentGameLaunchFailureAlertWithMessage:(NSString*)message {
+-  if ([self noteJITTurnedOff]) {
+-    // The setup failed because the JIT tool detached; say how to fix that instead.
+-    [self presentJITTurnedOffAlertForLaunchPath:std::filesystem::path() displayName:nil];
+-    return;
+-  }
++  // iDeck: keep the core's window up until the reason has been read.
++  xe_ios_embed_failure_shown = true;
+   UIAlertController* alert = [UIAlertController
+       alertControllerWithTitle:NSLocalizedString(@"Couldn't Start Game",
+                                                  @"Alert title: the game failed to start")
+                        message:message
+                 preferredStyle:UIAlertControllerStyleAlert];
+-  [alert addAction:[UIAlertAction
+-                       actionWithTitle:NSLocalizedString(@"Share Log",
+-                                                         @"Alert button: shares the log file")
+-                                 style:UIAlertActionStyleDefault
+-                               handler:^(__unused UIAlertAction* action) {
+-                                 xe_ios_present_log_share(self, nil, NO);
+-                               }]];
+   [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"OK", @"Alert button: dismiss")
+                                             style:UIAlertActionStyleCancel
+-                                          handler:nil]];
++                                          handler:^(__unused UIAlertAction* action) {
++                                            xe_ios_embed_failure_shown = false;
++                                            if (xe_ios_embed_exit_hook) {
++                                              xe_ios_embed_exit_hook();
++                                            }
++                                          }]];
+   UIViewController* presenter = [self topPresentedControllerForModalPresentation] ?: self;
+   [presenter presentViewController:alert animated:YES completion:nil];
+ }
+diff --git a/src/xenia/ui/ios/app/xenia_embed.mm b/src/xenia/ui/ios/app/xenia_embed.mm
+new file mode 100644
+index 0000000000000000000000000000000000000000..055293798f0b53a2244b31fe84ea7b1fe5663ab1
+--- /dev/null
++++ b/src/xenia/ui/ios/app/xenia_embed.mm
+@@ -0,0 +1,101 @@
++/**
++ * iDeck: XeniOS as a framework inside another app (XeniaCore.framework).
++ *
++ * The host app (iDeck) loads the framework with dlopen and calls
++ * xenia_embed_start() with a game's path: XeniOS gets its own UIWindow on the
++ * host's active window scene, boots as XeniaAppDelegate would at launch, and
++ * starts the game directly: no XeniOS library, launch prompts or JIT wait (the
++ * host turns JIT on first). When the game exits, the window is hidden and the
++ * host's callback runs.
++ */
++
++#import <UIKit/UIKit.h>
++
++#include <string>
++
++#import "xenia/ui/ios/app/ios_app_delegate.h"
++#import "xenia/ui/ios/app/ios_main_view_controller.h"
++
++#include <filesystem>
++
++extern void (*xe_ios_embed_exit_hook)(void);
++extern bool xe_ios_embed_failure_shown;
++
++@interface XeniaViewController (XeniaEmbed)
++- (void)proceedWithExternalLaunchPath:(const std::filesystem::path&)path
++                          displayName:(NSString*)display_name;
++@end
++
++static XeniaAppDelegate* g_embed_delegate = nil;
++static UIWindow* g_embed_window = nil;
++static void (*g_host_exit)(void) = nullptr;
++
++static void xenia_embed_on_exit(void) {
++  dispatch_async(dispatch_get_main_queue(), ^{
++    // A failed launch reports its exit first; wait for its alert to be closed.
++    if (xe_ios_embed_failure_shown) {
++      return;
++    }
++    g_embed_window.hidden = YES;
++    if (g_host_exit) {
++      g_host_exit();
++    }
++  });
++}
++
++static UIWindowScene* xenia_embed_scene(void) {
++  UIWindowScene* fallback = nil;
++  for (UIScene* scene in UIApplication.sharedApplication.connectedScenes) {
++    if (![scene isKindOfClass:[UIWindowScene class]]) {
++      continue;
++    }
++    if (scene.activationState == UISceneActivationStateForegroundActive) {
++      return (UIWindowScene*)scene;
++    }
++    fallback = (UIWindowScene*)scene;
++  }
++  return fallback;
++}
++
++extern "C" __attribute__((visibility("default"))) int xenia_embed_start(
++    const char* game_path, void (*on_exit)(void)) {
++  if (!game_path || !*game_path || ![NSThread isMainThread]) {
++    return -1;
++  }
++  g_host_exit = on_exit;
++  xe_ios_embed_exit_hook = xenia_embed_on_exit;
++  UIWindowScene* scene = xenia_embed_scene();
++  if (!scene) {
++    return -2;
++  }
++  if (!g_embed_window) {
++    g_embed_window = [[UIWindow alloc] initWithWindowScene:scene];
++    g_embed_window.windowLevel = UIWindowLevelNormal + 1;
++  }
++  if (!g_embed_delegate) {
++    g_embed_delegate = [[XeniaAppDelegate alloc] init];
++    if (![g_embed_delegate bootstrapApplicationWithWindow:g_embed_window
++                                               launchURL:nil
++                                               sourceTag:"ideck"]) {
++      return -3;
++    }
++  }
++  g_embed_window.hidden = NO;
++  [g_embed_window makeKeyAndVisible];
++  XeniaViewController* vc = [g_embed_delegate xeniaViewController];
++  if (!vc) {
++    return -4;
++  }
++  std::filesystem::path path(game_path);
++  NSString* name = [NSString stringWithUTF8String:path.stem().string().c_str()];
++  [vc proceedWithExternalLaunchPath:path displayName:name];
++  return 0;
++}
++
++extern "C" __attribute__((visibility("default"))) void xenia_embed_hide(void) {
++  g_embed_window.hidden = YES;
++}
++
++extern "C" __attribute__((visibility("default"))) const char* xenia_embed_version(void) {
++  return "xenia-embed-1";
++}

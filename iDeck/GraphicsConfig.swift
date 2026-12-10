@@ -12,7 +12,24 @@ func appendEnvironmentList(_ key: String, _ value: String) {
 }
 
 class GraphicsConfig {
-    var isHUDEnabled: Bool = false
+    /// 3.4: the system's Metal performance overlay (FPS, GPU time, frame interval, memory)
+    /// over Windows games and the Xbox cores; one switch in Settings, off by default.
+    static let performanceHUDKey = "performanceHUD"
+    var isHUDEnabled: Bool { UserDefaults.standard.bool(forKey: Self.performanceHUDKey) }
+
+    /// Sets what Metal reads when a layer is created: call before a game or core starts.
+    static func applyPerformanceHUD() {
+        let on = UserDefaults.standard.bool(forKey: performanceHUDKey)
+        if on {
+            setenv("MTL_HUD_ENABLED", "1", 1)
+            setenv("MTL_HUD_OPACITY", "1.0", 1)
+        } else {
+            unsetenv("MTL_HUD_ENABLED")
+            unsetenv("MTL_HUD_OPACITY")
+        }
+        UserDefaults.standard.set(on, forKey: "MetalHudEnabled")
+        UserDefaults.standard.set(on, forKey: "MetalHUDForceEnabled")
+    }
     
     func applyGraphicsEnvironment() {
         // DXVK reads DXVK_HUD only when its D3D9/D3D10/D3D11
@@ -21,11 +38,7 @@ class GraphicsConfig {
         // Keep the overlay automatic without forcing the Metal driver HUD
         // on every game, and respect an explicit external DXVK_HUD choice.
         setenv("DXVK_HUD", "devinfo,fps", 0)
-        if isHUDEnabled {
-            setenv("MTL_HUD_ENABLED", "1", 1)
-        } else {
-            unsetenv("MTL_HUD_ENABLED")
-        }
+        Self.applyPerformanceHUD()
         
         setenv("MVK_CONFIG_FULL_IMAGE_VIEW_SWIZZLE", "1", 1)
         setenv("MVK_ALLOW_METAL_FENCES", "1", 1)

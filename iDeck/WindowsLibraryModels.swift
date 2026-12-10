@@ -857,6 +857,34 @@ enum AntiCheatPolicy {
         "huntshowdown1896",
     ]
 
+    /// 3.4: Capcom's games with the Enigma Protector DRM, matched on the whole title only:
+    /// "residentevil" alone must not catch Resident Evil 4 or Village. Store spellings
+    /// (with and without the year, the subtitle or "Remastered") are listed.
+    static let enigmaTitles: Set<String> = [
+        "residentevil1996", "residentevildirectorscut",
+        "residentevil21998", "residentevil2original",
+        "residentevil3nemesis", "residentevil3nemesis1999",
+        "residentevil5", "residentevil5goldedition",
+        "dinocrisis", "dinocrisis2",
+        "monsterhunterrise", "monsterhunterstories", "monsterhunterstories2", "monsterhunterstories2wingsofruin",
+        "ghosttrick", "ghosttrickphantomdetective",
+        "deadrisingdeluxeremaster",
+        "onimushawarlords", "onimusha2", "onimusha2samuraisdestiny",
+        "streetfighter30thanniversarycollection",
+        "megamanzerozxlegacycollection",
+        "megamanbattlenetworklegacycollectionvol1", "megamanbattlenetworklegacycollectionvol2",
+        "megamanstarforcelegacycollection",
+        "apollojusticeaceattorneytrilogy", "aceattorneyinvestigationscollection",
+        "marvelvscapcomfightingcollectionarcadeclassics",
+        "capcomarcadestadium", "capcomarcade2ndstadium", "capcomfightingcollection2",
+        "strider", "breathoffireiv", "breathoffire4",
+    ]
+
+    /// The classic Resident Evil 1, 2 and 3 are sold on GOG under the plain names that
+    /// Steam uses for the 2002 remaster and the 2019/2020 remakes (no Enigma): blocked
+    /// only for a GOG game.
+    static let enigmaGOGOnlyTitles: Set<String> = ["residentevil", "residentevil2", "residentevil3"]
+
     static func normalized(_ title: String) -> String {
         String(title.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) && $0.isASCII }.map(Character.init))
     }
@@ -871,12 +899,13 @@ enum AntiCheatPolicy {
     /// A store title often carries an edition after the name ("Fall Guys: Ultimate
     /// Knockout", "Dead by Daylight - Deluxe"): a title that starts with a listed
     /// name is matched too.
-    static func isBlocked(title: String, steamAppID: UInt32? = nil, epicAppName: String? = nil) -> Bool {
-        if let steamAppID, steamAppIDs.contains(steamAppID) { return true }
+    static func isBlocked(title: String, steamAppID: UInt32? = nil, epicAppName: String? = nil, gog: Bool = false) -> Bool {
+        if let steamAppID, steamAppIDs.contains(steamAppID) || EnigmaCurator.appIDs.contains(steamAppID) { return true }
         if let epicAppName, epicAppNames.contains(epicAppName.lowercased()) { return true }
         let name = normalized(title)
         guard !name.isEmpty else { return false }
-        if titles.contains(name) { return true }
+        if titles.contains(name) || enigmaTitles.contains(name) { return true }
+        if gog, enigmaGOGOnlyTitles.contains(name) { return true }
         // Short names (smite) only match exactly, so another game is not caught.
         return titles.contains { $0.count >= 8 && name.hasPrefix($0) }
     }
@@ -887,9 +916,52 @@ enum AntiCheatPolicy {
             return isBlocked(title: title, steamAppID: id)
         }
         if profileID.hasPrefix("epic:") { return isBlocked(title: title, epicAppName: String(profileID.dropFirst(5))) }
+        if profileID.hasPrefix("gog:") { return isBlocked(title: title, gog: true) }
         return isBlocked(title: title)
     }
 
-    static let message = "This game needs Easy Anti-Cheat, which does not run on iDeck. It cannot be installed."
-    static let shortMessage = "Easy Anti-Cheat: cannot be installed"
+    static let message = "This game needs Easy Anti-Cheat or the Enigma Protector DRM, which do not run on iDeck. It cannot be installed."
+    static let shortMessage = "Anti-cheat or DRM: cannot be installed"
+}
+
+
+/// 3.4: the Steam curator "Enigma Protector" (45127428) lists the games that ship with the
+/// Enigma Protector DRM. iDeck reads its list from Steam (the store's own curator feed),
+/// keeps the app ids for a week, and blocks those games as it blocks the fixed list.
+enum EnigmaCurator {
+    static let key = "antiCheat.enigmaCurator.v1"
+    static let dateKey = "antiCheat.enigmaCurator.date.v1"
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var cached: Set<UInt32>?
+
+    static var appIDs: Set<UInt32> {
+        lock.lock(); defer { lock.unlock() }
+        if let cached { return cached }
+        let list = Set((UserDefaults.standard.array(forKey: key) as? [Int] ?? []).map { UInt32($0) })
+        cached = list
+        return list
+    }
+
+    /// Reads the curator's list again when the kept one is older than a week.
+    static func refresh() async {
+        if let date = UserDefaults.standard.object(forKey: dateKey) as? Date, Date().timeIntervalSince(date) < 7 * 86_400 { return }
+        var found = Set<UInt32>()
+        var start = 0
+        while start < 2000 {
+            guard let url = URL(string: "https://store.steampowered.com/curator/45127428/ajaxgetfilteredrecommendations/render/?query=&start=\(start)&count=100&tagids=&sort=recent&types=0"),
+                  let (data, _) = try? await URLSession.shared.data(from: url),
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let html = json["results_html"] as? String else { break }
+            let ids = html.matches(#"data-ds-appid="(\d+)""#).compactMap { UInt32($0) }
+            found.formUnion(ids)
+            let total = (json["total_count"] as? Int) ?? 0
+            start += 100
+            if ids.isEmpty || start >= total { break }
+        }
+        guard !found.isEmpty else { return }
+        UserDefaults.standard.set(found.map { Int($0) }, forKey: key)
+        UserDefaults.standard.set(Date(), forKey: dateKey)
+        lock.withLock { cached = found }
+        AppLog.record("[enigma] \(found.count) game(s) with the Enigma Protector DRM, from Steam's Enigma Protector curator")
+    }
 }

@@ -8,11 +8,6 @@ on:
         type: boolean
         required: false
         default: false
-      build_wow64:
-        description: "Bundle WoW64 (i386 FEX and Wine) in the native IPA (enabled by default; disable only for 64-bit-only builds)"
-        type: boolean
-        required: false
-        default: true
       export_runtime_kit:
         description: "Export native runtime ZIP as an artifact for authorized Git LFS storage (requires distribution rights)"
         type: boolean
@@ -320,10 +315,21 @@ jobs:
 
       - name: Build Visual C++ bundle (extracted, never run)
         run: |
+          set -euo pipefail
           mkdir -p /tmp/vcrt-app
-          bash scripts/bundle_vcruntime.sh /tmp/vcrt-app
-          test -f /tmp/vcrt-app/vcruntime-bundle/vcruntime140.dll
-          test -f /tmp/vcrt-app/vcruntime-bundle/x86/msvcp140.dll
+          for attempt in 1 2 3; do
+            echo "Building Visual C++ bundle (attempt $attempt/3)"
+            if bash scripts/bundle_vcruntime.sh /tmp/vcrt-app; then
+              test -f /tmp/vcrt-app/vcruntime-bundle/vcruntime140.dll
+              test -f /tmp/vcrt-app/vcruntime-bundle/x86/msvcp140.dll
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "::error::Visual C++ bundle failed after 3 attempts; check Microsoft CDN connectivity."
+          exit 1
 
       - name: Verify no second Wine launch before guest and wineserver exit
         run: python3 -m unittest discover -s tests/host -p 'test_madeira_second_launch_close_contract.py' -v
@@ -420,6 +426,12 @@ jobs:
           bash -n scripts/build_madeira_dcomp.sh
           bash -n scripts/build_madeira_luajit.sh
 
+      - name: Test the on-device pairing library
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:$PATH"
+          if command -v cargo >/dev/null; then (cd rust/ideck-rppairing && cargo test --release --locked); else echo "cargo is not installed here; the build job compiles the library"; fi
+
       - name: Test downloaded Wine startup paths
         run: |
           python3 -m unittest discover -s tests/host -p 'test_runtime_loader_paths.py' -v
@@ -433,8 +445,17 @@ jobs:
       - name: Test IPA distribution integrity receipts
         run: python3 -m unittest discover -s tests/host -p 'test_ipa_distribution_audit.py' -v
 
+  xenia:
+    name: Build Xenia core for iDeck
+    uses: ./.github/workflows/xenia.yml
+
+  dukex:
+    name: Build DukeX core for iDeck
+    uses: ./.github/workflows/dukex.yml
+
   build:
     name: Build iDeck IPA
+    needs: [xenia, dukex]
     runs-on: xcode-27
     outputs:
       ipa_kind: ${{ steps.detect_ipa_kind.outputs.kind }}
@@ -447,8 +468,9 @@ jobs:
       IDECK_REQUIRE_IPHONE_DUO_SDK: '1'
       # Wine's Windows files stay inside the IPA: no runtime-* GitHub releases.
       IDECK_SPLIT_RUNTIME: '0'
-      IDECK_NATIVE_BUILD: ${{ ((github.event_name == 'workflow_dispatch') || (github.event_name == 'push' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
-      IDECK_BUILD_WOW64: ${{ ((github.event_name == 'workflow_dispatch' && inputs.build_wow64) || (github.event_name == 'push' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
+      IDECK_NATIVE_BUILD: ${{ ((github.event_name == 'workflow_dispatch') || (github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
+      # WoW64 is part of every native runtime; interface-only PR builds do not use it.
+      IDECK_BUILD_WOW64: '1'
       # The Madeira runtime is always in a native IPA. Wine Mono is never bundled:
       # the initial setup downloads and installs it on the device.
       # The Visual C++ runtimes are downloaded on the device when first needed.
@@ -457,7 +479,7 @@ jobs:
       # The profile (always unified): DXMT + Madeira D3D12 ("d3d12" payload).
       IDECK_GRAPHICS_PROFILE: unified
       IDECK_MADEIRA_GRAPHICS: d3d12
-      IDECK_ACCEPT_METAL_CONVERTER_LICENSE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.accept_converter_license) || (github.event_name == 'push' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
+      IDECK_ACCEPT_METAL_CONVERTER_LICENSE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.accept_converter_license) || (github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
 
     steps:
       - name: Checkout
@@ -495,6 +517,18 @@ jobs:
         with:
           xcode-version: 'latest-stable'
 
+      - name: Download Xenia native core
+        uses: actions/download-artifact@v8
+        with:
+          name: xenia-core
+          path: build/xenia-core
+
+      - name: Download DukeX native core
+        uses: actions/download-artifact@v8
+        with:
+          name: dukex-core
+          path: build/dukex-core
+
       - name: Validate native runtime requirements
         if: ${{ env.IDECK_NATIVE_BUILD == '1' }}
         env:
@@ -505,6 +539,23 @@ jobs:
             echo "::error::Native build requires reviewing the Apple Metal Shader Converter license and explicitly confirming permission to package the converter."
             exit 2
           fi
+
+      - name: Prepare Rust for the on-device pairing library
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:$PATH"
+          command -v rustup >/dev/null || { brew install rustup && "$(brew --prefix rustup)/bin/rustup" default stable; }
+          if ! command -v rustup >/dev/null; then echo "$(brew --prefix rustup)/bin" >> "$GITHUB_PATH"; export PATH="$(brew --prefix rustup)/bin:$PATH"; fi
+          rustup toolchain install stable --profile minimal --target aarch64-apple-ios
+          rustup default stable
+
+      - name: Restore compiled pairing library crates
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/ideck-rppairing/target
+          key: ideck-rppairing-v1-${{ runner.os }}-${{ hashFiles('rust/ideck-rppairing/Cargo.lock', 'rust/ideck-rppairing/Cargo.toml', 'rust/ideck-rppairing/src/**') }}
 
       - name: Restore incremental Xcode build intermediates
         uses: actions/cache@v5
@@ -724,6 +775,9 @@ jobs:
           IDECK_MADEIRA_GRAPHICS: ${{ env.IDECK_MADEIRA_GRAPHICS }}
           IDECK_GRAPHICS_PROFILE: ${{ env.IDECK_GRAPHICS_PROFILE }}
           IDECK_CONFIGURATION: ${{ env.IDECK_NATIVE_BUILD == '1' && 'Debug' || 'Release' }}
+          IDECK_XENIA_CORE_DIR: ${{ github.workspace }}/build/xenia-core
+          IDECK_DUKEX_CORE_DIR: ${{ github.workspace }}/build/dukex-core
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
           bash scripts/build_ipa.sh 2>&1 | tee build.log || status=$?

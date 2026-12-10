@@ -6,7 +6,11 @@ import UIKit
 /// then allocates JIT memory and detaches the debugger.
 enum StikJITHelper {
 
-    // madeira-jit.js in Copy Bundle Resources is the only script source.
+    // universal.jitscript in Copy Bundle Resources is the only script source.
+
+    /// The URL schemes of the JIT app chosen in Settings › JIT. iDeck never hands over
+    /// to another app after a failure.
+    static var jitSchemes: [String] { JITMethod.current.schemes }
 
     enum RequestError: LocalizedError {
         case scriptMissing
@@ -19,11 +23,11 @@ enum StikJITHelper {
             case .scriptMissing:
                 return "Madeira's JIT script is missing from this installation. Reinstall Madeira."
             case .invalidRequest:
-                return "Madeira could not create the StikDebug request."
+                return "iDeck could not create the JIT request."
             case .unavailable:
-                return "StikDebug is not installed. Install it, or configure Built-in StikJIT."
+                return tr("%@ is not installed. Install it or choose another method in Settings › JIT.", JITMethod.current.title)
             case .timedOut:
-                return "StikDebug did not attach to Madeira within 90 seconds. Check its pairing file and LocalDevVPN, then try again."
+                return tr("%@ did not attach to iDeck within 90 seconds. Check its pairing file and LocalDevVPN, then try again.", JITMethod.current.title)
             }
         }
     }
@@ -35,17 +39,11 @@ enum StikJITHelper {
         return try? Data(contentsOf: url)
     }
 
-    /// Check whether StikDebug is installed. `stikdebug` is its canonical scheme;
-    /// the older `stikjit` alias remains declared for compatibility.
-    static var isAvailable: Bool {
-        ["hedgehog", "stikdebug", "stikjit"].contains { scheme in
-            guard let url = URL(string: "\(scheme)://enable-jit") else { return false }
-            return UIApplication.shared.canOpenURL(url)
-        }
-    }
+    /// Whether the chosen JIT app is installed.
+    static var isAvailable: Bool { JITMethod.current.isInstalled }
 
     /// Open StikDebug with our JIT script embedded in the URL.
-    /// PID targets this running process rather than asking StikDebug to launch a
+    /// PID targets this running process rather than asking it to launch a
     /// replacement instance by bundle ID.
     static func enableJIT(completion: @escaping (Result<Void, Error>) -> Void) {
         guard let bundleID = Bundle.main.bundleIdentifier,
@@ -54,25 +52,26 @@ enum StikJITHelper {
             return
         }
         var components = URLComponents()
-        components.scheme = "hedgehog"
         components.host = "enable-jit"
         components.queryItems = [
             URLQueryItem(name: "bundle-id", value: bundleID),
             URLQueryItem(name: "pid", value: String(getpid())),
             URLQueryItem(name: "script-data", value: scriptData.base64EncodedString()),
         ]
+        let schemes = jitSchemes
+        components.scheme = schemes.first
         guard components.url != nil else {
             LogStore.shared.log("Failed to build StikJIT URL", level: .error)
             completion(.failure(RequestError.invalidRequest))
             return
         }
 
-        LogStore.shared.log("Opening Hedgehog/StikDebug to enable JIT...")
+        LogStore.shared.log("Opening \(JITMethod.current.title) to enable JIT...")
 
         whenActive {
-            openRequest(components, schemes: ["hedgehog", "stikdebug", "stikjit"]) { opened in
+            openRequest(components, schemes: schemes) { opened in
                 guard opened else {
-                    LogStore.shared.log("Hedgehog or StikDebug is not installed.", level: .error)
+                    LogStore.shared.log(RequestError.unavailable.localizedDescription, level: .error)
                     completion(.failure(RequestError.unavailable))
                     return
                 }
@@ -98,6 +97,7 @@ enum StikJITHelper {
         }
         UIApplication.shared.open(url, options: [:]) { opened in
             if opened {
+                LogStore.shared.log("[jit-handoff] request opened with \(scheme)://")
                 completion(true)
             } else {
                 openRequest(original, schemes: Array(schemes.dropFirst()), completion: completion)
@@ -144,7 +144,7 @@ enum StikJITHelper {
         ]
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: relaunchRequestedAtKey)
         whenActive {
-            openRequest(components, schemes: ["hedgehog", "stikdebug", "stikjit"], completion: completion)
+            openRequest(components, schemes: jitSchemes, completion: completion)
         }
     }
 
@@ -176,9 +176,9 @@ enum StikJITHelper {
     /// Why the last allocatePool() returned nil, in words for the person playing
     /// (the library shows it); nil after a success.
     private(set) static var poolFailure: String?
-    static let noDebuggerMessage = "JIT is switched on, but StikDebug is not attached to Madeira, so the JIT memory cannot "
-        + "be set up. This happens when JIT is enabled from StikDebug's own app list. Tap Enable JIT: StikDebug then "
-        + "reopens Madeira with Madeira's script, ready to play."
+    static let noDebuggerMessage = "JIT is switched on, but no debugger is attached to iDeck, so the JIT memory cannot "
+        + "be set up. This happens when JIT is enabled from the JIT app's own list. Tap Enable JIT: the JIT app then "
+        + "attaches with iDeck's script, ready to play."
 
     /// This app run's pool exists. The debugger detaches right after the pool is
     /// made, by design, so from then on "no debugger attached" is the normal state.
@@ -343,6 +343,105 @@ enum StikJITHelper {
             if kr == KERN_SUCCESS { vm_deallocate(mach_task_self_, addr, vm_size_t(0x8000000)) }
             LogStore.shared.log("[exe-window] could not hold [0x140000000,+128MB) at app start (kr=\(kr))", level: .error)
         }
+    }
+
+    /// Gives back what holdExecutableWindowAtLaunch() holds, which sits in [5 GB, 6 GB):
+    /// Xenia needs 512 MB in one piece below 8 GB for its JIT code, and the JIT tool can
+    /// only prepare memory there ("Xenia couldn't find room for its JIT memory"). A
+    /// native console core uses no Wine pool, so the reservations are not needed; the
+    /// Windows runtime asks for them again by itself. Returns what was released, in MB.
+    @discardableResult
+    static func releaseLaunchReservationsForNativeCore() -> Int {
+        var released = 0
+        if appPoolBase != 0 {
+            vm_deallocate(mach_task_self_, appPoolBase, vm_size_t(appPoolSize))
+            released += Int(appPoolSize >> 20)
+            appPoolBase = 0
+            appPoolSize = 0
+        }
+        if appWindowBase != 0 {
+            vm_deallocate(mach_task_self_, appWindowBase, vm_size_t(0x8000000))
+            released += 128
+            appWindowBase = 0
+        }
+        if let held = exeWinExtension {
+            vm_deallocate(mach_task_self_, held.base, vm_size_t(held.size))
+            released += Int(held.size >> 20)
+            exeWinExtension = nil
+        }
+        // The executable window the Windows runtime holds since image load (the C
+        // constructor's hold, not appWindowBase). With it kept, the freed pool left a
+        // hole starting at 0x148000000, and the core's search only tries 256 MB steps
+        // (0x140000000, 0x150000000, ...): 0x150000000+512 MB ran past the hole's end.
+        // Free, [0x140000000, ...) is one run and the first step fits.
+        if madeira_early_window_base != 0 {
+            vm_deallocate(mach_task_self_, vm_address_t(madeira_early_window_base), vm_size_t(madeira_early_window_size))
+            released += Int(madeira_early_window_size >> 20)
+            madeira_early_window_base = 0
+            madeira_early_window_size = 0
+        }
+        return released
+    }
+
+    /// Whether the core's own search would succeed: it tries 512 MB at each 256 MB step
+    /// from 4 GB up to 8 GB and needs the whole range free. Checked before the core
+    /// loads, so a failure is reported by iDeck instead of by the core's fatal alert.
+    static func coreRoomBelow8GB() -> Bool {
+        let low: UInt64 = 0x100000000, high: UInt64 = 0x200000000
+        let need: UInt64 = 0x20000000, step: UInt64 = 0x10000000
+        var runs: [(UInt64, UInt64)] = []   // free [start, end)
+        var cursor = low
+        var address = low
+        while address < high {
+            var regionAddress = vm_address_t(address)
+            var regionSize: vm_size_t = 0
+            var info = vm_region_basic_info_data_64_t()
+            var count = mach_msg_type_number_t(MemoryLayout<vm_region_basic_info_data_64_t>.size / MemoryLayout<Int32>.size)
+            var object: mach_port_t = 0
+            let kr = withUnsafeMutablePointer(to: &info) {
+                $0.withMemoryRebound(to: Int32.self, capacity: Int(count)) {
+                    vm_region_64(mach_task_self_, &regionAddress, &regionSize, VM_REGION_BASIC_INFO_64, $0, &count, &object)
+                }
+            }
+            let start = kr == KERN_SUCCESS ? min(UInt64(regionAddress), high) : high
+            if start > cursor { runs.append((cursor, start)) }
+            if kr != KERN_SUCCESS { break }
+            cursor = max(cursor, UInt64(regionAddress) + UInt64(regionSize))
+            address = UInt64(regionAddress) + UInt64(regionSize)
+        }
+        var hint = low
+        while hint + need <= high {
+            if runs.contains(where: { $0.0 <= hint && hint + need <= $0.1 }) { return true }
+            hint += step
+        }
+        return false
+    }
+
+    /// The largest free run in [4 GB, 8 GB), in MB, with where it starts: what the
+    /// console core can still claim. Logged before the core loads.
+    static func largestFreeRunBelow8GB() -> (mb: Int, base: UInt64) {
+        let low: vm_address_t = 0x100000000, high: vm_address_t = 0x200000000
+        var best: (size: vm_address_t, base: vm_address_t) = (0, low)
+        var cursor = low
+        var address = low
+        while address < high {
+            var regionAddress = address
+            var regionSize: vm_size_t = 0
+            var info = vm_region_basic_info_data_64_t()
+            var count = mach_msg_type_number_t(MemoryLayout<vm_region_basic_info_data_64_t>.size / MemoryLayout<Int32>.size)
+            var object: mach_port_t = 0
+            let kr = withUnsafeMutablePointer(to: &info) {
+                $0.withMemoryRebound(to: Int32.self, capacity: Int(count)) {
+                    vm_region_64(mach_task_self_, &regionAddress, &regionSize, VM_REGION_BASIC_INFO_64, $0, &count, &object)
+                }
+            }
+            let start = kr == KERN_SUCCESS ? min(regionAddress, high) : high
+            if start > cursor, start - cursor > best.size { best = (start - cursor, cursor) }
+            if kr != KERN_SUCCESS { break }
+            cursor = max(cursor, regionAddress + vm_address_t(regionSize))
+            address = regionAddress + vm_address_t(regionSize)
+        }
+        return (Int(best.size >> 20), UInt64(best.base))
     }
 
     /// madeira-bcd exe-window-mb, automatic: the window a game's own fixed-base

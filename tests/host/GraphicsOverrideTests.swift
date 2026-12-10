@@ -11,14 +11,14 @@ struct GraphicsOverrideTests {
         assert(GraphicsConfig.d3dOverrides(current: "dwrite=n,b;dxgi=n", enabled: false) == "dwrite=n,b")
         let config = GraphicsConfig()
         unsetenv("DXVK_HUD")
-        config.isHUDEnabled = false
+        UserDefaults.standard.set(false, forKey: GraphicsConfig.performanceHUDKey)
         config.applyGraphicsEnvironment()
         assert(String(cString: getenv("DXVK_HUD")!) == "devinfo,fps")
         assert(getenv("MTL_HUD_ENABLED") == nil)
-        config.isHUDEnabled = true
+        UserDefaults.standard.set(true, forKey: GraphicsConfig.performanceHUDKey)
         config.applyGraphicsEnvironment()
         assert(String(cString: getenv("MTL_HUD_ENABLED")!) == "1")
-        config.isHUDEnabled = false
+        UserDefaults.standard.set(false, forKey: GraphicsConfig.performanceHUDKey)
         config.applyGraphicsEnvironment()
         assert(getenv("MTL_HUD_ENABLED") == nil)
         setenv("DXVK_HUD", "fps,frametimes", 1)

@@ -15,6 +15,22 @@ class LeanDefaultsTests(unittest.TestCase):
         self.assertIn('setenv("MADEIRA_JIT_DUMP", "0", 1)', environment)
         self.assertNotIn("diagnostics.detailed", environment)
 
+    def test_wow64_disables_per_dll_trace_without_overriding_custom_logging(self):
+        environment = repo_text("iDeck/WindowsEnvironment.swift")
+        self.assertIn(
+            'static let wow64WineDebugChannels = "err+all,err-ole,err-winediag,fixme-all,warn-all,trace+process"',
+            environment,
+        )
+        start = environment.index("let needsWoW64 = actualMachine == 0x014c")
+        end = environment.index("// iDeck: the JIT pool list", start)
+        launch = environment[start:end]
+        self.assertIn("configuredWineDebug == Self.wineDebugChannels", launch)
+        self.assertIn('MadeiraConfig.get("env.WINEDEBUG") == nil', launch)
+        self.assertIn('MadeiraConfig.flag("MADEIRA_WOW64_TRACE_DLLS", fallback: false)', launch)
+        self.assertIn("if needsWoW64,", launch)
+        self.assertIn('setenv("WINEDEBUG", Self.wow64WineDebugChannels, 1)', launch)
+        self.assertNotIn("trace+loaddll", environment.split("static let wow64WineDebugChannels", 1)[1].split("\n", 1)[0])
+
     def test_the_detailed_diagnostics_switch_is_gone(self):
         report = repo_text("iDeck/BugReportView.swift")
         self.assertNotIn("Detailed diagnostics", report)

@@ -8,6 +8,14 @@
     <array>
         <dict>
             <key>CFBundleURLName</key>
+            <string>Return from the JIT app</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>ideck</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleURLName</key>
             <string>EA sign-in</string>
             <key>CFBundleURLSchemes</key>
             <array>
@@ -19,7 +27,7 @@
     <array>
         <string>stikdebug</string>
         <string>stikjit</string>
-        <string>hedgehog</string>
+        <string>localdevvpn</string>
     </array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
@@ -31,7 +39,7 @@
 		<true/>
 		<key>NSExceptionDomains</key>
 		<dict>
-			<key>ps3.update.playstation.net</key>
+			<key>download.xbox.com</key>
 			<dict>
 				<key>NSIncludesSubdomains</key>
 				<true/>
@@ -43,14 +51,16 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>iDeck never records sound. iOS asks for this only because game sound is moved from a controller's speaker to the device's own speaker.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Local network access is required for JIT activation and for Steam downloads from a PC on your network.</string>
+	<string>Local network access is required for JIT activation, for pairing this device for JIT without a computer, and for Steam downloads from a PC on your network.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_ideck._tcp</string>
+		<string>_remotepairing-pairable-host._tcp</string>
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).download.*</string>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).pairing.*</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

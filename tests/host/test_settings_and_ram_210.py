@@ -13,7 +13,7 @@ class SettingsAndRamTests(unittest.TestCase):
     def test_settings(self):
         s = read("iDeck/SettingsView.swift")
         self.assertNotIn("does not guarantee that FEX is ready", s)
-        self.assertIn('if jitMethod == "builtIn" {', s)
+        self.assertIn("JITSetupView(coordinator: coordinator)", s)
         self.assertIn("UIScreen.main.maximumFramesPerSecond > 60", s)
         self.assertIn(".disabled(notificationsDenied)", s)
         self.assertIn("if status != .authorized && status != .provisional && status != .ephemeral { downloadNotifications = false }", s)

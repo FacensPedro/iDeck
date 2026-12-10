@@ -1,0 +1,47 @@
+diff --git a/dlls/mscms/mscms.spec b/dlls/mscms/mscms.spec
+index c15359c133..5926a8c1bd 100644
+--- a/dlls/mscms/mscms.spec
++++ b/dlls/mscms/mscms.spec
+@@ -86,7 +86,7 @@
+ @ stdcall UnregisterCMMW(wstr long)
+ @ stub WcsAssociateColorProfileWithDevice
+ @ stub WcsCheckColors
+-@ stub WcsCreateIccProfile
++@ stdcall WcsCreateIccProfile(ptr long)
+ @ stub WcsDisassociateColorProfileFromDevice
+ @ stub WcsEnumColorProfiles
+ @ stdcall WcsEnumColorProfilesSize(long ptr ptr)
+diff --git a/dlls/mscms/profile.c b/dlls/mscms/profile.c
+index 395fe50dab..54d7322e20 100644
+--- a/dlls/mscms/profile.c
++++ b/dlls/mscms/profile.c
+@@ -1526,3 +1526,29 @@ HPROFILE WINAPI WcsOpenColorProfileW( PROFILE *cdm, PROFILE *camp, PROFILE *gmmp
+ 
+     return OpenColorProfileW( cdm, access, sharing, creation );
+ }
++
++/******************************************************************************
++ * WcsCreateIccProfile               [MSCMS.@]
++ *
++ * iDeck: a stub before, and Qt 6's window plugin calls it for the screen's profile, so every
++ * Qt 6 program died at its first window. Wine's profiles are ICC already: return a new handle
++ * to a copy of the same profile data in memory.
++ */
++HPROFILE WINAPI WcsCreateIccProfile( HPROFILE handle, DWORD options )
++{
++    PROFILE profile = { PROFILE_MEMBUFFER };
++    DWORD size = 0;
++    HPROFILE ret = NULL;
++
++    TRACE( "%p, %#lx\n", handle, options );
++
++    GetColorProfileFromHandle( handle, NULL, &size );
++    if (!size || !(profile.pProfileData = malloc( size ))) return NULL;
++    if (GetColorProfileFromHandle( handle, profile.pProfileData, &size ))
++    {
++        profile.cbDataSize = size;
++        ret = OpenColorProfileW( &profile, PROFILE_READ, FILE_SHARE_READ, OPEN_EXISTING );
++    }
++    free( profile.pProfileData );
++    return ret;
++}

@@ -3,13 +3,44 @@
 
 import SwiftUI
 
+/// The ways into JIT the setup offers, each with its own guide.
+enum JITGuide {
+    case onDevice, pairingFile, stikDebug
+
+    var method: JITMethod {
+        switch self {
+        case .onDevice, .pairingFile: return .builtIn
+        case .stikDebug: return .stikDebug
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .onDevice: return "iphone.radiowaves.left.and.right"
+        case .pairingFile: return "doc.badge.plus"
+        case .stikDebug: return "ant"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .onDevice: return tr("Pair on this device")
+        case .pairingFile: return tr("In-app with pairing file")
+        case .stikDebug: return method.title
+        }
+    }
+}
+
 struct IDeckFirstRunSetupView: View {
     @Environment(\.verticalSizeClass) var setupHeight
     var compactPhone: Bool { setupHeight == .compact && UIDevice.current.userInterfaceIdiom == .phone }
     @ObservedObject var coordinator: SystemCoordinator
     let onFinish: () -> Void
 
-    @AppStorage(SystemCoordinator.jitMethodKey) var jitMethod = "stikdebug"
+    @AppStorage(SystemCoordinator.jitMethodKey) var jitMethod = JITMethod.automatic.rawValue
+    /// The guide open in the JIT step; nil shows the choices.
+    @State var jitGuide: JITGuide?
+    @ObservedObject var pairing = OnDevicePairing.shared
     @ObservedObject var wineMono = WineMonoModel.shared
     @AppStorage("firstRunSetup.step.v3") var step = 0
     /// The JIT step counts as done only after a method was picked here: the stored
@@ -26,14 +57,13 @@ struct IDeckFirstRunSetupView: View {
     @State var storeClientsAfterDock = false
 
     private enum Step: Int, CaseIterable {
-        case visualCpp, wineMono, launchers, jit, summary
+        case visualCpp, wineMono, launchers, jit
         var title: String {
             switch self {
             case .visualCpp: return "Visual C++"
             case .wineMono: return "Wine Mono"
             case .launchers: return "Launchers"
             case .jit: return "JIT"
-            case .summary: return "Summary"
             }
         }
         var icon: String {
@@ -42,7 +72,6 @@ struct IDeckFirstRunSetupView: View {
             case .wineMono: return "gearshape.2.fill"
             case .launchers: return "square.grid.2x2.fill"
             case .jit: return "bolt.fill"
-            case .summary: return "checkmark.seal.fill"
             }
         }
         var tint: Color {
@@ -51,7 +80,6 @@ struct IDeckFirstRunSetupView: View {
             case .wineMono: return .purple
             case .launchers: return .red
             case .jit: return .orange
-            case .summary: return .green
             }
         }
     }
@@ -86,13 +114,14 @@ struct IDeckFirstRunSetupView: View {
         case .visualCpp: return prefixReady && vcReady
         case .wineMono: return wineMono.installed
         case .launchers: return dockReady && eaAppInstalled && ubisoftConnectInstalled
-        case .jit: return jitMethodChosen && (jitMethod != "builtIn" || coordinator.hasPairingFile)
-        case .summary: return false
+        case .jit:
+            return jitMethodChosen
+                && ((JITMethod(rawValue: jitMethod) ?? .automatic).resolved != .builtIn || coordinator.hasPairingFile)
         }
     }
 
     var body: some View {
-        let current = Step(rawValue: step) ?? .summary
+        let current = Step(rawValue: step) ?? .jit
         NavigationStack {
             ZStack {
                 background.ignoresSafeArea()
@@ -113,7 +142,6 @@ struct IDeckFirstRunSetupView: View {
                             case .wineMono: wineMonoStep
                             case .launchers: launchersStep
                             case .jit: jitStep
-                            case .summary: completeStep
                             }
                         }
                         .id(refresh)
@@ -231,7 +259,7 @@ struct IDeckFirstRunSetupView: View {
                 .tint(.white)
             }
             Spacer()
-            if current != .summary {
+            if current != .jit {
                 Button { withAnimation(.easeInOut(duration: 0.2)) { step += 1 } } label: {
                     HStack(spacing: 6) { Text("Continue"); Image(systemName: "chevron.right") }.frame(minWidth: 120)
                 }
@@ -513,49 +541,151 @@ struct IDeckFirstRunSetupView: View {
 
     var jitStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            stepHeader(.jit, "Choose how iDeck turns JIT on each time a game starts.")
-            Picker("JIT method", selection: Binding(
-                get: { jitMethodChosen ? jitMethod : "" },
-                set: { jitMethod = $0; jitMethodChosen = true })) {
-                Text("StikDebug").tag("stikdebug")
-                Text("Built-in").tag("builtIn")
-            }
-            .pickerStyle(.segmented)
-            if !jitMethodChosen {
-                note("Pick StikDebug or Built-in to finish this step.")
-            } else if jitMethod == "builtIn" {
-                componentList {
-                    statusRow("Pairing file", coordinator.hasPairingFile, detail: coordinator.hasPairingFile ? "Imported" : "Missing")
-                }
-                Button(coordinator.hasPairingFile ? "Replace pairing file" : "Import pairing file") {
-                    pairingImporterPresented = true
-                }
-                .buttonStyle(.bordered)
-                note("Built-in turns JIT on from inside iDeck with this device's pairing file.")
+            stepHeader(.jit, tr("JIT lets iDeck run Windows code and console cores. Choose how your device gets it."))
+            if let guide = jitGuide {
+                jitGuidePage(guide)
             } else {
-                note("iDeck opens StikDebug when a game starts, and StikDebug turns JIT on for it.")
+                jitChoice(.onDevice, title: tr("In-app"), symbol: "iphone.radiowaves.left.and.right",
+                          detail: !OnDevicePairing.isSupported ? tr("Needs iOS 27 or later.")
+                              : tr("Pair this device with iDeck in Settings. No computer needed."),
+                          done: pairedWith("onDevice"), enabled: OnDevicePairing.isSupported)
+                jitChoice(.pairingFile, title: tr("In-app with pairing file"), symbol: "doc.badge.plus",
+                          detail: tr("Use a pairing file made on a computer."),
+                          done: pairedWith("imported"))
+                jitChoice(.stikDebug, title: "StikDebug", symbol: "ant",
+                          detail: tr("Enable JIT with the StikDebug app."),
+                          done: jitMethodChosen && jitMethod == JITMethod.stikDebug.rawValue)
+                Button(tr("I'll do this later")) { step = 0; onFinish() }
+                .font(.subheadline)
+                .frame(maxWidth: .infinity)
+                note(tr("You can change the JIT method or import a pairing file from Settings › JIT."))
             }
         }
     }
 
-    // MARK: - Summary
+    /// The built-in method is chosen and its pairing came from `source`.
+    private func pairedWith(_ source: String) -> Bool {
+        jitMethodChosen && jitMethod == JITMethod.builtIn.rawValue && coordinator.hasPairingFile
+            && (UserDefaults.standard.string(forKey: SystemCoordinator.pairingSourceKey) ?? "imported") == source
+    }
 
-    var completeStep: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            stepHeader(.summary, "Everything iDeck needs. Unfinished items can be completed later from Settings.")
-            componentList {
-                statusRow("Visual C++", prefixReady && vcReady)
-                Divider().overlay(hairline).padding(.leading, 43)
-                statusRow("Wine Mono", wineMono.installed, badge: false)
-                Divider().overlay(hairline).padding(.leading, 43)
-                statusRow("Madeira Dock", MadeiraDock.clientInstalled)
-                Divider().overlay(hairline).padding(.leading, 43)
-                statusRow("EA app", eaAppInstalled)
-                Divider().overlay(hairline).padding(.leading, 43)
-                statusRow("Ubisoft Connect", ubisoftConnectInstalled)
-                Divider().overlay(hairline).padding(.leading, 43)
-                statusRow("JIT method", done(.jit), detail: !jitMethodChosen ? "Not chosen" : (jitMethod == "builtIn" ? "Built-in" : "StikDebug"))
+    private func jitChoice(_ guide: JITGuide, title: String, symbol: String, detail: String,
+                           done: Bool, enabled: Bool = true) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) { jitGuide = guide }
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).font(.title2).foregroundStyle(.orange).frame(width: 36)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.headline).foregroundStyle(.white)
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                if done {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                } else {
+                    Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.5)
+    }
+
+    @ViewBuilder
+    private func jitGuidePage(_ guide: JITGuide) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: guide.symbol).font(.title2).foregroundStyle(.orange).frame(width: 36)
+            Text(guide.title).font(.title3.bold()).foregroundStyle(.white)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        switch guide {
+        case .onDevice:
+            jitPoint(1, tr("Turn on Wi-Fi, then tap Start pairing and allow Local Network access."),
+                     done: pairing.phase != .idle || pairedWith("onDevice"))
+            jitPoint(2, tr("Open Settings › Privacy & Security › Developer Mode, scroll down and tap “Pair with iDeck”. Keep Wi-Fi on."),
+                     done: pairing.isShowingPin || pairedWith("onDevice"))
+            jitPoint(3, tr("Enter the code iDeck shows. It is also sent as a notification."),
+                     done: pairedWith("onDevice"))
+            jitPoint(4, tr("Install LocalDevVPN and connect it."))
+            OnDevicePairingPanel()
+        case .pairingFile:
+            jitPoint(1, tr("Import this device's pairing file."), done: coordinator.hasPairingFile)
+            Link(tr("How to create a pairing file"), destination: LocalDevVPN.pairingGuide)
+                .font(.subheadline)
+            jitPoint(2, tr("Install LocalDevVPN and connect it."))
+            jitPoint(3, tr("When you play, iDeck turns JIT on by itself."))
+            if coordinator.hasPairingFile {
+                Button(tr("Replace pairing file")) { pairingImporterPresented = true }
+                    .buttonStyle(.bordered)
+            }
+        case .stikDebug:
+            jitPoint(1, tr("Install StikDebug and import this device's pairing file there."),
+                     done: JITMethod.stikDebug.isInstalled)
+            Link(tr("Install StikDebug"), destination: LocalDevVPN.stikDebugDownload)
+                .font(.subheadline)
+            jitPoint(2, tr("Install LocalDevVPN and connect it."))
+            jitPoint(3, tr("When you play, iDeck opens StikDebug to enable JIT, then comes back."))
+        }
+        if guide == .onDevice && pairedWith("onDevice") {
+            Label(tr("Paired on this device"), systemImage: "checkmark.circle.fill")
+                .font(.headline).foregroundStyle(.green)
+        }
+        if guide == .onDevice && !pairedWith("onDevice") {
+            primaryButton(tr("Start pairing"), systemImage: "dot.radiowaves.left.and.right", disabled: pairing.active) {
+                pairing.start {
+                    try coordinator.storeOnDevicePairing($0)
+                    jitMethodChosen = true
+                }
+            }
+        } else if guide == .pairingFile && !coordinator.hasPairingFile {
+            primaryButton(tr("Import pairing file"), systemImage: "folder", disabled: false) { pairingImporterPresented = true }
+        } else {
+            primaryButton(guide == .onDevice ? tr("Continue") : tr("Use %@", guide.method.title),
+                          systemImage: "arrow.right", disabled: false) {
+                jitMethod = guide.method.rawValue
+                jitMethodChosen = true
+                coordinator.jitMethodChanged()
+                jitGuide = nil
+                step = 0
+                onFinish()
             }
         }
+        if let error = coordinator.jitRequestError {
+            Label(error, systemImage: "exclamationmark.circle.fill")
+                .font(.subheadline).foregroundStyle(.red)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        Button(tr("Back to options")) {
+            pairing.cancel()
+            withAnimation(.easeInOut(duration: 0.2)) { jitGuide = nil }
+        }
+        .font(.subheadline)
+        .frame(maxWidth: .infinity, minHeight: 44)
+    }
+
+    private func jitPoint(_ number: Int, _ text: String, done: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            ZStack {
+                if done {
+                    Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.green)
+                } else {
+                    Text("\(number)").font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                }
+            }
+            .frame(width: 26, height: 26)
+            .background((done ? Color.green : Color.orange).opacity(0.18), in: Circle())
+            .accessibilityHidden(true)
+            Text(text).font(.subheadline).foregroundStyle(done ? Color.secondary : Color.white)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

@@ -72,9 +72,11 @@ class FailedSessionWineLog(unittest.TestCase):
         end = read("iDeck/Application/SystemCoordinator+SessionEnd.swift")
         self.assertIn("Self.keepFailedSessionLog(game: endedGame ?? \"unknown\", since: wineLogStartOffset)", end)
         screen = read("iDeck/Presentation/BugReport/BugReportScreen.swift")
-        self.assertIn('tr("Copy Wine log of the last failed launch")', screen)
+        # 3.3.1: one row per log, with its own Copy button.
+        self.assertIn('logRow(tr("Wine log of the last failed launch")', screen)
+        self.assertIn("copy: { model.copyFailedWineLog() }", screen)
         loc = read("iDeck/Localization.swift")
-        self.assertIn('"Copy Wine log of the last failed launch": ["pt":', loc)
+        self.assertIn('"Wine log of the last failed launch": ["pt":', loc)
 
 
 class UbisoftIntegrity(unittest.TestCase):
@@ -201,7 +203,8 @@ class QuickLookAdoption(unittest.TestCase):
         screen = read("iDeck/Presentation/BugReport/BugReportScreen.swift")
         self.assertIn("import QuickLook", screen)
         self.assertIn(".quickLookPreview($model.previewURL)", screen)
-        self.assertIn('tr("Preview before sharing")', screen)
+        self.assertIn('previewButton { model.previewReport() }', screen)
+        self.assertIn('preview: { model.previewLog(', screen)
         model = read("iDeck/Presentation/BugReport/BugReportModel.swift")
         self.assertIn("func previewReport()", model)
         self.assertIn("try await WineLogClipboard.redactedSnapshot(from: url, name: name)", model)
@@ -373,7 +376,9 @@ class Release32(unittest.TestCase):
 
     def test_landscape_hollow_knight_120hz(self):
         app = read("iDeck/iDeckApp.swift")
-        self.assertIn("supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {\n        .landscape", app)
+        self.assertIn("supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {\n        GameOrientationLock.mask", app)
+        self.assertIn("if gameActive { return .landscape }", app)
+        self.assertIn("UIInterfaceOrientationPortrait", read("iDeck.xcodeproj/project.pbxproj"))
         self.assertIn('static let automaticOnly: Set<String> = ["steam:367520", "gog:1308320804"]',
                       read("iDeck/SessionCompatibility.swift"))
         self.assertIn("isOn: promotion ? $coordinator.isMaxRefreshRateEnabled : .constant(false))",

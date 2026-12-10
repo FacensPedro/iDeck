@@ -112,24 +112,13 @@ class MadeiraD3D11ProfileTests(unittest.TestCase):
         (self.app / "d3d12").mkdir()
         self.assertTrue(any("D3D12 payload directory" in error for error in self.inspect()))
 
-    def test_d3d11_rejects_wow64_pe_tree(self):
-        for relative in ("i386-windows",):
-            with self.subTest(path=relative):
-                directory = self.app / relative
-                directory.mkdir()
-                (directory / "ntdll.dll").write_bytes(pe(0x8664))
-                self.assertTrue(any("must not bundle WoW64" in err for err in self.inspect()))
-                (directory / "ntdll.dll").unlink()
-                directory.rmdir()
-
-    def test_d3d11_rejects_wow64_host_modules(self):
-        for root in (self.app,):
-            for name in ("xtajit.dll", "wow64.dll", "wow64win.dll"):
-                with self.subTest(name=name, root=root.name):
-                    path = root / "aarch64-windows" / name
-                    path.write_bytes(pe(0xAA64))
-                    self.assertTrue(any("must not bundle WoW64" in err for err in self.inspect()))
-                    path.unlink()
+    def test_d3d11_keeps_the_mandatory_wow64_payload(self):
+        directory = self.app / "i386-windows"
+        directory.mkdir()
+        (directory / "ntdll.dll").write_bytes(pe(0x014C))
+        for name in ("xtajit.dll", "wow64.dll", "wow64win.dll"):
+            (self.app / "aarch64-windows" / name).write_bytes(pe(0xAA64))
+        self.assertFalse(any("must not bundle WoW64" in err for err in self.inspect()))
 
     def test_d3d11_requires_real_i386_pe_and_host_modules_for_wow64(self):
         self.assertTrue(any(

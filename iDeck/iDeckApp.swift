@@ -8,6 +8,7 @@ struct iDeckApp: App {
 
     init() {
         ISOStamp.warmUp()
+        JITMethod.migrateStoredChoice()
         // No shared URL cache: every response through URLSession.shared and the
         // default configurations was kept in RAM and in CFNetwork's Cache.db
         // (sqlite). Downloads write to disk themselves, and artwork has its own cache.
@@ -22,6 +23,7 @@ struct iDeckApp: App {
         // As MadeiraApp.init: host pads as Windows.Gaming.Input gamepads, and no
         // Metal HUD insights; madeira.cfg values exported later win.
         setenv("MTL_HUD_INSIGHTS_ENABLED", "0", 0)
+        GraphicsConfig.applyPerformanceHUD()
         setenv("MADEIRA_WGI_HOST_PADS", "1", 0)
         // MP4/MOV video (Media Foundation's source on winegstreamer: FFmpeg,
         // VideoToolbox) for 64-bit games too; Madeira gives them only WMA by
@@ -46,7 +48,6 @@ struct iDeckApp: App {
         // iOS crash reports (MetricKit) for wineserver and loader crashes in-process.
         IOSCrashDiagnostics.shared.start()
         GameOrientationLock.install()
-        VirtualPadStyle.install()
         SystemCoordinator.removeLegacyFailedWineLog()
         if JailbreakEnvironment.isJailbroken || JailbreakEnvironment.isTrollStore {
             AppLog.record("[jailbreak] \(JailbreakEnvironment.summary): StikDebug and GetMoreRam are not needed when the system grants them")
@@ -66,28 +67,56 @@ struct iDeckApp: App {
     }
 }
 
-/// 3.3: iDeck runs in landscape only, in the library as in a game: the library,
-/// the stores and the games are laid out for one shape.
+/// iDeck turns with the device in the library, the stores and Settings; a game (a
+/// Windows session, or a console core's window) is drawn for one shape, so it keeps
+/// landscape while it launches, runs and closes.
 final class IDeckAppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        .landscape
+        GameOrientationLock.mask
     }
 }
 
 @MainActor
 enum GameOrientationLock {
-    /// Turns the screen to landscape if iDeck opened while the device was held upright.
-    nonisolated static func install() {
+    /// True while a console core owns the screen (set by the console launchers).
+    nonisolated(unsafe) static var nativeCoreActive = false
+
+    nonisolated static var gameActive: Bool {
+        if nativeCoreActive { return true }
+        switch SessionLifecycle.shared.state {
+        case .launching, .running, .closing: return true
+        default: return false
+        }
+    }
+
+    /// Landscape during a game; otherwise every way up the device supports.
+    nonisolated static var mask: UIInterfaceOrientationMask {
+        if gameActive { return .landscape }
+        return UIDevice.current.userInterfaceIdiom == .pad ? .all : .allButUpsideDown
+    }
+
+    /// Applies the mask now: turns to landscape when a game starts, and lets the screen
+    /// follow the device again when it ends. Also called once at launch.
+    nonisolated static func refresh() {
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
-                for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-                    scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { error in
-                        AppLog.record("[orientation] landscape not applied: \(error.localizedDescription)")
+                let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+                for scene in scenes {
+                    for window in scene.windows { window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations() }
+                    if gameActive {
+                        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { error in
+                            AppLog.record("[orientation] landscape not applied: \(error.localizedDescription)")
+                        }
                     }
                 }
             }
         }
     }
-}
 
+    /// Follows the session state: landscape for a game, free again afterwards.
+    nonisolated static func install() {
+        SessionLifecycle.shared.observe { _, _ in refresh() }
+        refresh()
+    }
+}

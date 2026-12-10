@@ -761,6 +761,17 @@ enum DockInstallers {
             || name.contains("visual c++") || name.contains("vc++") || name.contains("vcredist")
     }
 
+    /// iDeck: the EA app's own installer (EAappInstaller / EA Desktop / Origin setup) that
+    /// an EA game ships in its redist folder. iDeck installs the EA app into the prefix
+    /// itself, without Wine; running the installer in a 32-bit child failed with exit
+    /// 1722 and ended the session (Burnout Paradise Remastered, 2026-12-07).
+    nonisolated static func isEAAppInstaller(_ process: SteamInstallProcess) -> Bool {
+        let file = (process.executable.split(separator: "\\").last.map(String.init) ?? "").lowercased()
+        let name = process.run.name.lowercased()
+        return file.hasPrefix("eaappinstaller") || file.hasPrefix("eadesktopsetup") || file.hasPrefix("originthinsetup")
+            || file.hasPrefix("originsetup") || name.contains("eadesktopsetup") || name.contains("ea app")
+    }
+
     nonisolated static var bundleHas32Bit: Bool { bundled("i386-windows") }
     nonisolated static var bundleHasMsiexec: Bool {
         ["aarch64-windows", "arm64ec-windows", "i386-windows"].contains { bundled($0 + "/msiexec.exe") }
@@ -975,6 +986,12 @@ enum DockInstallers {
             pending.removeAll { Self.isVCRedist($0) }
             LogStore.shared.log("[dock-installers] app=\(app) Visual C++ redistributables skipped (\(vcRedist.count)): "
                 + "iDeck's bundled VC++ runtimes are used")
+        }
+        // iDeck: the EA app's installer is left out too: iDeck puts the EA app into the prefix itself.
+        let eaInstallers = pending.filter { Self.isEAAppInstaller($0) }
+        if !eaInstallers.isEmpty {
+            pending.removeAll { Self.isEAAppInstaller($0) }
+            LogStore.shared.log("[dock-installers] app=\(app) EA app installer skipped (\(eaInstallers.count)): iDeck installs the EA app itself")
         }
         var ledger = DockInstallLedger.load(prefix: prefix)
         // Programs the game's last batch started but never saw exit (absorbResults).

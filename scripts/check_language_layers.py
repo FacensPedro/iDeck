@@ -64,6 +64,9 @@ def check(root: pathlib.Path) -> list[str]:
     for path in sources:
         if path.suffix != ".cpp" or path.resolve() in unity_parts:
             continue
+        # The vendored UnRAR library is reached through SteamLZMA/RarExtract.cpp's extern "C".
+        if "ThirdParty" in path.parts and "unrar" in path.parts:
+            continue
         text = path.read_text(errors="replace")
         own_header = path.with_suffix(".hpp").name
         if 'extern "C"' not in text and own_header not in mm_text:

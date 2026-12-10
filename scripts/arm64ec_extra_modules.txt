@@ -25,3 +25,5 @@ dlls/bluetoothapis/arm64ec-windows/bluetoothapis.dll
 dlls/inetcomm/arm64ec-windows/inetcomm.dll
 # DirectX Transform's module (a program's old effects code loads it by name)
 dlls/dxtrans/arm64ec-windows/dxtrans.dll
+# LDAP client (RPCS3 imports it; the x86 farm has it)
+dlls/wldap32/arm64ec-windows/wldap32.dll

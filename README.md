@@ -11,7 +11,7 @@
 - **Graphics:** DXMT, WineMetal and Direct3D 12 integration, with graphics options including MetalFX and experimental alternative renderers.
 - **Game controls:** Game controller and touch-input support.
 - **Runtime setup:** Wine prefixes, Madeira Dock, Wine Mono, Wine Gecko and Visual C++ dependency preparation.
-- **JIT:** Integration with StikDebug for devices and configurations that support it.
+- **JIT:** StikDebug or the built-in StikJIT (with on-device pairing on iOS 27), for devices and configurations that support it.
 - **Diagnostics:** Wine logs, runtime status and troubleshooting information.
 
 Feature availability depends on the build configuration, installed runtime components and device compatibility.
@@ -23,7 +23,7 @@ Feature availability depends on the build configuration, installed runtime compo
 - A complete **Madeira-native** build to run Windows software.
 - Working JIT permissions and a compatible Wine environment when required.
 
-Building from source requires macOS, Xcode with the iOS 27 SDK and the appropriate native toolchains. Some optional graphics components have separate licensing requirements.
+Building from source requires macOS, Xcode with the iOS 27 SDK and the appropriate native toolchains. Some optional graphics components have separate licensing requirements. The on-device pairing library needs Rust ([rustup](https://rustup.rs)): `scripts/build_ipa.sh` builds it; run `rust/ideck-rppairing/build.sh` once before building in Xcode.
 
 ## Installation
 

@@ -22,6 +22,9 @@ struct GameRecommendation: Equatable {
     /// Game details › Older NVIDIA card (Direct3D 9) (LibraryBCD.swift, D3D9Identity).
     var olderNvidia: Bool? = nil
     var wineVCRT: Bool? = nil
+    /// 3.4: the program that gets Microsoft's XACT 3.1 and XAudio2 2.1 instead of Wine's,
+    /// whose XACT leaves its sound silent (winetricks xact; Wine bug 49696).
+    var nativeXACTProgram: String? = nil
     /// Game details › Fast synchronization (LibraryEntry.fastSync).
     var fastSync: Bool? = nil
     /// Game details › Fast semaphore waits (LibraryEntry.semaphoreFastPath).
@@ -665,15 +668,19 @@ enum GameRecommendations {
     /// on the loading screen), and the game stayed on the loading screen with four
     /// threads waiting on one lock. wined3d's no3d renderer gives DirectDraw what it
     /// asks without any OpenGL; Direct3D 9 still goes through DXMT.
+    /// v2 (3.4): no sound at all. The game plays everything through XACT 3.1 (COM,
+    /// xactengine3_1), and Wine's own XACT gave it a mastering voice that only ever
+    /// carried silence; Microsoft's XACT and XAudio2 from the DirectX runtime play it.
     static let bully = GameRecommendation(
-        id: "bully", title: "Bully: Scholarship Edition", version: 1,
+        id: "bully", title: "Bully: Scholarship Edition", version: 2,
         config: """
         # Madeira's recommended settings for Bully: Scholarship Edition.
         # Reset to Recommended, at the bottom of the game's settings, brings them back.
         env.WINE_D3D_CONFIG = renderer=no3d
         env.MADEIRA_EC_HOOK_TRACE = 0
         \(sharedRuntime)
-        """)
+        """,
+        nativeXACTProgram: "Bully.exe")
 
     static let all = [bully, rdr2Steam, rdr2Other, gta5EnhancedSteam, gta5EnhancedOther, ghostOfTsushima, godOfWar, horizonZeroDawn,
                       darkSoulsRemastered, darkSoulsIII, dragonAgeInquisition, falloutNewVegas, fallout3, blackOps2, blackFlag, crashBandicootNSane, bioshock, standard]

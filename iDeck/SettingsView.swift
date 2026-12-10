@@ -9,17 +9,19 @@ struct SettingsView: View {
     var openStore: (SystemCoordinator.StoreClient) -> Void
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
+    func dismissSettings() { dismiss() }
     @StateObject var inputManager = InputManager.shared
     @AppStorage("controllerLeftSensitivity") var controllerLeftSensitivity = 1.0
     @AppStorage("controllerRightSensitivity") var controllerRightSensitivity = 1.0
     @AppStorage("controllerDeadzone") var controllerDeadzone = 0.10
     @AppStorage(VirtualXboxController.enabledKey) var virtualXboxController = false
     @AppStorage(VirtualSwap.enabledKey) var virtualSwap = true
+    @AppStorage(GraphicsConfig.performanceHUDKey) var performanceHUD = false
     @State var autoDLLNotice: String?
     @AppStorage("wineJITPoolMiB") var wineJITPoolMiB = 560
     @AppStorage(BackgroundDownloads.continuedKey) var continueDownloadsInBackground = true
     @AppStorage(BackgroundDownloads.notificationsKey) var downloadNotifications = true
-    @AppStorage(SystemCoordinator.jitMethodKey) var jitMethod = "stikdebug"
+    @AppStorage(SystemCoordinator.jitMethodKey) var jitMethod = JITMethod.automatic.rawValue
     @State var winePoolChangeRequiresRestart = false
     @AppStorage(ResourceGovernor.pauseInBackgroundKey) var pauseGamesInBackground = true
     @StateObject var updater = UpdateChecker()
@@ -36,7 +38,7 @@ struct SettingsView: View {
     @ObservedObject var externalDrives = ExternalDrives.shared
     @State var isGOGSignInPresented = false
     @State var isEpicSignInPresented = false
-    @State var isPairingImporterPresented = false
+    @State var isJITSetupPresented = false
     /// iDeck's notifications were refused in iOS Settings.
     @State var notificationsDenied = false
     @AppStorage(AppLanguage.storageKey) var appLanguage = AppLanguage.system.rawValue
@@ -98,10 +100,6 @@ struct SettingsView: View {
                     .accessibilityHint(tr("Opens the initial setup again"))
 
                     languagePicker
-                    NavigationLink { updatesPage } label: {
-                        SettingsRow(icon: "arrow.triangle.2.circlepath", color: .blue, title: tr("Updates"),
-                                    value: "v\(updater.currentVersion)")
-                    }
                 }
 
                 settingsSection(title: tr("Support")) {
@@ -117,10 +115,6 @@ struct SettingsView: View {
         .sheet(isPresented: $isSteamSignInPresented) { SteamSignInView() }
         .sheet(isPresented: $isGOGSignInPresented) { GOGSignInView() }
         .sheet(isPresented: $isEpicSignInPresented) { EpicSignInView() }
-        .fileImporter(isPresented: $isPairingImporterPresented,
-                      allowedContentTypes: [.propertyList, .xml, .json, .data]) { result in
-            if case .success(let url) = result { coordinator.importPairingFile(at: url) }
-        }
         .task {
             inputManager.refreshControllers()
             coordinator.refreshJITStatus()

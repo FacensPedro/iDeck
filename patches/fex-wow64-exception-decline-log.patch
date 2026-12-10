@@ -1,0 +1,56 @@
+diff --git a/Source/Windows/WOW64/Module.cpp b/Source/Windows/WOW64/Module.cpp
+index ed55cf668..9ed85c0fb 100644
+--- a/Source/Windows/WOW64/Module.cpp
++++ b/Source/Windows/WOW64/Module.cpp
+@@ -1852,7 +1852,18 @@ bool BTCpuResetToConsistentStateImpl(EXCEPTION_POINTERS* Ptrs) {
+   // TLS.ThreadState() themselves), so the honest answer is "not handled": return false and let
+   // wow64.dll/ntdll dispatch the original exception.
+   // CurrentTEB() falls back to x18 when the TSD slot is not populated yet, and iOS zeroes x18.
++  // iDeck 3.3.1: name every non-access-violation exception this module turns down, and why.
++  // Ubisoft Connect's upc.exe died on a guest int3 (brk #0 in GuestSignal_SIGTRAP) that reached
++  // the 64-bit side as c000001d at the host pc; this line says whether it got here at all.
++  const auto NoteDecline = [&](const char* Why) {
++    static std::atomic<int> Count {};
++    if (Exception->ExceptionCode != EXCEPTION_ACCESS_VIOLATION && Count.fetch_add(1) < 24) {
++      LogMan::Msg::EFmt("[wow-rtcs] declined code={:#x} pc={:#x} dispatcher={} why={}", static_cast<uint32_t>(Exception->ExceptionCode),
++                        Context->Pc, IsDispatcherAddress(Context->Pc) ? 1 : 0, Why);
++    }
++  };
+   if (!TLS.TEB) {
++    NoteDecline("no TEB");
+     return false;
+   }
+ 
+@@ -1865,6 +1876,7 @@ bool BTCpuResetToConsistentStateImpl(EXCEPTION_POINTERS* Ptrs) {
+       // Process-wide, not per-thread: a commit-on-demand fault is still ours to satisfy.
+       return true;
+     }
++    NoteDecline("no FEX thread state");
+     return false;
+   }
+ 
+@@ -1928,6 +1940,7 @@ bool BTCpuResetToConsistentStateImpl(EXCEPTION_POINTERS* Ptrs) {
+   }
+ 
+   if (!Thread || !IsAddressInJit(Context->Pc)) {
++    NoteDecline(!Thread ? "no thread" : "pc outside the JIT");
+     return false;
+   }
+ 
+@@ -1943,7 +1956,16 @@ bool BTCpuResetToConsistentStateImpl(EXCEPTION_POINTERS* Ptrs) {
+   LogMan::Msg::DFmt("pc: {:X} eip: {:X}", Context->Pc, WowContext.Eip);
+ 
+   auto& Fault = Thread->CurrentFrame->SynchronousFaultData;
++  const bool Generated = Fault.FaultToTopAndGeneratedException;
++  const auto HostCode = static_cast<uint32_t>(Exception->ExceptionCode);
+   *Exception = FEX::Windows::HandleGuestException(Fault, *Exception, WowContext.Eip, WowContext.Eax, WowContext.Ecx);
++  if (HostCode != EXCEPTION_ACCESS_VIOLATION) {
++    static std::atomic<int> Count {};
++    if (Count.fetch_add(1) < 24) {
++      LogMan::Msg::EFmt("[wow-rtcs] guest exception code={:#x} (host {:#x}) eip={:#x} generated={}", static_cast<uint32_t>(Exception->ExceptionCode),
++                        HostCode, WowContext.Eip, Generated ? 1 : 0);
++    }
++  }
+   if (Exception->ExceptionCode == EXCEPTION_SINGLE_STEP) {
+     WowContext.EFlags &= ~(1 << FEXCore::X86State::RFLAG_TF_RAW_LOC);
+   }

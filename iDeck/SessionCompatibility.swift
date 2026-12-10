@@ -174,6 +174,8 @@ enum MemoryGuard {
     static let overrideKey = "compatibility.memoryOverride.v1"
     /// What the session sampler keeps while a game runs, read after iDeck restarts.
     static let sessionGameKey = "diagnostics.sessionGameID"
+    /// 3.3.1: set while the game is paused because iDeck is in the background.
+    static let backgroundKey = "diagnostics.sessionPausedInBackground"
     static let lowestAvailableKey = "diagnostics.sessionLowestAvailableMiB"
     static let peakKey = "diagnostics.sessionPeakMiB"
     /// Below this, at the last sample before iDeck stopped, the stop counts as iOS's memory limit.
@@ -207,6 +209,16 @@ enum MemoryGuard {
         guard sessionWasRunning, let game = defaults.string(forKey: sessionGameKey), !game.isEmpty else { return }
         let lowest = defaults.object(forKey: lowestAvailableKey) as? Int ?? -1
         let peak = defaults.object(forKey: peakKey) as? Int ?? -1
+        // 3.3.1: iDeck was in the background with the game paused, and iOS ended it there
+        // (as it ends any suspended app). Not the game's crash: it is not counted as one.
+        if defaults.object(forKey: backgroundKey) != nil {
+            defaults.removeObject(forKey: backgroundKey)
+            let reason = "iOS closed iDeck while it was in the background (the game was paused there); the game did not crash"
+            LaunchReport.finish(game: game, reason: reason, ntstatus: nil, runtimeTrap: false, appStopped: false)
+            AppLog.record("[memory-guard] \(game): \(reason); peak \(peak) MiB")
+            defaults.removeObject(forKey: sessionGameKey)
+            return
+        }
         let memory = wasMemoryKill(lowestAvailableMiB: lowest)
         let reason = memory
             ? "iOS stopped iDeck for lack of memory while the game ran (\(lowest) MiB left at the last sample)"
@@ -302,7 +314,11 @@ enum DependencyCheck {
     /// without a file (API sets): never reported missing.
     static let providedPrefixes = ["api-ms-", "ext-ms-", "msvcp", "msvcr", "vcruntime", "vcomp", "concrt", "ucrtbase",
                                    "mfc", "d3dx", "d3dcompiler", "xinput", "xaudio", "x3daudio", "xapofx", "steam_api",
-                                   "openal", "physxloader", "nvcuda", "nvapi", "amd_ags", "galaxy"]
+                                   "openal", "physxloader", "nvcuda", "nvapi", "amd_ags", "galaxy",
+                                   // 3.3.1: AMD's Mantle (Dragon Age: Inquisition, Battlefield 4) is
+                                   // loaded only when present, as on any non-AMD PC; wldap32 ships in
+                                   // the runtime (arm64ec_extra_modules) but not as a file the check sees.
+                                   "mantle", "wldap32"]
 
     /// Plain DirectX libraries (no COM registration, no device access) that Wine may or
     /// may not carry under every name: looked up in the system folders like any other
@@ -347,11 +363,13 @@ enum DependencyCheck {
             return nil
         }
         var imports: [String] = []
+        var importedNames = Set<String>()
         func addName(at nameOffset: Int) {
+            guard nameOffset >= 0, nameOffset < data.count else { return }
             var end = nameOffset
             while end < data.count, data[end] != 0, end - nameOffset < 256 { end += 1 }
             let name = String(decoding: data[nameOffset..<end], as: UTF8.self).lowercased()
-            if !name.isEmpty && !imports.contains(name) { imports.append(name) }
+            if !name.isEmpty && importedNames.insert(name).inserted { imports.append(name) }
         }
         if magic == 0x10B || magic == 0x20B, let importRVA = u32(directories + 8), importRVA != 0, var d = offset(importRVA) {
             for _ in 0..<512 {
@@ -409,21 +427,37 @@ enum DependencyCheck {
                 .filter { $0.pathExtension.lowercased() == "dll" }.map { ($0.lastPathComponent.lowercased(), $0) },
             uniquingKeysWith: { first, _ in first })
         var queue = info.imports
+        var queueIndex = 0
         var seen = Set<String>()
         var localScanned = 0
-        while let name = queue.first {
-            queue.removeFirst()
+        var directoryNames: [String: [String: String]] = [:]
+        let systemNames = Set(systemFolders.flatMap {
+            (try? FileManager.default.contentsOfDirectory(atPath: $0.path))?.map { $0.lowercased() } ?? []
+        })
+        func actualName(_ component: String, in folder: URL) -> String? {
+            let key = folder.standardizedFileURL.path
+            if directoryNames[key] == nil {
+                let names = (try? FileManager.default.contentsOfDirectory(atPath: key)) ?? []
+                directoryNames[key] = Dictionary(names.map { ($0.lowercased(), $0) },
+                                                  uniquingKeysWith: { first, _ in first })
+            }
+            return directoryNames[key]?[component.lowercased()]
+        }
+        while queueIndex < queue.count {
+            let name = queue[queueIndex]
+            queueIndex += 1
             guard seen.insert(name).inserted, seen.count <= 400 else { continue }
             result.checked += 1
-            // An import may name a path relative to the program ("Core\\Activation64.dll",
-            // EA's activation library): look it up there, by each component's case.
+            // An import may name a path relative to the program; resolve components
+            // through cached directory indexes instead of listing the folder per DLL.
             var localFile = localNames[name]
             if localFile == nil, name.contains("\\") || name.contains("/") {
                 var url: URL? = gameFolder
                 for part in name.split(whereSeparator: { $0 == "\\" || $0 == "/" }).map(String.init) where !part.isEmpty {
-                    guard let folder = url, part != "..",
-                          let match = (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?
-                            .first(where: { $0.lowercased() == part }) else { url = nil; break }
+                    guard let folder = url, part != "..", let match = actualName(part, in: folder) else {
+                        url = nil
+                        break
+                    }
                     url = folder.appendingPathComponent(match)
                 }
                 localFile = url
@@ -440,8 +474,7 @@ enum DependencyCheck {
                 continue
             }
             if isProvided(name) { continue }
-            let found = systemFolders.contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent(name).path) }
-            if !found { result.missing.append(name) }
+            if !systemNames.contains(name) { result.missing.append(name) }
         }
         return result
     }

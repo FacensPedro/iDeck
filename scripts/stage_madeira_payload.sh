@@ -10,10 +10,11 @@ GRAPHICS="${IDECK_MADEIRA_GRAPHICS:-d3d12}"
 [[ "$GRAPHICS" == "d3d11" || "$GRAPHICS" == "d3d12" ]] || {
   echo "ERROR: unsupported Madeira graphics profile: $GRAPHICS" >&2; exit 2;
 }
-[[ "${IDECK_BUILD_WOW64:-0}" == "0" || "${IDECK_BUILD_WOW64:-0}" == "1" ]] || {
-  echo "ERROR: IDECK_BUILD_WOW64 must be 0 or 1." >&2
+if [[ "${IDECK_BUILD_WOW64:-1}" != "1" ]]; then
+  echo "ERROR: WoW64 is mandatory; refusing to stage an x64-only runtime." >&2
   exit 2
-}
+fi
+export IDECK_BUILD_WOW64=1
 
 [[ -d "$APP" ]] || { echo "ERROR: missing iDeck.app: $APP" >&2; exit 2; }
 [[ -d "$SOURCE" ]] || { echo "ERROR: Madeira compiled resources missing: $SOURCE" >&2; exit 2; }
@@ -51,12 +52,6 @@ if [[ "$GRAPHICS" == "d3d11" ]]; then
       rm -f "$APP/$folder/$module"
     done
   done
-  if [[ "${IDECK_BUILD_WOW64:-0}" == "0" ]]; then
-    for module in xtajit.dll wow64.dll wow64win.dll; do
-      rm -f "$APP/aarch64-windows/$module"
-    done
-    rm -rf "$APP/i386-windows"
-  fi
   rm -rf "$APP/d3d12"
 fi
 
@@ -152,22 +147,21 @@ for font in tahoma.ttf marlett.ttf vgasys.fon vgafix.fon vgaoem.fon; do
   [[ -s "$APP/fonts/$font" ]] || { echo "ERROR: Wine font missing: $font" >&2; exit 2; }
 done
 
-if [[ "${IDECK_BUILD_WOW64:-0}" == "1" && -s "$SOURCE/i386-windows/ntdll.dll" ]]; then
-  for name in ntdll.dll kernel32.dll user32.dll d3d11.dll dxgi.dll; do
-    [[ -s "$SOURCE/i386-windows/$name" ]] || {
-      echo "ERROR: incomplete i386 Wine farm: $name" >&2; exit 2;
-    }
-  done
-  for name in xtajit.dll wow64.dll wow64win.dll; do
-    [[ -s "$SOURCE/aarch64-windows/$name" ]] || {
-      echo "ERROR: missing native WoW64 host module: $name" >&2; exit 2;
-    }
-  done
-  cp -R "$SOURCE/i386-windows" "$APP/i386-windows"
-elif [[ "${IDECK_BUILD_WOW64:-0}" == "1" ]]; then
-  echo "ERROR: requested WoW64, but the i386 DLL farm was not compiled." >&2
+[[ -s "$SOURCE/i386-windows/ntdll.dll" ]] || {
+  echo "ERROR: WoW64 is mandatory, but the compiled i386 Wine farm is missing." >&2
   exit 2
-fi
+}
+for name in ntdll.dll kernel32.dll user32.dll d3d11.dll dxgi.dll; do
+  [[ -s "$SOURCE/i386-windows/$name" ]] || {
+    echo "ERROR: incomplete mandatory WoW64 i386 farm: $name" >&2; exit 2;
+  }
+done
+for name in xtajit.dll wow64.dll wow64win.dll; do
+  [[ -s "$SOURCE/aarch64-windows/$name" ]] || {
+    echo "ERROR: missing mandatory WoW64 host module: $name" >&2; exit 2;
+  }
+done
+cp -R "$SOURCE/i386-windows" "$APP/i386-windows"
 
 # The patched wineserver substitutes only incompatible low-address x64
 # LuaJIT binaries, and looks this up under WINEDLLPATH/compat/love.
