@@ -45,6 +45,7 @@
 - Xbox 360 covers load for games imported from an archive.
 - Xbox: the pipeline cache is a file (it was a directory, which failed with "Is a directory"), launch reservations are freed before the core starts, and the core's output is logged while it runs, with snapshots at 20 and 75 seconds.
 - The quit button of Xenia and DukeX closes iDeck, since these cores own the process and cannot hand it back.
+- Xbox 360: iDeck keeps a 512 MB run below 8 GB free for the core from launch (Xenia refused to start once downloads and store setup had fragmented it); a Windows session or a console core takes it back.
 - Xbox: the core detaches the debugger once its JIT region is prepared, as DukeX's own app does; keeping it attached sent every code copy through the debugger and left the game on the Xbox logo.
 
 ### Archives (0.4.0)

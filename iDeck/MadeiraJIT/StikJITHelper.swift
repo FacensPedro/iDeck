@@ -345,6 +345,46 @@ enum StikJITHelper {
         }
     }
 
+    /// 0.4.0: a 512 MB run in [4 GB, 8 GB) kept free for the Xbox 360 core. iDeck's own
+    /// allocations (downloads, store setup) left no 512 MB run in 2026-12-10's log (448 MB
+    /// at 0x12c000000, stopped by a small block at 0x148000000), so Xenia refused to start
+    /// after the library had been open a while. Reserved PROT_NONE (no footprint), on a
+    /// 256 MB step as the core searches, outside the Windows window area, and given back
+    /// when a Windows session asks for its pool or when a console core starts.
+    private static var coreReserveBase: vm_address_t = 0
+    private static let coreReserveSize: vm_size_t = 0x20000000
+
+    static func holdCoreRoomAtLaunch() {
+        guard coreReserveBase == 0 else { return }
+        var hint: vm_address_t = 0x100000000
+        while hint + coreReserveSize <= 0x200000000 {
+            // The Windows window and its pool placeholder live in [0x140000000, 0x180000000).
+            if hint + coreReserveSize <= 0x140000000 || hint >= 0x180000000 {
+                var address = hint
+                if vm_allocate(mach_task_self_, &address, coreReserveSize, 0 /* VM_FLAGS_FIXED */) == KERN_SUCCESS {
+                    if address == hint {
+                        vm_protect(mach_task_self_, address, coreReserveSize, 0, VM_PROT_NONE)
+                        coreReserveBase = address
+                        LogStore.shared.log(String(format: "[core-room] held 512 MB at 0x%lx for the Xbox 360 core", Int(address)))
+                        return
+                    }
+                    vm_deallocate(mach_task_self_, address, coreReserveSize)
+                }
+            }
+            hint += 0x10000000
+        }
+        LogStore.shared.log("[core-room] no 512 MB run on a 256 MB step was free at launch")
+    }
+
+    /// Gives the reserve back: a Windows pool or a console core is about to use the space.
+    @discardableResult
+    static func releaseCoreRoom() -> Int {
+        guard coreReserveBase != 0 else { return 0 }
+        vm_deallocate(mach_task_self_, coreReserveBase, coreReserveSize)
+        coreReserveBase = 0
+        return Int(coreReserveSize >> 20)
+    }
+
     /// Gives back what holdExecutableWindowAtLaunch() holds, which sits in [5 GB, 6 GB):
     /// Xenia needs 512 MB in one piece below 8 GB for its JIT code, and the JIT tool can
     /// only prepare memory there ("Xenia couldn't find room for its JIT memory"). A
@@ -352,7 +392,7 @@ enum StikJITHelper {
     /// Windows runtime asks for them again by itself. Returns what was released, in MB.
     @discardableResult
     static func releaseLaunchReservationsForNativeCore() -> Int {
-        var released = 0
+        var released = releaseCoreRoom()
         if appPoolBase != 0 {
             vm_deallocate(mach_task_self_, appPoolBase, vm_size_t(appPoolSize))
             released += Int(appPoolSize >> 20)
@@ -538,6 +578,7 @@ enum StikJITHelper {
             poolFailure = noDebuggerMessage
             return nil
         }
+        releaseCoreRoom()   // a Windows session needs the space; the core's room is taken again at next launch
         var poolSize = requestedPoolSize      // ml1036: may shrink to fit, see the hole census below
         poolFailure = nil
         smallPoolMB = 0

@@ -20,6 +20,7 @@ struct iDeckApp: App {
         // Take the executable window [0x140000000,+128MB) now if Madeira's image-load
         // constructor did not: downloads before the first game let malloc grow into it.
         StikJITHelper.holdExecutableWindowAtLaunch()
+        StikJITHelper.holdCoreRoomAtLaunch()
         // As MadeiraApp.init: host pads as Windows.Gaming.Input gamepads, and no
         // Metal HUD insights; madeira.cfg values exported later win.
         setenv("MTL_HUD_INSIGHTS_ENABLED", "0", 0)
