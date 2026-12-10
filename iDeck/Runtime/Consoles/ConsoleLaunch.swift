@@ -375,6 +375,7 @@ enum XeniaCore {
     /// Called on the main thread when the game exits and Xenia's window hides.
     nonisolated(unsafe) static var onExit: (() -> Void)?
     @MainActor private static var padWindow: UIWindow?
+    @MainActor private static var launchedAt = Date()
     @MainActor private static var padUse: (@convention(c) (Int32) -> Void)?
 
     /// Takes iDeck's pad off the screen when the game exits.
@@ -446,14 +447,14 @@ enum XeniaCore {
         } else {
             AppLog.record("[xenia] this core has no external pad hook: XeniOS's own touch controls stay")
         }
-        let launched = Date()
+        launchedAt = Date()
         let result = game.path.withCString {
             start($0, { DispatchQueue.main.async {
                 GameOrientationLock.nativeCoreActive = false
                 GameOrientationLock.refresh()
                 XeniaCore.closePad()
                 XeniaCore.onExit?()
-                MainActor.assumeIsolated { ConsoleCoreExit.closeIDeck(after: launched, core: "xenia") }
+                MainActor.assumeIsolated { ConsoleCoreExit.closeIDeck(after: XeniaCore.launchedAt, core: "xenia") }
             } })
         }
         started = result == 0
