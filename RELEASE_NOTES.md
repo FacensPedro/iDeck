@@ -40,9 +40,28 @@
 - The library is one tab, with Home (the installed games) and Library (the stores) chosen at the middle of its top; it opens on Home. Home groups games by Windows, Xbox and Xbox 360: a category shows once it has a game (the first Xbox game adds Xbox), and each can be minimized.
 - Updates is a tab of the sidebar instead of a page in Settings.
 
+### Consoles (0.4.0)
+- Xbox 360: Xenia uses iDeck's own on-screen controller (the same one Windows games get) instead of XeniOS's overlay, when the core carries the hook (patches/xenia/xenia-ideck-pad.patch; the core must be republished) and no hardware controller is connected.
+- Xbox 360 covers load for games imported from an archive.
+- Xbox: the pipeline cache is a file (it was a directory, which failed with "Is a directory"), launch reservations are freed before the core starts, and the core's output is logged while it runs, with snapshots at 20 and 75 seconds.
+- The quit button of Xenia and DukeX closes iDeck, since these cores own the process and cannot hand it back.
+
+### Archives (0.4.0)
+- .rar archives are unpacked with UnRAR (in parallel when the archive is not solid), like .zip and .7z.
+- Big .zip entries (16 MB and over) are inflated while the previous block is being written, which makes unpacking faster.
+
+### In-game menu (0.4.0)
+- The in-game menu is a card like XeniOS's pause menu.
+- Edit Controls: each on-screen control can be moved, resized and given its own opacity.
+- A Steam game's achievements are shown in the menu.
+- Performance overlay (Settings › Graphics & Performance): FPS, GPU time and memory over the game, using Metal's HUD, for Windows games and the cores.
+
+### Fallout: New Vegas (0.4.0)
+- xNVSE is installed after the game is installed from Steam, and the game starts with it through nvse_steam_loader.dll.
+
 ### Diagnostics
 - The DLL check before a start no longer names AMD's Mantle (mantle64.dll, mantleaxl64.dll), which games load only when present, or wldap32.dll, which the runtime carries, as the cause of a crash.
-- Bugs & logs: the bug report comes first, in one row with its preview button; each log has its own row with round Preview and Copy buttons; Clear logs stands apart and now also deletes every game's session log (the logs folder in Files).
+- Bugs & logs: the bug report comes first, in one row with its preview button; each log has its own row with round Preview and Copy buttons; Clear logs stands apart and now also deletes the emulators' logs (Xenia and the others) and every game's session log (the logs folder in Files).
 - When a Windows program dies in translated code, iDeck reads the program's bytes at that address from its file on disk and writes them to its log ([guest-code]): the Wine log said "x86 @rip UNREADABLE", and the instruction the 32-bit runtime did not handle (Ubisoft Connect's upc.exe, always at the same place) stayed unknown.
 - A program of a session that dies in translated code while the game keeps going (Ubisoft Connect's upc.exe under Assassin's Creed IV Black Flag) gets its [guest-code] bytes too, not only a launch that failed; and the 32-bit runtime logs each exception it does not hand to the 32-bit program, and why ([wow-rtcs]). upc.exe stops on a breakpoint instruction (int3) that reaches the system as an illegal instruction instead of reaching the program, and these lines show where it is lost.
 - When iOS closes iDeck while it is in the background with the game paused, the next start says so and does not count it as the game's crash (it said "iDeck stopped while the game ran").
@@ -58,6 +77,7 @@
 
 ### Removed
 - PlayStation, PlayStation 2 and PlayStation 3 support was removed.
+- Hedgehog support was removed: JIT is enabled through StikDebug or the built-in StikJIT, and a saved Hedgehog choice becomes Automatic.
 
 ### Version
 - Updated the application version to 0.4.0 (build 138).
