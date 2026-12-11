@@ -35,23 +35,23 @@
 - The library is one tab, with Home (the installed games) and Library (the stores) chosen at the middle of its top; it opens on Home. Home groups games by Windows, Xbox and Xbox 360: a category shows once it has a game (the first Xbox game adds Xbox), and each can be minimized.
 - Updates is a tab of the sidebar instead of a page in Settings.
 
-### Consoles (0.4.0)
+### Consoles (0.4.1)
 - Xbox 360: Xenia uses iDeck's own on-screen controller (the same one Windows games get) instead of XeniOS's overlay, when the core carries the hook (patches/xenia/xenia-ideck-pad.patch; the core must be republished) and no hardware controller is connected.
 - Xbox 360 covers load for games imported from an archive.
 - The quit button of Xenia closes iDeck, since these cores own the process and cannot hand it back.
 - Xbox 360: iDeck keeps a 512 MB run below 8 GB free for the core from launch (Xenia refused to start once downloads and store setup had fragmented it); a Windows session or a console core takes it back.
 
-### Archives (0.4.0)
+### Archives (0.4.1)
 - .rar archives are unpacked with UnRAR (in parallel when the archive is not solid), like .zip and .7z.
 - Big .zip entries (16 MB and over) are inflated while the previous block is being written, which makes unpacking faster.
 
-### In-game menu (0.4.0)
+### In-game menu (0.4.1)
 - The in-game menu is a card like XeniOS's pause menu.
 - Edit Controls: each on-screen control can be moved, resized and given its own opacity.
 - A Steam game's achievements are shown in the menu.
 - Performance overlay (Settings › Graphics & Performance): FPS, GPU time and memory over the game, using Metal's HUD, for Windows games and the cores.
 
-### Fallout: New Vegas (0.4.0)
+### Fallout: New Vegas (0.4.1)
 - xNVSE is installed after the game is installed from Steam, and the game starts with it through nvse_steam_loader.dll.
 
 ### Diagnostics
@@ -76,7 +76,7 @@
 - Hedgehog support was removed: JIT is enabled through StikDebug or the built-in StikJIT, and a saved Hedgehog choice becomes Automatic.
 
 ### Version
-- Updated the application version to 0.4.0 (build 138).
+- Updated the application version to 0.4.1 (build 139).
 
 
 ### Steam, Wine and launch lifecycle
