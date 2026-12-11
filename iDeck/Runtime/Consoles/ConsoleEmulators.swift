@@ -1,35 +1,19 @@
 // ConsoleEmulators.swift
-// Console games: their Windows emulators (xemu, Xenia Canary)
-// run under Wine like any Windows program, with the game as argument.
+// Xbox 360 games, run by the XeniaCore built into iDeck (not under Wine).
 
 import Foundation
 import UIKit
 
 enum GameConsole: String, CaseIterable, Codable, Identifiable {
-    case xbox, xbox360
+    case xbox360
 
     var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .xbox: return "Xbox"
-        case .xbox360: return "Xbox 360"
-        }
-    }
+    var title: String { "Xbox 360" }
     /// Folder under C:\iDeck\ROMs and C:\iDeck\Emulators.
-    var folder: String {
-        switch self {
-        case .xbox: return "Xbox"
-        case .xbox360: return "Xbox360"
-        }
-    }
+    var folder: String { "Xbox360" }
 
-    /// Disc and game files each emulator opens.
-    var extensions: [String] {
-        switch self {
-        case .xbox: return ["iso", "xiso"]
-        case .xbox360: return ["iso", "xex", "zar"]
-        }
-    }
+    /// Disc and game files the emulator opens.
+    var extensions: [String] { ["iso", "xex", "zar"] }
 }
 
 /// A console's native core, built into iDeck, and the folder of its files.
@@ -37,16 +21,10 @@ struct ConsoleEmulator {
     let console: GameConsole
     let name: String
 
-    // Original Xbox: DukeXCore. Xbox 360: XeniaCore. Neither runs under Wine.
-    static let dukex = ConsoleEmulator(console: .xbox, name: "DukeX")
+    // Xbox 360: XeniaCore. It does not run under Wine.
     static let xenia = ConsoleEmulator(console: .xbox360, name: "Xenia")
 
-    static func of(_ console: GameConsole) -> ConsoleEmulator {
-        switch console {
-        case .xbox: return dukex
-        case .xbox360: return xenia
-        }
-    }
+    static func of(_ console: GameConsole) -> ConsoleEmulator { xenia }
 
     static var root: URL {
         SystemCoordinator.StoreClient.drive.appendingPathComponent("iDeck/Emulators", isDirectory: true)
@@ -91,48 +69,6 @@ final class ConsoleGames: ObservableObject {
 
     nonisolated static func folder(_ console: GameConsole) -> URL {
         SystemCoordinator.StoreClient.drive.appendingPathComponent("iDeck/ROMs/\(console.folder)", isDirectory: true)
-    }
-
-    /// Each console's own files its emulator needs and iDeck cannot provide (3.3): the
-    /// Xbox's MCPX boot ROM, BIOS (flash) and hard disk image.
-    enum SystemFile: String, CaseIterable {
-        case bootROM = "system/mcpx_1.0.bin", flash = "system/bios.bin", hardDisk = "system/xbox_hdd.qcow2"
-
-        var console: GameConsole { .xbox }
-        var title: String {
-            switch self {
-            case .bootROM: return "MCPX"
-            case .flash: return "BIOS"
-            case .hardDisk: return "HDD"
-            }
-        }
-        static func of(_ console: GameConsole) -> [SystemFile] { allCases.filter { $0.console == console } }
-
-        var url: URL { ConsoleEmulator.of(console).folder.appendingPathComponent(rawValue) }
-        var isPresent: Bool { FileManager.default.fileExists(atPath: url.path) }
-
-        /// Which file this is, from its name and size: the MCPX boot ROM is 512 bytes,
-        /// an Xbox flash 256 KB or 1 MB, the hard disk a qcow2 image.
-        static func identify(name: String, size: Int) -> SystemFile? {
-            let lower = name.lowercased()
-            let ext = (lower as NSString).pathExtension
-            if ext == "qcow2" || lower.contains("hdd") && size > 8 << 20 { return .hardDisk }
-            if size == 512 || (lower.contains("mcpx") && size <= 4096) { return .bootROM }
-            let image = ["bin", "rom", "rom0", "img", ""].contains(ext)
-            guard image else { return nil }
-            let xboxName = ["xbox", "complex", "cromwell", "evox", "4627", "5838", "5933", "5960", "x2"].contains { lower.contains($0) }
-            if size == 512 << 10 { return xboxName ? .flash : nil }
-            if size == 256 << 10 || size == 1 << 20 || size == 2 << 20 { return .flash }
-            return nil
-        }
-        /// The extensions and sizes searched for this file in a .7z.
-        var archiveSearch: (extensions: String, min: UInt64, max: UInt64) {
-            switch self {
-            case .bootROM: return ("bin,rom", 512, 512)
-            case .flash: return ("bin,rom,img", 256 << 10, 2 << 20)
-            case .hardDisk: return ("qcow2", 1, 0)
-            }
-        }
     }
 
     /// Beside each game: what ConsoleDisc read from it and its box art.
@@ -253,7 +189,6 @@ final class ConsoleGames: ObservableObject {
     /// the disc itself (default.xbe or default.xex). Nil when the file says neither.
     nonisolated static func detect(_ file: URL) -> GameConsole? {
         switch file.pathExtension.lowercased() {
-        case "xiso", "xbe": return .xbox
         case "xex", "zar": return .xbox360
         default:
             let access = file.startAccessingSecurityScopedResource()
@@ -324,10 +259,6 @@ final class ConsoleGames: ObservableObject {
             catch { AppLog.record("[consoles] the import of \(pending.name) failed again: \(error.localizedDescription)") }
         }
     }
-    /// 3.3.1: what system files are being installed, apart from games: a game being
-    /// imported no longer turns off the Install BIOS button.
-    @Published var installingSystem: String?
-
     /// Off the main thread (3.3): unpacking a multi-GB .7z on it froze the app, and
     /// iOS killed it (SIGKILL in LzmaDec under addPickedFile).
     /// Returns nil when the game is in place, or the file to ask a console for.
@@ -396,89 +327,6 @@ final class ConsoleGames: ObservableObject {
         try? fm.removeItem(at: Self.sidecarURL(target))
     }
 
-    /// The same for a BIOS file, off the main thread.
-    /// 3.3: Settings › Consoles › BIOS › Install BIOS. Each picked file, and every file
-    /// inside a picked .zip or .7z, is recognised (boot ROM, BIOS, hard disk) and put in
-    /// its place. Returns the files installed; throws when none was recognised.
-    @discardableResult
-    func installSystemFiles(from chosen: [URL]) async throws -> [SystemFile] {
-        guard let first = chosen.first else { return [] }
-        installingSystem = chosen.count == 1 ? first.lastPathComponent : tr("BIOS files")
-        defer { installingSystem = nil }
-        let (installed, _) = try await Task.detached(priority: .userInitiated) { () throws -> ([SystemFile], [URL]) in
-            let fm = FileManager.default
-            var done: [SystemFile] = []
-            var used: [URL] = []
-            var placed = 0
-            func place(_ source: URL, as file: SystemFile, move: Bool) throws {
-                try fm.createDirectory(at: file.url.deletingLastPathComponent(), withIntermediateDirectories: true)
-                if fm.fileExists(atPath: file.url.path) { try fm.removeItem(at: file.url) }
-                if move { try fm.moveItem(at: source, to: file.url) } else { try fm.copyItem(at: source, to: file.url) }
-                if !done.contains(file) { done.append(file) }
-                placed += 1
-            }
-            for url in chosen {
-                let access = url.startAccessingSecurityScopedResource()
-                defer { if access { url.stopAccessingSecurityScopedResource() } }
-                let before = placed
-                defer { if placed > before { used.append(url) } }
-                let kind = url.pathExtension.lowercased()
-                let folder = fm.temporaryDirectory.appendingPathComponent("ideck-bios-" + UUID().uuidString, isDirectory: true)
-                defer { try? fm.removeItem(at: folder) }
-                if kind == "7z" {
-                    try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-                    for file in SystemFile.allCases {
-                        let search = file.archiveSearch
-                        // A flat name: rawValue has a folder ("system/bios.bin") that the
-                        // temporary folder does not have, and the file could not be written.
-                        let output = folder.appendingPathComponent(file.rawValue.replacingOccurrences(of: "/", with: "-"))
-                        var message = [CChar](repeating: 0, count: 512)
-                        var name = [CChar](repeating: 0, count: 1024)
-                        // The file the search finds must be this one by its own name and
-                        // size.
-                        guard ideck_7z_largest_name_sized(url.path, search.extensions, search.min, search.max,
-                                                          &name, name.count, &message, message.count) == 0 else { continue }
-                        if ideck_7z_extract_sized(url.path, search.extensions, search.min, search.max,
-                                                  output.path, &message, message.count) == 0,
-                           SystemFile.identify(name: String(cString: name),
-                                               size: (try? output.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) == file {
-                            try place(output, as: file, move: true)
-                        }
-                    }
-                } else if kind == "zip" || kind == "rar" {
-                    try GameZip.extract(archive: url, to: folder)
-                    var best: [SystemFile: (URL, Int)] = [:]
-                    if let walker = fm.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) {
-                        for case let item as URL in walker.allObjects {
-                            let values = try? item.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-                            guard values?.isRegularFile == true, !item.lastPathComponent.hasPrefix("."),
-                                  let size = values?.fileSize,
-                                  let file = SystemFile.identify(name: item.lastPathComponent, size: size) else { continue }
-                            if best[file] == nil || size > best[file]!.1 { best[file] = (item, size) }
-                        }
-                    }
-                    for (file, found) in best { try place(found.0, as: file, move: true) }
-                } else {
-                    let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-                    if let file = SystemFile.identify(name: url.lastPathComponent, size: size) {
-                        try place(url, as: file, move: false)
-                    }
-                }
-            }
-            return (done, used)
-        }.value
-        objectWillChange.send()
-        guard !installed.isEmpty else { throw BIOSError.notRecognised }
-        return installed
-    }
-
-    struct BIOSError: LocalizedError {
-        static let notRecognised = BIOSError()
-        var errorDescription: String? {
-            tr("No console system file was recognised. Pick the Xbox boot ROM (512 bytes), BIOS (256 KB or 1 MB) and hard disk image (.qcow2), or a .zip or .7z with them.")
-        }
-    }
-
     /// 3.3.1: the game leaves the list at once and its files are deleted off the main
     /// thread. Deleting a big game folder on it blocked the
     /// app while the details page closed, and iOS stopped it.
@@ -491,10 +339,5 @@ final class ConsoleGames: ObservableObject {
             }.value
             refresh()
         }
-    }
-
-    /// The system files a console's games cannot start without.
-    func missingFiles(_ console: GameConsole) -> [SystemFile] {
-        SystemFile.of(console).filter { !$0.isPresent }
     }
 }

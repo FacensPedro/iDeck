@@ -120,7 +120,6 @@
 		F3B00000000000003F479028 /* ConsoleLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000003F479028 /* ConsoleLaunch.swift */; };
 		F3B00000000000001A673A95 /* GameArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000001A673A95 /* GameArchive.swift */; };
 		F3B00000000000007457ACD6 /* ConsoleDisc.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000007457ACD6 /* ConsoleDisc.swift */; };
-		F3B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift */; };
 		F3B0000000000000CC46292F /* VirtualXboxController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000CC46292F /* VirtualXboxController.swift */; };
 		F3B0000000000000C53AD50E /* ConsoleEmulators.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000C53AD50E /* ConsoleEmulators.swift */; };
 		F3B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */; };
@@ -343,7 +342,6 @@
 		F4B00000000000003F479028 /* ConsoleLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ConsoleLaunch.swift; sourceTree = "<group>"; };
 		F4B00000000000001A673A95 /* GameArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/GameArchive.swift; sourceTree = "<group>"; };
 		F4B00000000000007457ACD6 /* ConsoleDisc.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ConsoleDisc.swift; sourceTree = "<group>"; };
-		F4B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation/Settings/ConsoleBIOSSettingsView.swift; sourceTree = "<group>"; };
 		F4B0000000000000CC46292F /* VirtualXboxController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation/Session/VirtualXboxController.swift; sourceTree = "<group>"; };
 		F4B0000000000000C53AD50E /* ConsoleEmulators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ConsoleEmulators.swift; sourceTree = "<group>"; };
 		F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Presentation/Library/WindowsWorkspaceView+Sidebar.swift"; sourceTree = "<group>"; };
@@ -782,7 +780,6 @@
 				F3B00000000000003F479028 /* ConsoleLaunch.swift in Sources */,
 				F3B00000000000001A673A95 /* GameArchive.swift in Sources */,
 				F3B00000000000007457ACD6 /* ConsoleDisc.swift in Sources */,
-				F3B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift in Sources */,
 				F3B0000000000000CC46292F /* VirtualXboxController.swift in Sources */,
 				F3B0000000000000C53AD50E /* ConsoleEmulators.swift in Sources */,
 				F3B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift in Sources */,
@@ -1094,7 +1091,6 @@
 				F4B00000000000003F479028 /* ConsoleLaunch.swift */,
 				F4B00000000000001A673A95 /* GameArchive.swift */,
 				F4B00000000000007457ACD6 /* ConsoleDisc.swift */,
-				F4B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift */,
 				F4B0000000000000CC46292F /* VirtualXboxController.swift */,
 				F4B0000000000000C53AD50E /* ConsoleEmulators.swift */,
 				F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */,

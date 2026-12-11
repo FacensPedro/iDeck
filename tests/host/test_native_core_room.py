@@ -7,8 +7,6 @@ class NativeCoreRoom(unittest.TestCase):
         start = read("iDeck/Runtime/Consoles/ConsoleLaunch.swift")
         xenia = start[start.index("enum XeniaCore"):]
         self.assertLess(xenia.index("MadeiraWinePool.release()"), xenia.index("handle = dlopen(path"))
-        dukex = start[start.index("enum DukeXCore"):start.index("enum XeniaCore")]
-        self.assertLess(dukex.index("MadeiraWinePool.release()"), dukex.index("dlopen(path"))
         self.assertIn("largestFreeRunBelow8GB()", xenia)
         self.assertLess(xenia.index("coreRoomBelow8GB()"), xenia.index("handle = dlopen(path"))
 

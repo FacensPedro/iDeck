@@ -3,20 +3,15 @@
 - A 32-bit program gets its own exceptions again. In a 32-bit process the ARM64EC ntdll handed an exception to WoW64 only through an x64 thunk, which needs the x64 emulator that such a process does not load, so the step was skipped: the 32-bit translator never turned the fault into the program's exception, and a program that handles its own faults died instead (Sonic Adventure 2 on a null read, c0000005; Ubisoft Connect, needed by Assassin's Creed IV Black Flag, on its own breakpoint, c000001d). ntdll now calls WoW64 directly with the ARM64 context, as Wine does on an ARM64 host, and passes the program's exception to its 32-bit dispatcher. MADEIRA_WOW_DIRECT_EXCEPTIONS=0 turns it off; the Wine log shows [wow-direct] for each exception passed.
 
 ### Consoles
-- Xbox: covers come first from xemu's own list (the covers xemu.app shows), by the title ID in the game's default.xbe; Xbox games added before are looked up again. A cover that is the whole case scan (back, spine and front) shows its front on the tile, not the back and the spine.
 - Xbox 360: covers are the ones XeniOS shows (x360db's box art, by the game's title ID, or by name without one); games added before are looked up again.
 - Xbox 360: games run exclusively through Xenia (XeniaCore.framework, built from the XeniOS fork for iOS), embedded in iDeck and using its native Metal renderer and ARM64 translator. Windows Xenia under Wine is no longer used as a fallback. Xenia shares iDeck's process-level JIT permission: if JIT is already active, it starts directly; otherwise iDeck requests JIT with the method chosen in Settings before launching. When the game exits, iDeck returns to the library.
-- Xbox: games run natively inside iDeck, without Wine, on the emulation core of DukeX (xemu for iOS, GPL-2.0; its license and source are named in the IPA). None of DukeX's interface is used; a button on the game's screen leaves the game. One original Xbox game per start of iDeck: to play another, close iDeck and open it again.
 - JIT menu, as Madeira's: Settings › JIT & Debugging picks Automatic, StikDebug or Built-in StikJIT, and JIT setup holds the pairing, LocalDevVPN and each method's checks. The initial setup offers each way in with its steps. iDeck does not change methods by itself after a failure; Hedgehog returns to iDeck once its debugger is attached.
 - On iOS 27, Built-in StikJIT can pair the device from iDeck itself, without a computer (Settings › Privacy & Security › Developer Mode › Pair with iDeck), using the pairing library ported from Madeira (Rust, idevice).
 - Xbox and Xbox 360 games show their name only: the file name's region, languages and dump tags ("(USA, Europe) (En,Fr,De,Es,It)") are left out.
 - A .zip or .7z iDeck unpacks (a game or system files) is kept: 3.3 deleted it once its contents were in place.
 - A game being imported is a tile on the Installed page with its name (without .zip or .7z) and the unpacking's percentage, read from the .7z and .zip unpackers as they write. If iDeck is closed during the import, the game is still there when it opens again and its import starts over. A .zip holding one disc image is unpacked once, not twice.
-- Settings › Consoles › BIOS, Xbox: the boot ROM is called MCPX and the hard disk image HDD.
-- Importing a game no longer turns off Settings › Consoles › BIOS › Install BIOS.
 - Uninstalling a console game no longer closes iDeck: the game leaves the list at once and its files are deleted in the background.
 - Nothing is written on a console game's cover any more: no title over a picture that did not load, no console name on the plain tile; the name stays under the tile.
-- Settings › Consoles › BIOS: no line after an install (the rows say what is installed), only a failure.
 - When a console game's session ends, the emulator's own log (xenia.log and the others) goes into iDeck's log, so Bugs & logs says why an emulator stopped ("Unhandled Exception in Xenia" names no cause on screen).
 
 ### .zip files
@@ -43,9 +38,8 @@
 ### Consoles (0.4.0)
 - Xbox 360: Xenia uses iDeck's own on-screen controller (the same one Windows games get) instead of XeniOS's overlay, when the core carries the hook (patches/xenia/xenia-ideck-pad.patch; the core must be republished) and no hardware controller is connected.
 - Xbox 360 covers load for games imported from an archive.
-- Xbox: the pipeline cache is a file (it was a directory, which failed with "Is a directory"), launch reservations are freed before the core starts, and the core's output is logged while it runs, with snapshots at 20 and 75 seconds.
-- The quit button of Xenia and DukeX closes iDeck, since these cores own the process and cannot hand it back.
-- Xbox: the core detaches the debugger once its JIT region is prepared, as DukeX's own app does; keeping it attached sent every code copy through the debugger and left the game on the Xbox logo.
+- The quit button of Xenia closes iDeck, since these cores own the process and cannot hand it back.
+- Xbox 360: iDeck keeps a 512 MB run below 8 GB free for the core from launch (Xenia refused to start once downloads and store setup had fragmented it); a Windows session or a console core takes it back.
 
 ### Archives (0.4.0)
 - .rar archives are unpacked with UnRAR (in parallel when the archive is not solid), like .zip and .7z.
@@ -77,6 +71,7 @@
 - The diagnostic report shows the state of the native runtime.
 
 ### Removed
+- Original Xbox support (DukeX's core, the Settings › Consoles › BIOS page and the xiso/xbe formats) was removed. Game files already under ROMs/Xbox stay where they are but are no longer listed.
 - PlayStation, PlayStation 2 and PlayStation 3 support was removed.
 - Hedgehog support was removed: JIT is enabled through StikDebug or the built-in StikJIT, and a saved Hedgehog choice becomes Automatic.
 
