@@ -572,6 +572,13 @@ struct IDeckFirstRunSetupView: View {
     private func jitChoice(_ guide: JITGuide, title: String, symbol: String, detail: String,
                            done: Bool, enabled: Bool = true) -> some View {
         Button {
+            if guide == .stikDebug {
+                // StikDebug has nothing to set up inside iDeck: opening its page chooses it,
+                // and "Start using iDeck" is the one button that finishes the setup.
+                jitMethod = guide.method.rawValue
+                jitMethodChosen = true
+                coordinator.jitMethodChanged()
+            }
             withAnimation(.easeInOut(duration: 0.2)) { jitGuide = guide }
         } label: {
             HStack(spacing: 14) {
@@ -614,13 +621,13 @@ struct IDeckFirstRunSetupView: View {
                      done: pairing.isShowingPin || pairedWith("onDevice"))
             jitPoint(3, tr("Enter the code iDeck shows. It is also sent as a notification."),
                      done: pairedWith("onDevice"))
-            jitPoint(4, tr("Install LocalDevVPN and connect it."))
+            jitPoint(4, tr("Install LocalDevVPN and connect it."), done: LocalDevVPN.isInstalled)
             OnDevicePairingPanel()
         case .pairingFile:
             jitPoint(1, tr("Import this device's pairing file."), done: coordinator.hasPairingFile)
             Link(tr("How to create a pairing file"), destination: LocalDevVPN.pairingGuide)
                 .font(.subheadline)
-            jitPoint(2, tr("Install LocalDevVPN and connect it."))
+            jitPoint(2, tr("Install LocalDevVPN and connect it."), done: LocalDevVPN.isInstalled)
             jitPoint(3, tr("When you play, iDeck turns JIT on by itself."))
             if coordinator.hasPairingFile {
                 Button(tr("Replace pairing file")) { pairingImporterPresented = true }
@@ -631,8 +638,10 @@ struct IDeckFirstRunSetupView: View {
                      done: JITMethod.stikDebug.isInstalled)
             Link(tr("Install StikDebug"), destination: LocalDevVPN.stikDebugDownload)
                 .font(.subheadline)
-            jitPoint(2, tr("Install LocalDevVPN and connect it."))
+            jitPoint(2, tr("Install LocalDevVPN and connect it."), done: LocalDevVPN.isInstalled)
             jitPoint(3, tr("When you play, iDeck opens StikDebug to enable JIT, then comes back."))
+            detected("StikDebug", JITMethod.stikDebug.isInstalled)
+            detected("LocalDevVPN", LocalDevVPN.isInstalled)
         }
         if guide == .onDevice && pairedWith("onDevice") {
             Label(tr("Paired on this device"), systemImage: "checkmark.circle.fill")
@@ -647,8 +656,8 @@ struct IDeckFirstRunSetupView: View {
             }
         } else if guide == .pairingFile && !coordinator.hasPairingFile {
             primaryButton(tr("Import pairing file"), systemImage: "folder", disabled: false) { pairingImporterPresented = true }
-        } else {
-            primaryButton(guide == .onDevice ? tr("Continue") : tr("Use %@", guide.method.title),
+        } else if guide != .stikDebug {
+            primaryButton(tr("Continue"),
                           systemImage: "arrow.right", disabled: false) {
                 jitMethod = guide.method.rawValue
                 jitMethodChosen = true
@@ -669,6 +678,14 @@ struct IDeckFirstRunSetupView: View {
         }
         .font(.subheadline)
         .frame(maxWidth: .infinity, minHeight: 44)
+    }
+
+    /// "StikDebug: Detected / Not detected", read when the page is drawn.
+    private func detected(_ name: String, _ installed: Bool) -> some View {
+        Label(installed ? tr("%@ detected", name) : tr("%@ not detected", name),
+              systemImage: installed ? "checkmark.circle.fill" : "exclamationmark.circle")
+            .font(.subheadline)
+            .foregroundStyle(installed ? Color.green : Color.orange)
     }
 
     private func jitPoint(_ number: Int, _ text: String, done: Bool = false) -> some View {

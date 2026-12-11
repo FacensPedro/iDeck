@@ -41,6 +41,9 @@
 - The quit button of Xenia closes iDeck, since these cores own the process and cannot hand it back.
 - Xbox 360: iDeck keeps a 512 MB run below 8 GB free for the core from launch (Xenia refused to start once downloads and store setup had fragmented it); a Windows session or a console core takes it back.
 
+### Setup (0.4.1)
+- The first-run JIT step shows whether StikDebug and LocalDevVPN are installed. Opening the StikDebug page chooses it; the extra "Use StikDebug" button is gone, since "Start using iDeck" finishes the setup.
+
 ### Sound (0.4.1)
 - More Windows sound DLLs in the x64 runtime: DirectMusic (dmusic, dmime, dmband, dmcompos, dmloader, dmscript, dmstyle, dmsynth, dswave, dsdmo), msdmo, the MP3 and WMA decoders (mp3dmod, wmadmod), the WAV codecs (msadp32, imaadp32, msg711, msgsm32.acm), midimap and the MCI sound drivers (mciwave, mciseq). A module that does not build is reported and left out; the rest still ship.
 
