@@ -1,6 +1,6 @@
 // ConsoleDisc.swift
-// 3.3: what an Xbox or Xbox 360 game file is, read from the file itself: the console
-// (default.xbe or default.xex on the disc), the title ID and, for Xbox, the title name.
+// 3.3: what an Xbox 360 game file is, read from the file itself: the title ID of its
+// default.xex. (0.4.0: original Xbox discs, default.xbe, are no longer recognised.)
 import Foundation
 
 struct ConsoleDiscInfo: Codable, Equatable {
@@ -24,7 +24,7 @@ enum ConsoleDisc {
         case "xex":
             return xex(read(handle, 0, 0x10000)).map { ConsoleDiscInfo(console: .xbox360, titleID: $0) }
         case "xbe":
-            return xbe(read(handle, 0, 0x10000))
+            return nil
         default:
             return disc(handle)
         }
@@ -70,36 +70,13 @@ enum ConsoleDisc {
                 if name == "default.xex" {
                     return ConsoleDiscInfo(console: .xbox360, titleID: xex(header()))
                 }
-                if name == "default.xbe" {
-                    return xbe(header()) ?? ConsoleDiscInfo(console: .xbox)
-                }
                 position += (14 + nameLength + 3) & ~3
             }
-            // An XDVDFS image without either file: the partition tells the console.
-            return ConsoleDiscInfo(console: base == 0 ? .xbox : .xbox360)
+            // An XDVDFS image without default.xex: an original Xbox disc (partition 0), or
+            // an Xbox 360 disc whose executable could not be read.
+            return base == 0 ? nil : ConsoleDiscInfo(console: .xbox360)
         }
         return nil
-    }
-
-    /// An Xbox executable: its certificate holds the title ID and name.
-    private static func xbe(_ b: [UInt8]) -> ConsoleDiscInfo? {
-        guard b.count > 0x120, b[0] == 0x58, b[1] == 0x42, b[2] == 0x45, b[3] == 0x48,   // "XBEH"
-              let baseAddress = le32(b, 0x104), let certificateAddress = le32(b, 0x118),
-              certificateAddress >= baseAddress else { return ConsoleDiscInfo(console: .xbox) }
-        let certificate = Int(certificateAddress - baseAddress)
-        var info = ConsoleDiscInfo(console: .xbox)
-        if let id = le32(b, certificate + 8), id != 0 { info.titleID = String(format: "%08X", id) }
-        if certificate + 0x0C + 80 <= b.count {
-            var units: [UInt16] = []
-            for i in 0..<40 {
-                let unit = UInt16(b[certificate + 0x0C + i * 2]) | UInt16(b[certificate + 0x0D + i * 2]) << 8
-                if unit == 0 { break }
-                units.append(unit)
-            }
-            let name = String(decoding: units, as: UTF16.self).trimmingCharacters(in: .whitespaces)
-            if !name.isEmpty { info.titleName = name }
-        }
-        return info
     }
 
     /// An Xbox 360 executable: the execution-info header holds the title ID.
@@ -119,31 +96,12 @@ enum ConsoleDisc {
 /// Box art for console games, as a list of addresses tried in order (GOGArtworkView).
 /// 3.3: the first sources often had nothing for a game; each console now has
 /// several, found by the title ID read from the disc, then by the game's name.
-/// - Xbox (3.3.1): xemu's xdb covers by title ID first, as xemu.app shows them; then MobCat's original Xbox list (covers by XMID, the publisher letters and
-///   serial number the title ID holds; backgrounds by title ID), then libretro's
-///   box art by name.
 /// - Xbox 360: the front box art XeniOS shows (x360db, then the marketplace).
 enum ConsoleCovers {
-    private static let mobcat = "MobCat/MobCats-original-xbox-game-list"
-    private static let libretroXbox = "libretro-thumbnails/Microsoft_-_Xbox"
     static func candidates(console: GameConsole, info: ConsoleDiscInfo?, fileName: String) async -> [URL] {
         var urls: [URL] = []
         let names = [info?.titleName, (fileName as NSString).deletingPathExtension].compactMap { $0 }
         switch console {
-        case .xbox:
-            if let id = info?.titleID {
-                // 3.3.1: as xemu does (xemu.app's covers come from its xdb list): the front
-                // cover at titles/<publisher>/<serial>/cover_front, by the XBE's title ID.
-                if let prefix = xmidPrefix(titleID: id) {
-                    let folder = "https://raw.githubusercontent.com/xemu-project/xdb/main/titles/\(prefix.prefix(2))/\(prefix.dropFirst(2))/"
-                    urls += ["cover_front.jpg", "cover_front.png"].compactMap { URL(string: folder + $0) }
-                }
-                urls += await mobcatCovers(titleID: id)
-                if let url = URL(string: "https://raw.githubusercontent.com/\(mobcat)/main/background/\(id.prefix(4))/\(id).jpg") {
-                    urls.append(url)
-                }
-            }
-            for name in names { if let url = await libretro(libretroXbox, name: name) { urls.append(url); break } }
         case .xbox360:
             urls += await xbox360Covers(titleID: info?.titleID, names: names)
         }
@@ -227,34 +185,6 @@ enum ConsoleCovers {
         return fresh
     }
 
-    /// The XMID prefix of an Xbox title ID: 0x4D530004 is "MS" and serial 004.
-    static func xmidPrefix(titleID: String) -> String? {
-        guard let value = UInt32(titleID, radix: 16) else { return nil }
-        let high = UInt8(value >> 24), low = UInt8((value >> 16) & 0xFF)
-        guard (0x20...0x7E).contains(high), (0x20...0x7E).contains(low) else { return nil }
-        return String(UnicodeScalar(high)) + String(UnicodeScalar(low)) + String(format: "%03d", value & 0xFFFF)
-    }
-
-    private static func mobcatCovers(titleID: String) async -> [URL] {
-        guard let prefix = xmidPrefix(titleID: titleID) else { return [] }
-        let folder = "cover/" + prefix.prefix(2) + "/"
-        let files = await tree(mobcat, branch: "main").filter { $0.hasPrefix(folder + prefix) && $0.hasSuffix(".jpg") }
-        // The plain XMID (MS00409A.jpg) before editions (…-NTSC-U-Platinum.jpg); US, world, then the rest.
-        let ranked = files.sorted { a, b in
-            func rank(_ path: String) -> (Int, Int, String) {
-                let name = (path as NSString).lastPathComponent
-                let plain = name.contains("-") ? 1 : 0
-                let region = name.dropFirst(7).first.map { $0 == "A" ? 0 : $0 == "W" ? 1 : 2 } ?? 3
-                return (plain, region, name)
-            }
-            return rank(a) < rank(b)
-        }
-        return ranked.prefix(3).compactMap {
-            $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
-                .flatMap { URL(string: "https://raw.githubusercontent.com/\(mobcat)/main/\($0)") }
-        }
-    }
-
     /// A release name without its tags: text in () or [], what follows a platform or region
     /// word, dots and underscores as spaces, then letters and digits only.
     private static func looseName(_ text: String) -> String {
@@ -272,44 +202,5 @@ enum ConsoleCovers {
     private static func normalized(_ text: String) -> String {
         let base = text.split(separator: "(").first.map(String.init) ?? text
         return base.lowercased().filter { $0.isLetter || $0.isNumber }
-    }
-
-    private static func libretro(_ repository: String, name: String) async -> URL? {
-        let wanted = normalized(name)
-        guard !wanted.isEmpty else { return nil }
-        let all = await tree(repository, branch: "master")
-            .filter { $0.hasPrefix("Named_Boxarts/") && $0.hasSuffix(".png") }
-            .map { String($0.dropFirst("Named_Boxarts/".count).dropLast(4)) }
-        let matches = all.filter { normalized($0) == wanted }
-        let chosen = matches.first { $0.contains("(USA") } ?? matches.first { $0.contains("(Europe") } ?? matches.first
-            ?? all.first { normalized($0).hasPrefix(wanted) && wanted.count >= 4 }
-        guard let chosen, let encoded = chosen.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return nil }
-        return URL(string: "https://raw.githubusercontent.com/\(repository)/master/Named_Boxarts/\(encoded).png")
-    }
-
-    private static var trees: [String: [String]] = [:]
-
-    /// Every path in a GitHub repository, cached in Caches for a week.
-    private static func tree(_ repository: String, branch: String) async -> [String] {
-        if let known = trees[repository] { return known }
-        let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("covers-" + repository.replacingOccurrences(of: "/", with: "_") + ".json")
-        if let date = (try? cache.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
-           Date().timeIntervalSince(date) < 7 * 86_400,
-           let data = try? Data(contentsOf: cache), let list = try? JSONDecoder().decode([String].self, from: data), !list.isEmpty {
-            trees[repository] = list
-            return list
-        }
-        var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/git/trees/\(branch)?recursive=1")!)
-        request.setValue("iDeck", forHTTPHeaderField: "User-Agent")
-        struct Tree: Decodable { struct Item: Decodable { let path: String }; let tree: [Item] }
-        guard let (data, _) = try? await URLSession.shared.data(for: request),
-              let decoded = try? JSONDecoder().decode(Tree.self, from: data) else { return [] }
-        let list = decoded.tree.map(\.path)
-        if !list.isEmpty {
-            trees[repository] = list
-            try? JSONEncoder().encode(list).write(to: cache)
-        }
-        return list
     }
 }

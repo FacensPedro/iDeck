@@ -1,5 +1,0 @@
-# An Apple silicon Mac looks able to run an iOS arm64 test program, but iOS
-# binaries are killed there: GLib's checks failed with "frexpl() is missing or
-# broken". Meson must assume results instead of running them.
-[properties]
-needs_exe_wrapper = true

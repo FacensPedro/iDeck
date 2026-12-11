@@ -20,12 +20,11 @@ enum LibrarySection: String, CaseIterable {
 
 /// 3.4: Installed's categories, each shown once it has a game, and minimizable.
 enum InstalledCategory: String, CaseIterable {
-    case windows, xbox, xbox360
+    case windows, xbox360
 
     var title: String {
         switch self {
         case .windows: return "Windows"
-        case .xbox: return GameConsole.xbox.title
         case .xbox360: return GameConsole.xbox360.title
         }
     }
@@ -33,7 +32,6 @@ enum InstalledCategory: String, CaseIterable {
     var console: GameConsole? {
         switch self {
         case .windows: return nil
-        case .xbox: return .xbox
         case .xbox360: return .xbox360
         }
     }
@@ -250,12 +248,11 @@ extension WindowsWorkspaceView {
         let ext = url.pathExtension.lowercased()
         let known: GameConsole?
         switch ext {
-        case "xiso": known = .xbox
         case "xex", "zar": known = .xbox360
         default: known = nil
         }
         let folder = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
-        let consoleFiles: Set<String> = ["xiso", "xex", "zar", "iso", "zip", "7z", "rar"]
+        let consoleFiles: Set<String> = ["xex", "zar", "iso", "zip", "7z", "rar"]
         guard folder || consoleFiles.contains(ext) else { return false }
         importConsoleGame(url, console: known)
         return true
@@ -357,7 +354,6 @@ extension WindowsWorkspaceView {
     /// A tile's colours while its cover is not there: each console's own.
     static func consoleColors(_ console: GameConsole) -> [Color] {
         switch console {
-        case .xbox: return [Color(red: 0.10, green: 0.32, blue: 0.12), Color(red: 0.04, green: 0.12, blue: 0.05)]
         case .xbox360: return [Color(red: 0.36, green: 0.62, blue: 0.10), Color(red: 0.08, green: 0.20, blue: 0.04)]
         }
     }
@@ -369,7 +365,7 @@ extension WindowsWorkspaceView {
                 ZStack(alignment: .bottom) {
                     if !game.covers.isEmpty {
                         // 3.3: nothing written on a console game's cover (the name is under the tile).
-                        GOGArtworkView(urls: game.covers, fallbackColor: panelColor, fill: true, keepsRight: game.console == .xbox)
+                        GOGArtworkView(urls: game.covers, fallbackColor: panelColor, fill: true)
                     } else {
                     LinearGradient(colors: Self.consoleColors(game.console), startPoint: .top, endPoint: .bottom)
                     Image(systemName: "gamecontroller.fill")
@@ -395,55 +391,15 @@ extension WindowsWorkspaceView {
 
     /// Starts the game with its console's native core.
     func launchConsoleGame(_ game: ConsoleGame) {
-        do {
-            try ConsoleLaunch.check(game.console)
-        } catch {
-            installMessage = error.localizedDescription
-            isShowingInstallResult = true
-            return
-        }
-        // Console games never run through Wine: each has its native core.
-        let available = game.console == .xbox ? DukeXCore.available : XeniaCore.available
-        guard available else {
+        // Xbox 360 games never run through Wine: they have XeniaCore.
+        guard XeniaCore.available else {
             installMessage = tr("This iDeck IPA does not include the %@ core.", ConsoleEmulator.of(game.console).name)
             isShowingInstallResult = true
             return
         }
         let start = { [weak coordinator = self.coordinator] in
             guard let coordinator else { return }
-            let failure: String?
-            switch game.console {
-            case .xbox:
-                DukeXCore.onExit = { [weak coordinator] status in
-                    if status != 0 { coordinator?.setWindowsStatus("DukeX: exit code \(status)") }
-                }
-                let source = game.launchURL
-                if XboxDisc.layout(of: source) == .redump {
-                    // A Redump image has a video partition the core cannot read past: its
-                    // game partition is copied once, off the main thread.
-                    coordinator.setWindowsStatus(tr("Preparing the Xbox disc image…"))
-                    Task.detached {
-                        let playable = XboxDisc.playableURL(for: source) { percent in
-                            Task { @MainActor in coordinator.setWindowsStatus(tr("Preparing the Xbox disc image… %d%%", percent)) }
-                        }
-                        await MainActor.run {
-                            guard let playable else {
-                                coordinator.setWindowsStatus("DukeX: " + tr("The disc image could not be prepared."))
-                                return
-                            }
-                            if let failure = DukeXCore.start(playable) {
-                                coordinator.setWindowsStatus("DukeX: " + failure)
-                            }
-                        }
-                    }
-                    return
-                }
-                _ = XboxDisc.playableURL(for: source) { _ in }   // logs the layout
-                failure = DukeXCore.start(source)
-            case .xbox360:
-                failure = XeniaCore.start(game.launchURL)
-            }
-            if let failure {
+            if let failure = XeniaCore.start(game.launchURL) {
                 coordinator.setWindowsStatus(ConsoleEmulator.of(game.console).name + ": " + failure)
             }
         }

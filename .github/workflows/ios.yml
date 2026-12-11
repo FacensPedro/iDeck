@@ -449,13 +449,9 @@ jobs:
     name: Build Xenia core for iDeck
     uses: ./.github/workflows/xenia.yml
 
-  dukex:
-    name: Build DukeX core for iDeck
-    uses: ./.github/workflows/dukex.yml
-
   build:
     name: Build iDeck IPA
-    needs: [xenia, dukex]
+    needs: [xenia]
     runs-on: xcode-27
     outputs:
       ipa_kind: ${{ steps.detect_ipa_kind.outputs.kind }}
@@ -522,12 +518,6 @@ jobs:
         with:
           name: xenia-core
           path: build/xenia-core
-
-      - name: Download DukeX native core
-        uses: actions/download-artifact@v8
-        with:
-          name: dukex-core
-          path: build/dukex-core
 
       - name: Validate native runtime requirements
         if: ${{ env.IDECK_NATIVE_BUILD == '1' }}
@@ -776,7 +766,6 @@ jobs:
           IDECK_GRAPHICS_PROFILE: ${{ env.IDECK_GRAPHICS_PROFILE }}
           IDECK_CONFIGURATION: ${{ env.IDECK_NATIVE_BUILD == '1' && 'Debug' || 'Release' }}
           IDECK_XENIA_CORE_DIR: ${{ github.workspace }}/build/xenia-core
-          IDECK_DUKEX_CORE_DIR: ${{ github.workspace }}/build/dukex-core
           GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail

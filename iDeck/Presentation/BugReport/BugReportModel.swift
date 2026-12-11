@@ -312,7 +312,7 @@ final class BugReportModel: ObservableObject {
         try? FileManager.default.removeItem(at: BenchmarkSession.folder)
         // 3.3.1: and every game's own session log (Documents/logs/<program>-<date>.txt).
         if let games = Self.gameLogsFolder { try? FileManager.default.removeItem(at: games) }
-        // 0.4.0: and the Xbox cores' logs (xenia.log, dukex.log): every .log file under
+        // 0.4.0: and the Xbox 360 core's log (xenia.log): every .log file under
         // C:\iDeck\Emulators, whatever folder the core keeps it in.
         Self.removeEmulatorLogs()
         hasAppLog = false
