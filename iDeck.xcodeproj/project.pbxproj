@@ -120,7 +120,6 @@
 		F3B00000000000003F479028 /* ConsoleLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000003F479028 /* ConsoleLaunch.swift */; };
 		F3B00000000000001A673A95 /* GameArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000001A673A95 /* GameArchive.swift */; };
 		F3B00000000000007457ACD6 /* ConsoleDisc.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000007457ACD6 /* ConsoleDisc.swift */; };
-		F3B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift */; };
 		F3B0000000000000CC46292F /* VirtualXboxController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000CC46292F /* VirtualXboxController.swift */; };
 		F3B0000000000000C53AD50E /* ConsoleEmulators.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000C53AD50E /* ConsoleEmulators.swift */; };
 		F3B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */; };
@@ -343,7 +342,6 @@
 		F4B00000000000003F479028 /* ConsoleLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ConsoleLaunch.swift; sourceTree = "<group>"; };
 		F4B00000000000001A673A95 /* GameArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/GameArchive.swift; sourceTree = "<group>"; };
 		F4B00000000000007457ACD6 /* ConsoleDisc.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ConsoleDisc.swift; sourceTree = "<group>"; };
-		F4B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation/Settings/ConsoleBIOSSettingsView.swift; sourceTree = "<group>"; };
 		F4B0000000000000CC46292F /* VirtualXboxController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation/Session/VirtualXboxController.swift; sourceTree = "<group>"; };
 		F4B0000000000000C53AD50E /* ConsoleEmulators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ConsoleEmulators.swift; sourceTree = "<group>"; };
 		F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Presentation/Library/WindowsWorkspaceView+Sidebar.swift"; sourceTree = "<group>"; };
@@ -782,7 +780,6 @@
 				F3B00000000000003F479028 /* ConsoleLaunch.swift in Sources */,
 				F3B00000000000001A673A95 /* GameArchive.swift in Sources */,
 				F3B00000000000007457ACD6 /* ConsoleDisc.swift in Sources */,
-				F3B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift in Sources */,
 				F3B0000000000000CC46292F /* VirtualXboxController.swift in Sources */,
 				F3B0000000000000C53AD50E /* ConsoleEmulators.swift in Sources */,
 				F3B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift in Sources */,
@@ -1094,7 +1091,6 @@
 				F4B00000000000003F479028 /* ConsoleLaunch.swift */,
 				F4B00000000000001A673A95 /* GameArchive.swift */,
 				F4B00000000000007457ACD6 /* ConsoleDisc.swift */,
-				F4B0000000000000B5D09F53 /* ConsoleBIOSSettingsView.swift */,
 				F4B0000000000000CC46292F /* VirtualXboxController.swift */,
 				F4B0000000000000C53AD50E /* ConsoleEmulators.swift */,
 				F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */,
@@ -1615,7 +1611,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = VPNExtension/VPNExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = VPNExtension/Info.plist;
@@ -1624,7 +1620,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.0;
+				MARKETING_VERSION = 0.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ideck.ideck.VPNExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1640,7 +1636,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = VPNExtension/VPNExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = VPNExtension/Info.plist;
@@ -1649,7 +1645,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.0;
+				MARKETING_VERSION = 0.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ideck.ideck.VPNExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1743,7 +1739,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = iDeckJITHelper/iDeckJITHelper.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				DEVELOPMENT_TEAM = "";
 				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = "$(SRCROOT)/Frameworks/StikJIT.xcframework/ios-arm64";
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1752,7 +1748,7 @@
 					"$(inherited)",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.0;
+				MARKETING_VERSION = 0.4.1;
 				"OTHER_LDFLAGS[sdk=iphoneos*]" = (
 					"$(inherited)",
 					"-framework",
@@ -1773,7 +1769,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = iDeckJITHelper/iDeckJITHelper.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				DEVELOPMENT_TEAM = "";
 				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = "$(SRCROOT)/Frameworks/StikJIT.xcframework/ios-arm64";
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1782,7 +1778,7 @@
 					"$(inherited)",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.0;
+				MARKETING_VERSION = 0.4.1;
 				"OTHER_LDFLAGS[sdk=iphoneos*]" = (
 					"$(inherited)",
 					"-framework",
@@ -1865,7 +1861,7 @@
 				"IDECK_RPPAIRING_LDFLAGS[sdk=iphoneos*]" = "$(SRCROOT)/rust/ideck-rppairing/lib/libideck_rppairing.a -liconv";
 				OTHER_CFLAGS = "$(inherited) $(IDECK_NATIVE_CFLAGS)";
 				OTHER_CPLUSPLUSFLAGS = "$(inherited) $(IDECK_NATIVE_CFLAGS)";
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1879,7 +1875,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.4.0;
+				MARKETING_VERSION = 0.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ideck.ideck;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1904,7 +1900,7 @@
 				"IDECK_RPPAIRING_LDFLAGS[sdk=iphoneos*]" = "$(SRCROOT)/rust/ideck-rppairing/lib/libideck_rppairing.a -liconv";
 				OTHER_CFLAGS = "$(inherited) $(IDECK_NATIVE_CFLAGS)";
 				OTHER_CPLUSPLUSFLAGS = "$(inherited) $(IDECK_NATIVE_CFLAGS)";
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1918,7 +1914,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.4.0;
+				MARKETING_VERSION = 0.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ideck.ideck;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

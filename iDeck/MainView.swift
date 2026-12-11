@@ -377,7 +377,7 @@ struct WindowsWorkspaceView: View {
         .fileImporter(
             isPresented: $isExecutablePickerPresented,
             allowedContentTypes: [UTType(filenameExtension: "exe") ?? .data, UTType(filenameExtension: "msi") ?? .data,
-                                  UTType(filenameExtension: "iso") ?? .data, UTType(filenameExtension: "xiso") ?? .data,
+                                  UTType(filenameExtension: "iso") ?? .data,
                                   UTType(filenameExtension: "xex") ?? .data, UTType(filenameExtension: "zar") ?? .data, .zip,
                                   UTType(filenameExtension: "7z") ?? .data, .data,
                                   // 3.3: a game folder.

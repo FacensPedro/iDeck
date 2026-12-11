@@ -260,26 +260,6 @@ cp build/xenia/Xenia-LICENSE.txt "$APP/Xenia-LICENSE.txt"
 codesign --force --sign - --timestamp=none "$APP/Frameworks/XeniaCore.framework"
 echo "Required XeniaCore.framework embedded for Xbox 360 games"
 
-# Original Xbox is native-only too: DukeX's core, the libslirp it links and MoltenVK,
-# built by .github/workflows/dukex.yml (its "dukex-core" artifact). GPL-2.0: the
-# license and the source it was built from go in the IPA.
-DUKEX_SOURCE="${IDECK_DUKEX_CORE_DIR:-}"
-[[ -n "$DUKEX_SOURCE" ]] \
-  || { echo "ERROR: the DukeX core is required; set IDECK_DUKEX_CORE_DIR to the dukex-core artifact." >&2; exit 2; }
-for item in libxemu-ios-core.dylib libslirp.0.dylib MoltenVK.framework/MoltenVK DukeX-LICENSE.txt DukeX-SOURCE.txt; do
-  [[ -s "$DUKEX_SOURCE/$item" ]] || { echo "ERROR: DukeX core artifact is incomplete, missing $item" >&2; exit 2; }
-done
-cp "$DUKEX_SOURCE/libxemu-ios-core.dylib" "$DUKEX_SOURCE/libslirp.0.dylib" "$APP/Frameworks/"
-rm -rf "$APP/Frameworks/MoltenVK.framework"
-cp -R "$DUKEX_SOURCE/MoltenVK.framework" "$APP/Frameworks/"
-cp "$DUKEX_SOURCE/DukeX-LICENSE.txt" "$DUKEX_SOURCE/DukeX-SOURCE.txt" "$APP/"
-# Artifacts do not keep the executable bit.
-chmod 755 "$APP/Frameworks/libxemu-ios-core.dylib" "$APP/Frameworks/libslirp.0.dylib" "$APP/Frameworks/MoltenVK.framework/MoltenVK"
-for image in libslirp.0.dylib MoltenVK.framework libxemu-ios-core.dylib; do
-  codesign --force --sign - --timestamp=none "$APP/Frameworks/$image"
-done
-echo "Required DukeX core embedded for original Xbox games"
-
 # Licence notices of the crates linked into the app by the pairing library.
 cp rust/ideck-rppairing/lib/LICENSES-rppairing-crates.txt "$APP/LICENSES-rppairing-crates.txt"
 cp LICENSES/idevice-MIT.txt "$APP/idevice-MIT.txt"

@@ -7,7 +7,7 @@ VIEW = (Path(__file__).resolve().parents[2] / "iDeck/MainView.swift").read_text(
 
 class SetupTests(unittest.TestCase):
     def test_steps(self):
-        self.assertIn("case visualCpp, wineMono, launchers, jit", VIEW)
+        self.assertIn("case welcome, localDevVPN, jit, visualCpp, wineMono, launchers", VIEW)
         self.assertNotIn('statusRow("x64 Wine environment"', VIEW)
 
     def test_visual_cpp_installs_everything(self):
@@ -21,7 +21,10 @@ class SetupTests(unittest.TestCase):
         self.assertIn("(current == .wineMono && !wineMono.installed)", VIEW)
 
     def test_design(self):
-        self.assertIn("private func stepper(_ current: Step) -> some View", VIEW)
+        # 0.4.1, as Madeira's setup: a welcome page and "Step N of M" instead of a stepper.
+        self.assertNotIn("private func stepper(", VIEW)
+        self.assertIn("var welcomeStep: some View", VIEW)
+        self.assertIn('Label("Get started"', VIEW)
         self.assertIn("private func stepHeader(_ item: Step, _ subtitle: String) -> some View", VIEW)
         self.assertNotIn('Picker("Setup step", selection: $step)', VIEW)
 

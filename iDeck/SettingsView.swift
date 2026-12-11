@@ -55,12 +55,6 @@ struct SettingsView: View {
                     }
                 }
 
-                Section(tr("Consoles")) {
-                    NavigationLink { ConsoleBIOSSettingsView() } label: {
-                        SettingsRow(icon: "cpu", color: .green, title: "BIOS")
-                    }
-                }
-
                 Section(tr("Windows")) {
                     NavigationLink { jitPage } label: {
                         SettingsRow(icon: "bolt.fill", color: .orange, title: tr("JIT & Debugging"),

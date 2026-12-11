@@ -15,6 +15,28 @@ dlls/msrle32/arm64ec-windows/msrle32.dll
 dlls/evr/arm64ec-windows/evr.dll
 dlls/mfmediaengine/arm64ec-windows/mfmediaengine.dll
 dlls/mfplay/arm64ec-windows/mfplay.dll
+# Sound: DirectMusic (games' music and sound-effect engines load it by name), the DMOs and
+# ACM codecs for WAV/MP3/ADPCM/G.711/GSM audio, and the MCI and MIDI mappers
+dlls/dmusic/arm64ec-windows/dmusic.dll
+dlls/dmime/arm64ec-windows/dmime.dll
+dlls/dmband/arm64ec-windows/dmband.dll
+dlls/dmcompos/arm64ec-windows/dmcompos.dll
+dlls/dmloader/arm64ec-windows/dmloader.dll
+dlls/dmscript/arm64ec-windows/dmscript.dll
+dlls/dmstyle/arm64ec-windows/dmstyle.dll
+dlls/dmsynth/arm64ec-windows/dmsynth.dll
+dlls/dswave/arm64ec-windows/dswave.dll
+dlls/dsdmo/arm64ec-windows/dsdmo.dll
+dlls/msdmo/arm64ec-windows/msdmo.dll
+dlls/mp3dmod/arm64ec-windows/mp3dmod.dll
+dlls/wmadmod/arm64ec-windows/wmadmod.dll
+dlls/msadp32.acm/arm64ec-windows/msadp32.acm
+dlls/imaadp32.acm/arm64ec-windows/imaadp32.acm
+dlls/msg711.acm/arm64ec-windows/msg711.acm
+dlls/msgsm32.acm/arm64ec-windows/msgsm32.acm
+dlls/midimap/arm64ec-windows/midimap.dll
+dlls/mciwave/arm64ec-windows/mciwave.dll
+dlls/mciseq/arm64ec-windows/mciseq.dll
 # Installers: INF installs (urlmon delay-loads advpack) and the programs they start
 dlls/advpack/arm64ec-windows/advpack.dll
 programs/msiexec/arm64ec-windows/msiexec.exe

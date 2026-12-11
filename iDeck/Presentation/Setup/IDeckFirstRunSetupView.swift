@@ -42,7 +42,7 @@ struct IDeckFirstRunSetupView: View {
     @State var jitGuide: JITGuide?
     @ObservedObject var pairing = OnDevicePairing.shared
     @ObservedObject var wineMono = WineMonoModel.shared
-    @AppStorage("firstRunSetup.step.v3") var step = 0
+    @AppStorage("firstRunSetup.step.v4") var step = 0
     /// The JIT step counts as done only after a method was picked here: the stored
     /// default ("stikdebug") used to show the step finished before any choice.
     @AppStorage("firstRunSetup.jitMethodChosen") var jitMethodChosen = false
@@ -57,9 +57,11 @@ struct IDeckFirstRunSetupView: View {
     @State var storeClientsAfterDock = false
 
     private enum Step: Int, CaseIterable {
-        case visualCpp, wineMono, launchers, jit
+        case welcome, localDevVPN, jit, visualCpp, wineMono, launchers
         var title: String {
             switch self {
+            case .welcome: return "Welcome"
+            case .localDevVPN: return "LocalDevVPN"
             case .visualCpp: return "Visual C++"
             case .wineMono: return "Wine Mono"
             case .launchers: return "Launchers"
@@ -68,6 +70,8 @@ struct IDeckFirstRunSetupView: View {
         }
         var icon: String {
             switch self {
+            case .welcome: return "gamecontroller.fill"
+            case .localDevVPN: return "network"
             case .visualCpp: return "shippingbox.fill"
             case .wineMono: return "gearshape.2.fill"
             case .launchers: return "square.grid.2x2.fill"
@@ -76,6 +80,8 @@ struct IDeckFirstRunSetupView: View {
         }
         var tint: Color {
             switch self {
+            case .welcome: return .blue
+            case .localDevVPN: return .teal
             case .visualCpp: return .blue
             case .wineMono: return .purple
             case .launchers: return .red
@@ -84,10 +90,10 @@ struct IDeckFirstRunSetupView: View {
         }
     }
 
-    // Palette: one neutral background, one card surface, one hairline.
-    let background = Color(red: 0.043, green: 0.047, blue: 0.063)
-    let surface = Color(red: 0.094, green: 0.102, blue: 0.129)
-    let hairline = Color.white.opacity(0.08)
+    // Palette (0.4.1, as Madeira's setup): the system's grouped colours, light or dark.
+    let background = Color(uiColor: .systemGroupedBackground)
+    let surface = Color(uiColor: .secondarySystemGroupedBackground)
+    let hairline = Color.primary.opacity(0.08)
 
     var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -111,6 +117,8 @@ struct IDeckFirstRunSetupView: View {
 
     private func done(_ item: Step) -> Bool {
         switch item {
+        case .welcome: return false
+        case .localDevVPN: return LocalDevVPN.isInstalled
         case .visualCpp: return prefixReady && vcReady
         case .wineMono: return wineMono.installed
         case .launchers: return dockReady && eaAppInstalled && ubisoftConnectInstalled
@@ -121,7 +129,7 @@ struct IDeckFirstRunSetupView: View {
     }
 
     var body: some View {
-        let current = Step(rawValue: step) ?? .jit
+        let current = Step(rawValue: step) ?? .welcome
         NavigationStack {
             ZStack {
                 background.ignoresSafeArea()
@@ -129,15 +137,15 @@ struct IDeckFirstRunSetupView: View {
                     VStack(alignment: .leading, spacing: setupHeight == .compact ? 10 : 28) {
                         if setupHeight == .compact {
                             HStack(spacing: 16) {
-                                header(current).frame(maxWidth: 270)
-                                stepper(current)
+                                header(current)
                             }
                         } else {
                             header(current)
-                            stepper(current)
                         }
                         VStack(alignment: .leading, spacing: 20) {
                             switch current {
+                            case .welcome: welcomeStep
+                            case .localDevVPN: localDevVPNStep
                             case .visualCpp: visualCppStep
                             case .wineMono: wineMonoStep
                             case .launchers: launchersStep
@@ -180,7 +188,6 @@ struct IDeckFirstRunSetupView: View {
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
             }
         }
-        .preferredColorScheme(.dark)
     }
 
     // MARK: - Layout
@@ -196,56 +203,13 @@ struct IDeckFirstRunSetupView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Welcome to iDeck")
                     .font(.system(size: compactPhone ? 20 : 26, weight: .bold))
-                    .foregroundStyle(.white)
-                Text("Step \(current.rawValue + 1) of \(Step.allCases.count) · \(current.title)")
+                    .foregroundStyle(.primary)
+                Text(current == .welcome ? "Set up Windows games on your \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone")"
+                     : "Step \(current.rawValue) of \(Step.allCases.count - 1) · \(current.title)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             Spacer()
-        }
-    }
-
-    /// Numbered steps joined by a line; finished ones show a check. Tappable when idle.
-    private func stepper(_ current: Step) -> some View {
-        HStack(spacing: 0) {
-            ForEach(Step.allCases, id: \.rawValue) { item in
-                let isCurrent = item == current
-                let finished = done(item) && !isCurrent
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) { step = item.rawValue }
-                } label: {
-                    VStack(spacing: 6) {
-                        ZStack {
-                            Circle()
-                                .fill(isCurrent ? item.tint : (finished ? Color.green.opacity(0.18) : surface))
-                                .overlay(Circle().stroke(isCurrent ? Color.clear : hairline, lineWidth: 1))
-                                .frame(width: compactPhone ? 24 : 32, height: compactPhone ? 24 : 32)
-                            if finished {
-                                Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.green)
-                            } else {
-                                Text("\(item.rawValue + 1)")
-                                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                                    .foregroundStyle(isCurrent ? .white : .secondary)
-                            }
-                        }
-                        Text(item.title)
-                            .font(.caption2.weight(isCurrent ? .semibold : .regular))
-                            .foregroundStyle(isCurrent ? .white : .secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.plain)
-                .disabled(installing || wineMono.busy)
-                if item != Step.allCases.last {
-                    Rectangle()
-                        .fill(done(item) ? Color.green.opacity(0.5) : hairline)
-                        .frame(height: 1)
-                        .frame(maxWidth: 28)
-                        .offset(y: -10)
-                }
-            }
         }
     }
 
@@ -256,10 +220,16 @@ struct IDeckFirstRunSetupView: View {
                     Label("Back", systemImage: "chevron.left").frame(minWidth: 90)
                 }
                 .buttonStyle(.bordered)
-                .tint(.white)
             }
             Spacer()
-            if current != .jit {
+            if current == .welcome {
+                Button { step = 0; onFinish() } label: { Text("Skip setup").frame(minWidth: 90) }
+                    .buttonStyle(.bordered)
+                Button { withAnimation(.easeInOut(duration: 0.2)) { step += 1 } } label: {
+                    Label("Get started", systemImage: "arrow.right").frame(minWidth: 140)
+                }
+                .buttonStyle(.borderedProminent)
+            } else if current != .launchers {
                 Button { withAnimation(.easeInOut(duration: 0.2)) { step += 1 } } label: {
                     HStack(spacing: 6) { Text("Continue"); Image(systemName: "chevron.right") }.frame(minWidth: 120)
                 }
@@ -287,7 +257,7 @@ struct IDeckFirstRunSetupView: View {
                 .frame(width: 40, height: 40)
                 .background(item.tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.title).font(.title3.weight(.semibold)).foregroundStyle(.white)
+                Text(item.title).font(.title3.weight(.semibold)).foregroundStyle(.primary)
                 Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -297,7 +267,7 @@ struct IDeckFirstRunSetupView: View {
     /// Component rows inside a step, drawn as a grouped list.
     private func componentList<Content: View>(@ViewBuilder _ rows: () -> Content) -> some View {
         VStack(spacing: 0) { rows() }
-            .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(hairline, lineWidth: 1))
     }
 
@@ -306,14 +276,14 @@ struct IDeckFirstRunSetupView: View {
             Image(systemName: ready ? "checkmark.circle.fill" : "circle.dashed")
                 .font(.system(size: 17))
                 .foregroundStyle(ready ? Color.green : Color.secondary)
-            Text(title).font(.body).foregroundStyle(.white)
+            Text(title).font(.body).foregroundStyle(.primary)
             Spacer(minLength: 8)
             if badge {
                 Text(detail ?? (ready ? "Installed" : "Not installed"))
                     .font(.caption.weight(.medium))
                     .foregroundStyle(ready ? Color.green : Color.secondary)
                     .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background((ready ? Color.green : Color.white).opacity(0.1), in: Capsule())
+                    .background((ready ? Color.green : Color.primary).opacity(0.1), in: Capsule())
             }
         }
         .padding(.horizontal, 14)
@@ -537,11 +507,43 @@ struct IDeckFirstRunSetupView: View {
         ubisoftConnectInstalled = ubisoft
     }
 
+    // MARK: - Welcome and LocalDevVPN (0.4.1: first, as in Madeira's setup)
+
+    var welcomeStep: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Image(systemName: "gamecontroller.fill").font(.system(size: 44)).foregroundStyle(.tint)
+                .accessibilityHidden(true)
+            Text("iDeck runs Windows games on your \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone").")
+                .font(.title3)
+            Text("A few steps get you ready:").foregroundStyle(.secondary)
+            jitPoint(1, tr("Install LocalDevVPN, which iDeck enables JIT through."), done: LocalDevVPN.isInstalled)
+            jitPoint(2, tr("Choose how iDeck enables JIT."), done: done(.jit))
+            jitPoint(3, tr("Install Microsoft's Visual C++ runtime, which many games need."), done: done(.visualCpp))
+            jitPoint(4, tr("Download Wine Mono, for games built on .NET Framework."), done: done(.wineMono))
+            jitPoint(5, tr("Install the Steam, EA and Ubisoft launchers."), done: done(.launchers))
+        }
+    }
+
+    var localDevVPNStep: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            stepHeader(.localDevVPN, tr("iDeck enables JIT through LocalDevVPN, a free app that gives iDeck a network path to this device."))
+            Label(LocalDevVPN.isInstalled ? tr("LocalDevVPN is installed") : tr("LocalDevVPN is not installed"),
+                  systemImage: LocalDevVPN.isInstalled ? "checkmark.circle.fill" : "exclamationmark.circle")
+                .font(.headline)
+                .foregroundStyle(LocalDevVPN.isInstalled ? Color.green : Color.orange)
+            if !LocalDevVPN.isInstalled {
+                primaryButton(tr("Get LocalDevVPN"), systemImage: "arrow.down.app", disabled: false) {
+                    UIApplication.shared.open(LocalDevVPN.appStore)
+                }
+            }
+        }
+    }
+
     // MARK: - JIT
 
     var jitStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            stepHeader(.jit, tr("JIT lets iDeck run Windows code and console cores. Choose how your device gets it."))
+            stepHeader(.jit, tr("Choose how your device gets JIT."))
             if let guide = jitGuide {
                 jitGuidePage(guide)
             } else {
@@ -572,12 +574,19 @@ struct IDeckFirstRunSetupView: View {
     private func jitChoice(_ guide: JITGuide, title: String, symbol: String, detail: String,
                            done: Bool, enabled: Bool = true) -> some View {
         Button {
+            if guide == .stikDebug {
+                // StikDebug has nothing to set up inside iDeck: opening its page chooses it,
+                // and "Start using iDeck" is the one button that finishes the setup.
+                jitMethod = guide.method.rawValue
+                jitMethodChosen = true
+                coordinator.jitMethodChanged()
+            }
             withAnimation(.easeInOut(duration: 0.2)) { jitGuide = guide }
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: symbol).font(.title2).foregroundStyle(.orange).frame(width: 36)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.headline).foregroundStyle(.white)
+                    Text(title).font(.headline).foregroundStyle(.primary)
                     Text(detail).font(.subheadline).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -602,7 +611,7 @@ struct IDeckFirstRunSetupView: View {
     private func jitGuidePage(_ guide: JITGuide) -> some View {
         HStack(spacing: 12) {
             Image(systemName: guide.symbol).font(.title2).foregroundStyle(.orange).frame(width: 36)
-            Text(guide.title).font(.title3.bold()).foregroundStyle(.white)
+            Text(guide.title).font(.title3.bold()).foregroundStyle(.primary)
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
@@ -614,25 +623,25 @@ struct IDeckFirstRunSetupView: View {
                      done: pairing.isShowingPin || pairedWith("onDevice"))
             jitPoint(3, tr("Enter the code iDeck shows. It is also sent as a notification."),
                      done: pairedWith("onDevice"))
-            jitPoint(4, tr("Install LocalDevVPN and connect it."))
+            jitPoint(4, tr("Install LocalDevVPN and connect it."), done: LocalDevVPN.isInstalled)
             OnDevicePairingPanel()
         case .pairingFile:
             jitPoint(1, tr("Import this device's pairing file."), done: coordinator.hasPairingFile)
             Link(tr("How to create a pairing file"), destination: LocalDevVPN.pairingGuide)
                 .font(.subheadline)
-            jitPoint(2, tr("Install LocalDevVPN and connect it."))
+            jitPoint(2, tr("Install LocalDevVPN and connect it."), done: LocalDevVPN.isInstalled)
             jitPoint(3, tr("When you play, iDeck turns JIT on by itself."))
             if coordinator.hasPairingFile {
                 Button(tr("Replace pairing file")) { pairingImporterPresented = true }
                     .buttonStyle(.bordered)
             }
         case .stikDebug:
-            jitPoint(1, tr("Install StikDebug and import this device's pairing file there."),
-                     done: JITMethod.stikDebug.isInstalled)
-            Link(tr("Install StikDebug"), destination: LocalDevVPN.stikDebugDownload)
-                .font(.subheadline)
-            jitPoint(2, tr("Install LocalDevVPN and connect it."))
-            jitPoint(3, tr("When you play, iDeck opens StikDebug to enable JIT, then comes back."))
+            if !JITMethod.stikDebug.isInstalled {
+                Link(tr("Install StikDebug"), destination: LocalDevVPN.stikDebugDownload)
+                    .font(.subheadline)
+            }
+            detected("StikDebug", JITMethod.stikDebug.isInstalled)
+            detected("LocalDevVPN", LocalDevVPN.isInstalled)
         }
         if guide == .onDevice && pairedWith("onDevice") {
             Label(tr("Paired on this device"), systemImage: "checkmark.circle.fill")
@@ -647,8 +656,8 @@ struct IDeckFirstRunSetupView: View {
             }
         } else if guide == .pairingFile && !coordinator.hasPairingFile {
             primaryButton(tr("Import pairing file"), systemImage: "folder", disabled: false) { pairingImporterPresented = true }
-        } else {
-            primaryButton(guide == .onDevice ? tr("Continue") : tr("Use %@", guide.method.title),
+        } else if guide != .stikDebug {
+            primaryButton(tr("Continue"),
                           systemImage: "arrow.right", disabled: false) {
                 jitMethod = guide.method.rawValue
                 jitMethodChosen = true
@@ -671,19 +680,27 @@ struct IDeckFirstRunSetupView: View {
         .frame(maxWidth: .infinity, minHeight: 44)
     }
 
+    /// "StikDebug: Detected / Not detected", read when the page is drawn.
+    private func detected(_ name: String, _ installed: Bool) -> some View {
+        Label(installed ? tr("%@ detected", name) : tr("%@ not detected", name),
+              systemImage: installed ? "checkmark.circle.fill" : "exclamationmark.circle")
+            .font(.subheadline)
+            .foregroundStyle(installed ? Color.green : Color.orange)
+    }
+
     private func jitPoint(_ number: Int, _ text: String, done: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             ZStack {
                 if done {
                     Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.green)
                 } else {
-                    Text("\(number)").font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                    Text("\(number)").font(.subheadline.weight(.bold)).foregroundStyle(.primary)
                 }
             }
             .frame(width: 26, height: 26)
             .background((done ? Color.green : Color.orange).opacity(0.18), in: Circle())
             .accessibilityHidden(true)
-            Text(text).font(.subheadline).foregroundStyle(done ? Color.secondary : Color.white)
+            Text(text).font(.subheadline).foregroundStyle(done ? Color.secondary : Color.primary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
