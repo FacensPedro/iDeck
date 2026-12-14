@@ -315,7 +315,7 @@ enum Translations {
         "You can change the JIT method or import a pairing file from Settings › JIT.": ["pt": "Você pode trocar o método de JIT ou importar um arquivo de pareamento em Ajustes › JIT.", "es": "Puedes cambiar el método de JIT o importar un archivo de emparejamiento en Ajustes › JIT."],
         "Paired on this device": ["pt": "Pareado neste aparelho", "es": "Emparejado en este dispositivo"],
         "Performance overlay (FPS, GPU)": ["pt": "Painel de desempenho (FPS, GPU)", "es": "Panel de rendimiento (FPS, GPU)"],
-        "Shown over the next game you start.": ["pt": "Aparece sobre o próximo jogo que você abrir: jogos de Windows e os núcleos do Xbox e do Xbox 360.", "es": "Aparece sobre el próximo juego que abras: juegos de Windows y los núcleos de Xbox y Xbox 360."],
+        "Shown over the next game you start.": ["pt": "Aparece sobre o próximo jogo que você abrir.", "es": "Aparece sobre el próximo juego que abras."],
         "Controls": ["pt": "Controles", "es": "Controles"],
         "Quit Game": ["pt": "Sair do jogo", "es": "Salir del juego"],
         "Graphics": ["pt": "Gráficos", "es": "Gráficos"],
