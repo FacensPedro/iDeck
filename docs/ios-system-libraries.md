@@ -15,13 +15,13 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Audio & video | CoreAudio | 2.0 | public | no | 0 | none | - | indirect |
 | Audio & video | CoreMedia | 4.0 | public | no | 0 | Madeira | - | indirect |
 | Audio & video | VideoToolbox | 8.0 | public | no | 0 | Madeira | - | indirect |
-| Core System | Combine | 13.0 | public | yes | 4 | iDeck | 3 | direct |
+| Core System | Combine | 13.0 | public | yes | 5 | iDeck | 3 | direct |
 | Core System | CoreFoundation | 2.0 | public | no | 0 | Madeira | - | indirect |
 | Core System | CoreServices | 12.0 | public (MobileCoreServices on older) | no | 0 | none | - | not applicable |
-| Core System | Darwin | 2.0 | public (libSystem) | yes | 39 | iDeck | 57 | direct |
+| Core System | Darwin | 2.0 | public (libSystem) | yes | 40 | iDeck | 57 | direct |
 | Core System | Dispatch | 4.0 | public | yes | 3 | iDeck | 21 | direct |
 | Core System | ExtensionFoundation | 26.0 | public (app extensions) | yes | 1 | iDeck | - | direct (dlopen) |
-| Core System | Foundation | 2.0 | public | yes | 145 | iDeck | 68 | direct |
+| Core System | Foundation | 2.0 | public | yes | 147 | iDeck | 68 | direct |
 | Core System | JavaScriptCore | 7.0 | public (no JIT in third-party apps) | no | 0 | none | - | not applicable |
 | Core System | MachO | 2.0 | public (libSystem) | yes | 2 | iDeck | 5 | direct |
 | Core System | SystemConfiguration | 2.0 | public | no | 0 | none | - | not applicable |
@@ -55,7 +55,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Network | NetworkExtension | 8.0 | public, entitlement | no | 0 | none | - | not applicable |
 | Security | AuthenticationServices | 12.0 | public | yes | 1 | iDeck | 4 | direct |
 | Security | CommonCrypto | 2.0 | public (libSystem) | yes | 4 | iDeck | 9 | direct |
-| Security | CryptoKit | 13.0 | public | yes | 15 | iDeck | 5 | direct |
+| Security | CryptoKit | 13.0 | public | yes | 16 | iDeck | 5 | direct |
 | Security | LocalAuthentication | 8.0 | public | no | 0 | none | - | not applicable |
 | Security | Security | 2.0 | public | yes | 8 | iDeck | 27 | direct |
 | System & devices | BackgroundTasks | 13.0 | public | yes | 2 | iDeck | 4 | direct |

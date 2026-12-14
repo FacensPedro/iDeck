@@ -175,9 +175,9 @@
       "examples": [
         "iDeck/GameSessionView.swift",
         "iDeck/NativeRuntime/WineMono.swift",
-        "iDeck/SystemCoordinator.swift"
+        "iDeck/PowerShellRuntime.swift"
       ],
-      "files": 4,
+      "files": 5,
       "framework": "Combine",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -230,7 +230,7 @@
         "iDeck/Application/SystemCoordinator+Dock.swift",
         "iDeck/Application/SystemCoordinator+JIT.swift"
       ],
-      "files": 39,
+      "files": 40,
       "framework": "Darwin",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 145,
+      "files": 147,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -943,7 +943,7 @@
         "iDeck/EpicAPI.swift",
         "iDeck/EpicDownloader.swift"
       ],
-      "files": 15,
+      "files": 16,
       "framework": "CryptoKit",
       "group": "Security",
       "linked_by_madeira": false,
