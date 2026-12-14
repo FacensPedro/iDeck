@@ -139,8 +139,11 @@ extension WindowsWorkspaceView {
     var sectionPage: some View {
         switch librarySection {
         case .stores:
-            consoleShelf
+            // The stores are chosen in the sidebar, under Home.
             shelfContent
+                .onChange(of: shelf) { _, item in
+                    if case .store(let store) = item { lastStore = ShelfItem.storeKey(store) }
+                }
         case .installed:
             installedPage
         }

@@ -33,22 +33,6 @@ extension WindowsWorkspaceView {
         return shelfGames.contains(shelf) ? shelf : .store(ShelfItem.savedStore)
     }
 
-    var consoleShelf: some View {
-        // 3.3: only the four stores, centred in the page (no Ubisoft Connect tab: its
-        // download service refuses iDeck's connection). Installed games have their own tab.
-        HStack(alignment: .top, spacing: isCompact ? 8 : 14) {
-            ForEach([GameStore.steam, .gog, .epic, .ea], id: \.self) { store in
-                shelfTile(.store(store))
-            }
-        }
-        // Room for the selected tile's 1.06 scale and border.
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .center)
-        .onChange(of: shelf) { _, item in
-            if case .store(let store) = item { lastStore = ShelfItem.storeKey(store) }
-        }
-    }
-
     /// iPhone in portrait: 56 pt tiles, 8 pt apart, so five fit across a 6.1" (390 pt)
     /// or smaller (375 pt) screen: 10 + 5 × 56 + 4 × 8 + 10 = 332 pt.
     var shelfTileWidth: CGFloat { isCompact ? 56 : 78 }

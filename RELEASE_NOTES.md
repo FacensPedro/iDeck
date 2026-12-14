@@ -24,7 +24,7 @@
 ### Library
 - Every game starts with its helper processes kept running (a launcher, the game it starts, a program it waits for), as installers already did; the game's "Keep helper processes running" switch is gone.
 - The library has a plain black background on every page: the selected game's cover no longer sits behind it.
-- The library has Home (the installed games) and the stores, which the sidebar opens: the Steam, GOG, Epic and EA symbols sit under Home. The Home and Library buttons at the top of the Home tab are gone. The library opens on Home.
+- The library has Home (the installed games) and the stores, which the sidebar opens: the Steam, GOG, Epic and EA symbols sit under Home. The Home and Library buttons at the top of the Home tab are gone. The row of store tiles at the top of a store's page is gone too: the sidebar picks the store. The library opens on Home.
 - Windows programs are no longer installed from a .exe or .msi file, and the + tile is gone.
 - Updates is a tab of the sidebar instead of a page in Settings.
 
