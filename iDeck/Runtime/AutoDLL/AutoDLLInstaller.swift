@@ -189,19 +189,28 @@ extension AutoDLLManager {
         }
         let fm = FileManager.default
         let system = prefix.appendingPathComponent("drive_c/windows/syswow64", isDirectory: true)
+        try? fm.createDirectory(at: system, withIntermediateDirectories: true)
         var placed: [String] = []
+        var why: [String] = []
         for module in nativeXACTModules {
             let source = cacheFolder(directX, machine: 0x014C).appendingPathComponent(module + ".dll")
             let target = system.appendingPathComponent(module + ".dll")
-            guard isValidDLL(source, machine: 0x014C) else { continue }
+            guard fm.fileExists(atPath: source.path) else { why.append("\(module): not in the cache"); continue }
+            guard isValidDLL(source, machine: 0x014C) else { why.append("\(module): cached file is not a valid x86 DLL"); continue }
             if let a = try? Data(contentsOf: source), let b = try? Data(contentsOf: target), a == b {
                 placed.append(module)
                 continue
             }
             try? fm.removeItem(at: target)
-            if (try? fm.copyItem(at: source, to: target)) != nil { placed.append(module) }
+            do {
+                try fm.copyItem(at: source, to: target)
+                placed.append(module)
+            } catch {
+                why.append("\(module): copy failed (\(error.localizedDescription))")
+            }
         }
-        guard !placed.isEmpty else { return "\(program): Microsoft's XACT is not in the DirectX runtime cache" }
+        if !why.isEmpty { AppLog.record("[xact] \(program): " + why.joined(separator: "; ")) }
+        guard !placed.isEmpty else { return "\(program): Microsoft's XACT could not be placed (" + (why.first ?? "no module") + ")" }
         guard wine_process_is_running() == 0, wineserver_is_running() == 0 else {
             return "\(program): Microsoft's XACT placed, but a Windows session is running; Wine prefers it from the next start"
         }

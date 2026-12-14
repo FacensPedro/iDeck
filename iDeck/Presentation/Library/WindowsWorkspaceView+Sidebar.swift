@@ -73,8 +73,16 @@ extension WindowsWorkspaceView {
 
             if !collapsed {
             // 3.4: one tab, the library; Home and Installed are chosen at its top.
-            sidebarRow(title: tr("Home"), symbol: "house.fill", selected: !isUpdatesPresented) {
-                withAnimation(.easeInOut(duration: 0.18)) { isUpdatesPresented = false }
+            sidebarRow(title: tr("Home"), symbol: "house.fill",
+                       selected: !isUpdatesPresented && librarySection == .installed) {
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    isUpdatesPresented = false
+                    librarySection = .installed
+                }
+            }
+            // The stores' symbols under Home: each opens that store's page.
+            ForEach([GameStore.steam, .gog, .epic, .ea], id: \.self) { store in
+                storeRow(store)
             }
             }
 
@@ -100,6 +108,33 @@ extension WindowsWorkspaceView {
 
     var faintText: Color { textColor.opacity(0.55) }
 
+    private func storeRow(_ store: GameStore) -> some View {
+        let selected = !isUpdatesPresented && librarySection == .stores
+            && { if case .store(let current) = currentShelf { return current == store } else { return false } }()
+        return Button {
+            withAnimation(.easeInOut(duration: 0.18)) {
+                isUpdatesPresented = false
+                librarySection = .stores
+                shelf = .store(store)
+            }
+        } label: {
+            Image(storeAsset(store))
+                .renderingMode(store == .steam || store == .ea || store == .ubisoft ? .original : .template)
+                .resizable()
+                .scaledToFit()
+                .foregroundColor(selected ? textColor : faintText)
+                .opacity(selected ? 1 : 0.8)
+                .padding(10)
+                .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(selected ? lineColor : Color.clear))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(shelfTitle(.store(store)))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
     private func sidebarRow(title: String, symbol: String, selected: Bool,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -119,28 +154,8 @@ extension WindowsWorkspaceView {
 
     // MARK: Pages
 
-    /// Home and Installed, side by side as the initial setup's JIT choice.
-    private var pagePicker: some View {
-        Picker(tr("Library"), selection: Binding(
-            get: { librarySection },
-            set: { section in
-                withAnimation(.easeInOut(duration: 0.18)) { librarySection = section }
-                if section == .stores, case .store = shelf {} else if section == .stores {
-                    shelf = .store(ShelfItem.savedStore)
-                }
-            })) {
-            ForEach(LibrarySection.allCases, id: \.self) { section in
-                Text(tr(section.title)).tag(section)
-            }
-        }
-        .pickerStyle(.segmented)
-        .frame(maxWidth: 360)
-        .frame(maxWidth: .infinity, alignment: .center)
-    }
-
     @ViewBuilder
     var sectionPage: some View {
-        pagePicker
         switch librarySection {
         case .stores:
             consoleShelf
@@ -342,7 +357,7 @@ extension WindowsWorkspaceView {
             }
             .buttonStyle(ShelfPressStyle())
             .accessibilityLabel(tr("Add a game"))
-            Text(tr(".exe and ROMs"))
+            Text(tr("ROMs"))
                 .font(.footnote.weight(.medium))
                 .foregroundColor(faintText)
                 .lineLimit(2, reservesSpace: true)

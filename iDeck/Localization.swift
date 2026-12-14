@@ -235,7 +235,7 @@ enum Translations {
         "This game checks its licence with Ubisoft Connect. Install Ubisoft Connect in Settings › Stores, then start the game again: Ubisoft Connect opens, and you sign in once.": ["pt": "Este jogo confere a licença com o Ubisoft Connect. Instale o Ubisoft Connect em Configurações › Lojas e inicie o jogo de novo: o Ubisoft Connect abre e você entra na sua conta uma vez.", "es": "Este juego comprueba su licencia con Ubisoft Connect. Instala Ubisoft Connect en Ajustes › Tiendas e inicia el juego otra vez: Ubisoft Connect se abre y entras con tu cuenta una vez."],
         "The .zip file is damaged at %@ (%@).": ["pt": "O arquivo .zip está danificado em %@ (%@).", "es": "El archivo .zip está dañado en %@ (%@)."],
         "%@ from the .zip could not be written (%@).": ["pt": "Não foi possível gravar %@ do .zip (%@).", "es": "No se pudo escribir %@ del .zip (%@)."],
-        ".exe and ROMs": ["pt": ".exe e ROMs", "es": ".exe y ROMs"],
+        "ROMs": ["pt": "ROMs", "es": "ROMs"],
         "Add a game": ["pt": "Adicionar um jogo", "es": "Añadir un juego"],
         "Stores": ["pt": "Lojas", "es": "Tiendas"],
         "Expand the sidebar": ["pt": "Expandir a barra lateral", "es": "Expandir la barra lateral"],

@@ -125,7 +125,7 @@ extension WindowsWorkspaceView {
         return false
     }
 
-    private func storeAsset(_ store: GameStore) -> String {
+    func storeAsset(_ store: GameStore) -> String {
         switch store {
         case .steam: return "StoreBadgeSteam"
         case .gog: return "StoreBadgeGOG"

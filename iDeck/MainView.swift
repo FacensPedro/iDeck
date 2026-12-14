@@ -373,11 +373,10 @@ struct WindowsWorkspaceView: View {
             SteamProgramDetailsView(game: selection.game, prefixPath: prefixPath, library: windowsLibrary, steamLibrary: steamLibrary,
                                     coordinator: coordinator) { game in launchSteamGame(game) }
         }
-        // One picker for Windows programs and console games (3.3).
+        // One picker for console games (Windows programs are no longer installed from a file).
         .fileImporter(
             isPresented: $isExecutablePickerPresented,
-            allowedContentTypes: [UTType(filenameExtension: "exe") ?? .data, UTType(filenameExtension: "msi") ?? .data,
-                                  UTType(filenameExtension: "iso") ?? .data,
+            allowedContentTypes: [UTType(filenameExtension: "iso") ?? .data,
                                   UTType(filenameExtension: "xex") ?? .data, UTType(filenameExtension: "zar") ?? .data, .zip,
                                   UTType(filenameExtension: "7z") ?? .data, .data,
                                   // 3.3: a game folder.
@@ -385,14 +384,8 @@ struct WindowsWorkspaceView: View {
             allowsMultipleSelection: false
         ) { result in
             if case .success(let urls) = result, let url = urls.first, addPickedFile(url) { return }
-            guard case .success(let urls) = result, let url = urls.first, let prefixPath else { return }
-            do {
-                let executable = try windowsLibrary.importExecutable(from: url, prefixPath: prefixPath)
-                Task {
-                    await windowsLibrary.importEmbeddedIcon(for: executable)
-                }
-            } catch {
-                installMessage = error.localizedDescription
+            if case .success = result {
+                installMessage = tr("Choose an Xbox 360 game (.xex, .zar, .iso, an archive or a game folder).")
                 isShowingInstallResult = true
             }
         }

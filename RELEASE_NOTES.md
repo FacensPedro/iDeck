@@ -44,7 +44,12 @@
 ### Setup (0.4.1)
 - First-run setup, closer to Madeira's: a welcome page that lists the steps ("Get started" or "Skip setup"), LocalDevVPN and JIT first, "Step N of M" instead of the step bar, and the system's light or dark colours. The JIT page shows whether StikDebug and LocalDevVPN are installed and no longer repeats the pairing-file, "opens StikDebug when you play" and "JIT lets iDeck run Windows code" messages. Opening the StikDebug page chooses it, so there is no "Use StikDebug" button.
 
+### Library (0.4.1)
+- The Home tab no longer has the Home and Library buttons at its top. The store symbols (Steam, GOG, Epic, EA) sit under Home in the sidebar and open each store's page.
+- Windows programs are no longer installed from a .exe or .msi file; the + tile takes Xbox 360 games only.
+
 ### Sound (0.4.1)
+- XACT: iDeck creates the folder it copies Microsoft's XACT into and logs why a module could not be placed (not cached, invalid file, copy error).
 - More Windows sound DLLs in the x64 runtime: DirectMusic (dmusic, dmime, dmband, dmcompos, dmloader, dmscript, dmstyle, dmsynth, dswave, dsdmo), msdmo, the MP3 and WMA decoders (mp3dmod, wmadmod), the WAV codecs (msadp32, imaadp32, msg711, msgsm32.acm), midimap and the MCI sound drivers (mciwave, mciseq). A module that does not build is reported and left out; the rest still ship.
 
 ### Archives (0.4.1)
