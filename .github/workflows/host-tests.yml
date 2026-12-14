@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   host-tests:
@@ -18,8 +18,6 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
@@ -30,17 +28,6 @@ jobs:
           done
       - name: Run host tests
         run: python3 -m unittest discover -s tests/host -v
-      - name: Refresh generated iOS system-library reports
-        if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
-        run: |
-          python3 scripts/ios_system_libraries.py
-          if ! git diff --quiet -- docs/ios-system-libraries.json docs/ios-system-libraries.md; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add docs/ios-system-libraries.json docs/ios-system-libraries.md
-            git commit -m "docs: refresh iOS system-library report"
-            git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
-          fi
       - name: iDeck System Libraries report is up to date
         run: python3 scripts/ios_system_libraries.py --check
       - name: Check language layers
