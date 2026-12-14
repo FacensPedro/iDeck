@@ -318,7 +318,7 @@ struct IDeckFirstRunSetupView: View {
 
     var visualCppStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            stepHeader(.visualCpp, "Installs Microsoft Visual C++ 2005–2022, which most games and programs need.")
+            stepHeader(.visualCpp, "Most games need it.")
             componentList {
                 statusRow("Microsoft Visual C++ 2005–2022", vcReady)
             }
@@ -339,7 +339,7 @@ struct IDeckFirstRunSetupView: View {
 
     var wineMonoStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            stepHeader(.wineMono, "Installs Wine Mono, the .NET Framework that programs and launchers built with .NET need.")
+            stepHeader(.wineMono, "For games built on .NET.")
             componentList {
                 statusRow("Wine Mono \(WineMonoPin.version)", wineMono.installed, badge: false)
             }
@@ -352,7 +352,6 @@ struct IDeckFirstRunSetupView: View {
                 HStack(spacing: 10) { ProgressView().controlSize(.small); Text(wineMono.status).font(.caption).foregroundStyle(.secondary) }
             }
             if let error = wineMono.error { note(error, warning: true) }
-            note("Downloaded from WineHQ, about \(Int((Double(WineMonoPin.tarBytes) / 1_000_000).rounded())) MB.")
         }
     }
 
@@ -434,7 +433,7 @@ struct IDeckFirstRunSetupView: View {
 
     var launchersStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            stepHeader(.launchers, "Installs the Madeira Dock (Steam), the EA app and Ubisoft Connect, so their games can start.")
+            stepHeader(.launchers, "Steam, EA and Ubisoft.")
             componentList {
                 statusRow("Madeira Dock", dockReady,
                           detail: MadeiraDock.clientInstalled && !steamDLLsReady ? "Steam DLLs missing" : nil)
@@ -466,8 +465,6 @@ struct IDeckFirstRunSetupView: View {
             }
             if !prefixReady {
                 note("Install Visual C++ first: it prepares the Windows environment.", warning: true)
-            } else {
-                note("Sign in to EA and Ubisoft in Settings › Stores & launchers to see your games.")
             }
         }
         // The launchers install only when Install is tapped.
@@ -515,18 +512,17 @@ struct IDeckFirstRunSetupView: View {
                 .accessibilityHidden(true)
             Text("iDeck runs Windows games on your \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone").")
                 .font(.title3)
-            Text("A few steps get you ready:").foregroundStyle(.secondary)
-            jitPoint(1, tr("Install LocalDevVPN, which iDeck enables JIT through."), done: LocalDevVPN.isInstalled)
-            jitPoint(2, tr("Choose how iDeck enables JIT."), done: done(.jit))
-            jitPoint(3, tr("Install Microsoft's Visual C++ runtime, which many games need."), done: done(.visualCpp))
-            jitPoint(4, tr("Download Wine Mono, for games built on .NET Framework."), done: done(.wineMono))
-            jitPoint(5, tr("Install the Steam, EA and Ubisoft launchers."), done: done(.launchers))
+            jitPoint(1, tr("Install LocalDevVPN."), done: LocalDevVPN.isInstalled)
+            jitPoint(2, tr("Choose the JIT method."), done: done(.jit))
+            jitPoint(3, tr("Install Visual C++."), done: done(.visualCpp))
+            jitPoint(4, tr("Download Wine Mono."), done: done(.wineMono))
+            jitPoint(5, tr("Install the store launchers."), done: done(.launchers))
         }
     }
 
     var localDevVPNStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            stepHeader(.localDevVPN, tr("iDeck enables JIT through LocalDevVPN, a free app that gives iDeck a network path to this device."))
+            stepHeader(.localDevVPN, tr("iDeck uses LocalDevVPN to enable JIT."))
             Label(LocalDevVPN.isInstalled ? tr("LocalDevVPN is installed") : tr("LocalDevVPN is not installed"),
                   systemImage: LocalDevVPN.isInstalled ? "checkmark.circle.fill" : "exclamationmark.circle")
                 .font(.headline)
@@ -543,24 +539,23 @@ struct IDeckFirstRunSetupView: View {
 
     var jitStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            stepHeader(.jit, tr("Choose how your device gets JIT."))
+            stepHeader(.jit, tr("Choose the JIT method."))
             if let guide = jitGuide {
                 jitGuidePage(guide)
             } else {
                 jitChoice(.onDevice, title: tr("In-app"), symbol: "iphone.radiowaves.left.and.right",
                           detail: !OnDevicePairing.isSupported ? tr("Needs iOS 27 or later.")
-                              : tr("Pair this device with iDeck in Settings. No computer needed."),
+                              : tr("No computer needed."),
                           done: pairedWith("onDevice"), enabled: OnDevicePairing.isSupported)
                 jitChoice(.pairingFile, title: tr("In-app with pairing file"), symbol: "doc.badge.plus",
-                          detail: tr("Use a pairing file made on a computer."),
+                          detail: tr("Uses a pairing file."),
                           done: pairedWith("imported"))
                 jitChoice(.stikDebug, title: "StikDebug", symbol: "ant",
-                          detail: tr("Enable JIT with the StikDebug app."),
+                          detail: tr("Uses StikDebug."),
                           done: jitMethodChosen && jitMethod == JITMethod.stikDebug.rawValue)
                 Button(tr("I'll do this later")) { step = 0; onFinish() }
                 .font(.subheadline)
                 .frame(maxWidth: .infinity)
-                note(tr("You can change the JIT method or import a pairing file from Settings › JIT."))
             }
         }
     }
@@ -617,19 +612,19 @@ struct IDeckFirstRunSetupView: View {
         .accessibilityAddTraits(.isHeader)
         switch guide {
         case .onDevice:
-            jitPoint(1, tr("Turn on Wi-Fi, then tap Start pairing and allow Local Network access."),
+            jitPoint(1, tr("Turn on Wi-Fi and tap Start pairing."),
                      done: pairing.phase != .idle || pairedWith("onDevice"))
-            jitPoint(2, tr("Open Settings › Privacy & Security › Developer Mode, scroll down and tap “Pair with iDeck”. Keep Wi-Fi on."),
+            jitPoint(2, tr("Settings › Privacy & Security › Developer Mode › Pair with iDeck."),
                      done: pairing.isShowingPin || pairedWith("onDevice"))
-            jitPoint(3, tr("Enter the code iDeck shows. It is also sent as a notification."),
+            jitPoint(3, tr("Enter the code iDeck shows."),
                      done: pairedWith("onDevice"))
-            jitPoint(4, tr("Install LocalDevVPN and connect it."), done: LocalDevVPN.isInstalled)
+            jitPoint(4, tr("Connect LocalDevVPN."), done: LocalDevVPN.isInstalled)
             OnDevicePairingPanel()
         case .pairingFile:
             jitPoint(1, tr("Import this device's pairing file."), done: coordinator.hasPairingFile)
             Link(tr("How to create a pairing file"), destination: LocalDevVPN.pairingGuide)
                 .font(.subheadline)
-            jitPoint(2, tr("Install LocalDevVPN and connect it."), done: LocalDevVPN.isInstalled)
+            jitPoint(2, tr("Connect LocalDevVPN."), done: LocalDevVPN.isInstalled)
             jitPoint(3, tr("When you play, iDeck turns JIT on by itself."))
             if coordinator.hasPairingFile {
                 Button(tr("Replace pairing file")) { pairingImporterPresented = true }

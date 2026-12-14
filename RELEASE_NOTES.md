@@ -29,7 +29,7 @@
 - Updates is a tab of the sidebar instead of a page in Settings.
 
 ### Setup
-- First-run setup, closer to Madeira's: a welcome page that lists the steps ("Get started" or "Skip setup"), LocalDevVPN and JIT first, "Step N of M" instead of the step bar, and the system's light or dark colours. The JIT page shows whether StikDebug and LocalDevVPN are installed and no longer repeats the pairing-file, "opens StikDebug when you play" and "JIT lets iDeck run Windows code" messages. Opening the StikDebug page chooses it, so there is no "Use StikDebug" button.
+- First-run setup, closer to Madeira's: a welcome page that lists the steps ("Get started" or "Skip setup"), LocalDevVPN and JIT first, "Step N of M" instead of the step bar, and the system's light or dark colours. Much less text: one short line per step and per JIT option, and the explanatory notes are gone. The JIT page shows whether StikDebug and LocalDevVPN are installed and no longer repeats the pairing-file, "opens StikDebug when you play" and "JIT lets iDeck run Windows code" messages. Opening the StikDebug page chooses it, so there is no "Use StikDebug" button.
 
 ### Sound
 - More audio modules in the x64 runtime: the MP3 ACM codec (l3codeca), CD-audio and AVI MCI drivers, the ACM and WDM audio drivers, kernel-streaming proxies (ksuser, ksproxy), DirectPlay Voice, and Windows Media / Media Foundation readers (wmasf, wmvcore, wmp, mfreadwrite, mfsrcsnk). A module that does not build is left out and reported by the build.
