@@ -120,7 +120,7 @@ class PowerShellRuntimeTests(unittest.TestCase):
             binary = root / "powershell-zip-tests"
             subprocess.run(
                 [
-                    "xcrun", "swiftc", "-O2", "-import-objc-header", str(bridge),
+                    "xcrun", "swiftc", "-O", "-import-objc-header", str(bridge),
                     str(ROOT / "iDeck/PowerShellArchiveExtractor.swift"),
                     str(runner), str(native), "-lz", "-o", str(binary),
                 ],
