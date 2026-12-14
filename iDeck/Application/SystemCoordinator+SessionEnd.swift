@@ -407,7 +407,11 @@ extension SystemCoordinator {
         let hostTrap = outcome.ntstatus == 0xC000001D
             && IllegalInstructionOrigin.isHost(logURL: Self.wineLogURL, since: wineLogStartOffset)
         let shaderFailure = Self.sessionLogShowsShaderFailure(logURL: Self.wineLogURL, since: wineLogStartOffset)
-        if let endedGame, Self.sessionLogContains(FullCodeChecksAuto.markers.map { $0.lowercased() },
+        // A write into a page FEX translated code from that the runtime made read-only
+        // ("[store-noalias]") which ended the program with an access violation.
+        let readOnlyCodeWrite = outcome.ntstatus == 0xC0000005
+            && Self.sessionLogContains(["[store-noalias]"], logURL: Self.wineLogURL, since: wineLogStartOffset)
+        if let endedGame, readOnlyCodeWrite || Self.sessionLogContains(FullCodeChecksAuto.markers.map { $0.lowercased() },
                                                   logURL: Self.wineLogURL, since: wineLogStartOffset) {
             FullCodeChecksAuto.enable(endedGame)
         }

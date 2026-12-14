@@ -2,7 +2,7 @@ diff --git a/app/Madeira/WineProcessBridge.m b/app/Madeira/WineProcessBridge.m
 index 1002df1..71cc3bb 100644
 --- a/app/Madeira/WineProcessBridge.m
 +++ b/app/Madeira/WineProcessBridge.m
-@@ -1057,6 +1057,77 @@ static void madeira_link_wine_mono(NSFileManager *fm, NSString *prefix, NSString
+@@ -1057,6 +1057,93 @@ static void madeira_link_wine_mono(NSFileManager *fm, NSString *prefix, NSString
   * 64-bit processes in the same prefix see no difference. An assembly whose
   * first file is missing from the i386 farm is skipped: a manifest without its
   * DLL would redirect that DLL's loads into an empty directory. */
@@ -72,6 +72,22 @@ index 1002df1..71cc3bb 100644
 +        sxsLinked += ideck_link_into_store(fm, winsxs, stores, @"amd64_", assembly, lower,
 +                                           [x64sxs stringByAppendingPathComponent:f]);
 +    }
++    /* Microsoft's XACT 3.1 and XAudio2 2.1 for a game whose recommendation asks for them
++     * (Documents/xact32, filled by AutoDLL's provideNativeXACT and emptied for every other
++     * game). The syswow64 farm above links Wine's builtins over anything copied into
++     * syswow64, so they are linked here, after it. */
++    NSString *xact = [[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)
++                       firstObject] stringByAppendingPathComponent:@"xact32"];
++    int xactLinked = 0;
++    for (NSString *f in [fm contentsOfDirectoryAtPath:xact error:nil]) {
++        NSString *lower = [f lowercaseString];
++        if (![[lower pathExtension] isEqualToString:@"dll"]) continue;
++        NSString *dst = [wow stringByAppendingPathComponent:lower];
++        [fm removeItemAtPath:dst error:nil];
++        if ([fm createSymbolicLinkAtPath:dst withDestinationPath:[xact stringByAppendingPathComponent:f] error:nil]) xactLinked++;
++    }
++    if (xactLinked)
++        dprintf(STDERR_FILENO, "[WineProc] iDeck native XACT: %d syswow64 links (Documents/xact32)\n", xactLinked);
 +    if (wowLinked || sxsLinked)
 +        dprintf(STDERR_FILENO, "[WineProc] iDeck VC++ runtimes: %d syswow64 links, %d side-by-side links\n",
 +                wowLinked, sxsLinked);
@@ -80,7 +96,7 @@ index 1002df1..71cc3bb 100644
  static void madeira_seed_winsxs_x86(NSFileManager *fm, NSString *prefix, NSString *bundle)
  {
      struct sxs_file { const char *in_assembly; const char *in_farm; };
-@@ -2054,6 +2125,7 @@ static void *wine_process_thread(void *arg) {
+@@ -2054,6 +2141,7 @@ static void *wine_process_thread(void *arg) {
                  madeira_link_syswow64(fm, prefix, bundlePath);
                  madeira_link_syswow64_wbem(fm, prefix, bundlePath);
                  madeira_seed_winsxs_x86(fm, prefix, bundlePath);
