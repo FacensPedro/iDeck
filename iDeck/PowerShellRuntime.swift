@@ -32,6 +32,14 @@ enum PowerShellRuntimeFailure: LocalizedError {
     }
 
     @Published private(set) var installed = false
+    /// A PowerShell of another version is in the prefix: the button says Update.
+    @Published private(set) var outdated = false
+    /// 0...1 while downloading; nil otherwise.
+    var downloadFraction: Double? {
+        if case .downloading(let fraction) = phase { return fraction }
+        return nil
+    }
+    private var installTask: Task<Void, Never>?
     @Published private(set) var phase: Phase = .idle
     @Published var error: String?
 
@@ -42,14 +50,14 @@ enum PowerShellRuntimeFailure: LocalizedError {
     var status: String {
         switch phase {
         case .idle:
-            return installed ? "PowerShell \(PowerShellRuntimePin.version) installed" : "Not installed"
+            return installed ? tr("PowerShell %@ installed", PowerShellRuntimePin.version) : tr("Not installed")
         case .downloading(let fraction):
             let current = Int((Double(PowerShellRuntimePin.archiveBytes) * fraction / 1_000_000).rounded())
             let total = Int((Double(PowerShellRuntimePin.archiveBytes) / 1_000_000).rounded())
-            return "Downloading… \(current) of \(total) MB"
-        case .verifying: return "Verifying SHA-256…"
-        case .extracting: return "Extracting PowerShell…"
-        case .installing: return "Installing into the Wine prefix…"
+            return tr("Downloading… %d of %d MB", current, total)
+        case .verifying: return tr("Verifying SHA-256…")
+        case .extracting: return tr("Extracting PowerShell…")
+        case .installing: return tr("Installing into the Wine prefix…")
         }
     }
 
@@ -59,44 +67,57 @@ enum PowerShellRuntimeFailure: LocalizedError {
 
     func refresh(in prefix: URL = MadeiraDock.prefix) {
         installed = Self.isInstalled(in: prefix)
+        outdated = !installed && FileManager.default.fileExists(
+            atPath: Self.installDirectory(in: prefix).appendingPathComponent("pwsh.exe").path)
+    }
+
+    /// Stops a download or an unpacking in progress; what was fetched is discarded.
+    func cancel() {
+        installTask?.cancel()
     }
 
     func install(in prefix: URL = MadeiraDock.prefix) {
         guard !busy else { return }
         error = nil
         guard PrefixInstaller.isPrefixInstalled(at: prefix) else {
-            error = "Prepare the Windows environment before installing PowerShell."
+            error = tr("Prepare the Windows environment before installing PowerShell.")
             return
         }
         guard wine_process_is_running() == 0, wineserver_is_running() == 0 else {
-            error = "Close the Windows session before installing PowerShell."
+            error = tr("Close the Windows session before installing PowerShell.")
             return
         }
 
         phase = .downloading(0)
-        Task { [weak self] in
+        installTask = Task { [weak self] in
             guard let self else { return }
             do {
                 try await self.performInstall(in: prefix)
-                self.installed = Self.isInstalled(in: prefix)
+                self.error = nil
+            } catch is CancellationError {
+                self.error = nil
+            } catch let failure as URLError where failure.code == .cancelled {
                 self.error = nil
             } catch {
                 self.error = error.localizedDescription
-                self.installed = Self.isInstalled(in: prefix)
+                AppLog.record("[powershell] install failed: \(error.localizedDescription)")
             }
+            self.refresh(in: prefix)
             self.phase = .idle
+            self.installTask = nil
         }
     }
 
     func remove(in prefix: URL = MadeiraDock.prefix) {
         guard !busy else { return }
         guard wine_process_is_running() == 0, wineserver_is_running() == 0 else {
-            error = "Close the Windows session before removing PowerShell."
+            error = tr("Close the Windows session before removing PowerShell.")
             return
         }
         do {
             try FileManager.default.removeItem(at: Self.installDirectory(in: prefix))
             installed = false
+            outdated = false
             error = nil
         } catch {
             self.error = error.localizedDescription
@@ -128,7 +149,8 @@ enum PowerShellRuntimeFailure: LocalizedError {
             .volumeAvailableCapacityForImportantUsage) ?? 0
         let minimumFree = PowerShellRuntimePin.archiveBytes * 3 + 150_000_000
         guard available >= minimumFree else {
-            throw PowerShellRuntimeFailure.message("PowerShell needs approximately 470 MB of free storage while installing.")
+            throw PowerShellRuntimeFailure.message(tr("PowerShell needs approximately %d MB of free storage while installing.",
+                                                      Int((Double(minimumFree) / 1_000_000).rounded())))
         }
 
         let (archive, response) = try await ObservedDownload.run(
@@ -140,7 +162,7 @@ enum PowerShellRuntimeFailure: LocalizedError {
         }
         defer { try? fileManager.removeItem(at: archive) }
         guard response.statusCode == 200 else {
-            throw PowerShellRuntimeFailure.message("PowerShell download failed (HTTP \(response.statusCode)).")
+            throw PowerShellRuntimeFailure.message(tr("PowerShell download failed (HTTP %d).", response.statusCode))
         }
 
         phase = .verifying
@@ -148,7 +170,7 @@ enum PowerShellRuntimeFailure: LocalizedError {
             try FileChecksum.sha256(of: archive)
         }.value
         guard digest == PowerShellRuntimePin.sha256 else {
-            throw PowerShellRuntimeFailure.message("The PowerShell package failed its SHA-256 check.")
+            throw PowerShellRuntimeFailure.message(tr("The PowerShell package failed its SHA-256 check."))
         }
 
         let staging = parent.appendingPathComponent(".ideck-staging-\(UUID().uuidString)", isDirectory: true)
@@ -161,7 +183,7 @@ enum PowerShellRuntimeFailure: LocalizedError {
             try PowerShellArchiveExtractor.extract(archive: archive, to: staging)
         }.value
         guard extracted > 0, Self.distributionIsValid(at: staging) else {
-            throw PowerShellRuntimeFailure.message("The extracted PowerShell distribution is incomplete or has the wrong architecture.")
+            throw PowerShellRuntimeFailure.message(tr("The extracted PowerShell distribution is incomplete or has the wrong architecture."))
         }
 
         let marker = staging.appendingPathComponent(".ideck-version")

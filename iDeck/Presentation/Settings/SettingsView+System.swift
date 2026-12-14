@@ -227,7 +227,8 @@ extension SettingsView {
                 }
             }
             settingsSection(title: tr("PowerShell 7")) {
-                LabeledContent(tr("Version"), value: powershell.installed ? PowerShellRuntimePin.version : tr("Not installed"))
+                LabeledContent(tr("Version"), value: powershell.installed ? PowerShellRuntimePin.version
+                               : (powershell.outdated ? tr("Older version installed") : tr("Not installed")))
                 Text(tr("PowerShell 7 provides the modern .NET runtime used by Windows tools and scripts. It is separate from Wine Mono and is installed only when requested."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -238,14 +239,23 @@ extension SettingsView {
                         powershell.install(in: MadeiraDock.prefix)
                     }
                 } label: {
-                    Label(powershell.installed ? tr("Remove PowerShell") : tr("Install PowerShell"),
+                    Label(powershell.installed ? tr("Remove PowerShell")
+                          : (powershell.outdated ? tr("Update PowerShell") : tr("Install PowerShell")),
                           systemImage: powershell.installed ? "trash" : "arrow.down.circle")
                 }
                 .disabled(powershell.busy || wine_process_is_running() != 0 || wineserver_is_running() != 0)
                 if powershell.busy {
-                    HStack(spacing: 10) {
-                        ProgressView().controlSize(.small)
-                        Text(powershell.status).font(.caption).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 6) {
+                        if let fraction = powershell.downloadFraction {
+                            ProgressView(value: fraction)
+                        } else {
+                            ProgressView().controlSize(.small)
+                        }
+                        HStack {
+                            Text(powershell.status).font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Button(tr("Cancel")) { powershell.cancel() }.font(.caption)
+                        }
                     }
                 }
                 if let error = powershell.error {

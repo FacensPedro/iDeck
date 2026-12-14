@@ -47,6 +47,10 @@
 ### Fallout: New Vegas
 - xNVSE is installed after the game is installed from Steam, and the game starts with it through nvse_steam_loader.dll.
 
+### PowerShell 7
+- Settings › Windows runtime › PowerShell 7: the download shows a progress bar and has a Cancel button, an older PowerShell in the prefix says "Update PowerShell", every message is translated (Portuguese, Spanish) and a failed install is written to the log.
+- PowerShell and .NET inside Wine no longer send telemetry or check for updates, and use the non-concurrent garbage collector (fewer threads under the translator).
+
 ### Diagnostics
 - The DLL check before a start no longer names AMD's Mantle (mantle64.dll, mantleaxl64.dll), which games load only when present, or wldap32.dll, which the runtime carries, as the cause of a crash.
 - Bugs & logs: the bug report comes first, in one row with its preview button; each log has its own row with round Preview and Copy buttons; Clear logs stands apart and now also deletes every game's session log (the logs folder in Files).
