@@ -90,7 +90,7 @@ struct IDeckFirstRunSetupView: View {
         }
     }
 
-    // Palette (0.4.1, as Madeira's setup): the system's grouped colours, light or dark.
+    // Palette (0.5.0, as Madeira's setup): the system's grouped colours, light or dark.
     let background = Color(uiColor: .systemGroupedBackground)
     let surface = Color(uiColor: .secondarySystemGroupedBackground)
     let hairline = Color.primary.opacity(0.08)
@@ -507,7 +507,7 @@ struct IDeckFirstRunSetupView: View {
         ubisoftConnectInstalled = ubisoft
     }
 
-    // MARK: - Welcome and LocalDevVPN (0.4.1: first, as in Madeira's setup)
+    // MARK: - Welcome and LocalDevVPN (0.5.0: first, as in Madeira's setup)
 
     var welcomeStep: some View {
         VStack(alignment: .leading, spacing: 18) {

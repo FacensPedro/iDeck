@@ -35,38 +35,38 @@
 - The library is one tab, with Home (the installed games) and Library (the stores) chosen at the middle of its top; it opens on Home. Home groups games by Windows, Xbox and Xbox 360: a category shows once it has a game (the first Xbox game adds Xbox), and each can be minimized.
 - Updates is a tab of the sidebar instead of a page in Settings.
 
-### Consoles (0.4.1)
+### Consoles (0.5.0)
 - Xbox 360: Xenia uses iDeck's own on-screen controller (the same one Windows games get) instead of XeniOS's overlay, when the core carries the hook (patches/xenia/xenia-ideck-pad.patch; the core must be republished) and no hardware controller is connected.
 - Xbox 360 covers load for games imported from an archive.
 - The quit button of Xenia closes iDeck, since these cores own the process and cannot hand it back.
 - Xbox 360: iDeck keeps a 512 MB run below 8 GB free for the core from launch (Xenia refused to start once downloads and store setup had fragmented it); a Windows session or a console core takes it back.
 
-### Setup (0.4.1)
+### Setup (0.5.0)
 - First-run setup, closer to Madeira's: a welcome page that lists the steps ("Get started" or "Skip setup"), LocalDevVPN and JIT first, "Step N of M" instead of the step bar, and the system's light or dark colours. The JIT page shows whether StikDebug and LocalDevVPN are installed and no longer repeats the pairing-file, "opens StikDebug when you play" and "JIT lets iDeck run Windows code" messages. Opening the StikDebug page chooses it, so there is no "Use StikDebug" button.
 
-### Removed: Xbox 360 (0.4.1)
+### Removed: Xbox 360 (0.5.0)
 - Xbox 360 emulation is removed: XeniaCore, the Xenia build and its patches, the + tile and the console import (and its .zip/.7z/.rar unpacker), the Xbox 360 category, the 512 MB core-room reservation and the native-core JIT path. The IPA no longer embeds XeniaCore.framework. Games already imported stay in iDeck's folder and can be deleted from Files.
 
-### Library (0.4.1)
+### Library (0.5.0)
 - The Home tab no longer has the Home and Library buttons at its top. The store symbols (Steam, GOG, Epic, EA) sit under Home in the sidebar and open each store's page.
 - Windows programs are no longer installed from a .exe or .msi file; the + tile is gone with the Xbox 360 removal.
 
-### Sound (0.4.1)
+### Sound (0.5.0)
 - More audio modules in the x64 runtime: the MP3 ACM codec (l3codeca), CD-audio and AVI MCI drivers, the ACM and WDM audio drivers, kernel-streaming proxies (ksuser, ksproxy), DirectPlay Voice, and Windows Media / Media Foundation readers (wmasf, wmvcore, wmp, mfreadwrite, mfsrcsnk). A module that does not build is left out and reported by the build.
 - XACT: iDeck creates the folder it copies Microsoft's XACT into and logs why a module could not be placed (not cached, invalid file, copy error).
 - More Windows sound DLLs in the x64 runtime: DirectMusic (dmusic, dmime, dmband, dmcompos, dmloader, dmscript, dmstyle, dmsynth, dswave, dsdmo), msdmo, the MP3 and WMA decoders (mp3dmod, wmadmod), the WAV codecs (msadp32, imaadp32, msg711, msgsm32.acm), midimap and the MCI sound drivers (mciwave, mciseq). A module that does not build is reported and left out; the rest still ship.
 
-### Archives (0.4.1)
+### Archives (0.5.0)
 - .rar archives are unpacked with UnRAR (in parallel when the archive is not solid), like .zip and .7z.
 - Big .zip entries (16 MB and over) are inflated while the previous block is being written, which makes unpacking faster.
 
-### In-game menu (0.4.1)
+### In-game menu (0.5.0)
 - The in-game menu is a card like XeniOS's pause menu.
 - Edit Controls: each on-screen control can be moved, resized and given its own opacity.
 - A Steam game's achievements are shown in the menu.
 - Performance overlay (Settings › Graphics & Performance): FPS, GPU time and memory over the game, using Metal's HUD, for Windows games and the cores.
 
-### Fallout: New Vegas (0.4.1)
+### Fallout: New Vegas (0.5.0)
 - xNVSE is installed after the game is installed from Steam, and the game starts with it through nvse_steam_loader.dll.
 
 ### Diagnostics
@@ -91,7 +91,7 @@
 - Hedgehog support was removed: JIT is enabled through StikDebug or the built-in StikJIT, and a saved Hedgehog choice becomes Automatic.
 
 ### Version
-- Updated the application version to 0.4.1 (build 139).
+- Updated the application version to 0.5.0 (build 140).
 
 
 ### Steam, Wine and launch lifecycle
