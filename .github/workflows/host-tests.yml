@@ -28,6 +28,17 @@ jobs:
           done
       - name: Run host tests
         run: python3 -m unittest discover -s tests/host -v
+      - name: Export generated iOS system libraries report for repair
+        if: always()
+        run: python3 scripts/ios_system_libraries.py
+      - name: Upload generated iOS system libraries report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-ios-system-libraries
+          path: |
+            docs/ios-system-libraries.json
+            docs/ios-system-libraries.md
       - name: iDeck System Libraries report is up to date
         run: python3 scripts/ios_system_libraries.py --check
       - name: Check language layers
