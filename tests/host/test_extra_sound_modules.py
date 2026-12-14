@@ -17,7 +17,8 @@ class ExtraSoundModulesTests(unittest.TestCase):
     def test_directmusic_and_audio_codecs_are_carried(self):
         names = {line.rsplit("/", 1)[1] for line in MODULES}
         for wanted in ("dmusic.dll", "dmime.dll", "dswave.dll", "dsdmo.dll", "mp3dmod.dll", "wmadmod.dll",
-                       "msadp32.acm", "msg711.acm", "midimap.dll"):
+                       "msadp32.acm", "msg711.acm", "midimap.dll", "l3codeca.acm", "mcicda.dll", "wdmaud.drv",
+                       "ksproxy.ax", "dpvoice.dll", "wmvcore.dll"):
             self.assertIn(wanted, names)
 
     def test_no_entry_is_listed_twice(self):

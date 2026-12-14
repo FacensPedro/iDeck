@@ -52,6 +52,7 @@
 - Windows programs are no longer installed from a .exe or .msi file; the + tile is gone with the Xbox 360 removal.
 
 ### Sound (0.4.1)
+- More audio modules in the x64 runtime: the MP3 ACM codec (l3codeca), CD-audio and AVI MCI drivers, the ACM and WDM audio drivers, kernel-streaming proxies (ksuser, ksproxy), DirectPlay Voice, and Windows Media / Media Foundation readers (wmasf, wmvcore, wmp, mfreadwrite, mfsrcsnk). A module that does not build is left out and reported by the build.
 - XACT: iDeck creates the folder it copies Microsoft's XACT into and logs why a module could not be placed (not cached, invalid file, copy error).
 - More Windows sound DLLs in the x64 runtime: DirectMusic (dmusic, dmime, dmband, dmcompos, dmloader, dmscript, dmstyle, dmsynth, dswave, dsdmo), msdmo, the MP3 and WMA decoders (mp3dmod, wmadmod), the WAV codecs (msadp32, imaadp32, msg711, msgsm32.acm), midimap and the MCI sound drivers (mciwave, mciseq). A module that does not build is reported and left out; the rest still ship.
 
