@@ -298,6 +298,8 @@
 		BEEF20261107000000000110 /* EAAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEEF20261107000000000120 /* EAAPI.swift */; };
 		BEEF20261107000000000001 /* NativeSymbol.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEEF20261107000000000002 /* NativeSymbol.swift */; };
 		BEEF20261106000000000101 /* WineMono.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEEF20261106000000000102 /* WineMono.swift */; };
+		BEEF20261214000000000101 /* PowerShellRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEEF20261214000000000102 /* PowerShellRuntime.swift */; };
+		BEEF20261214000000000103 /* PowerShellArchiveExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEEF20261214000000000104 /* PowerShellArchiveExtractor.swift */; };
 		A10000000000000000000005 /* SteamInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* SteamInstall.swift */; };
 		A10000000000000000000006 /* WindowsLibraryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* WindowsLibraryModels.swift */; };
 		A10000000000000000000007 /* SteamCloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* SteamCloud.swift */; };
@@ -519,6 +521,8 @@
 		BEEF20261107000000000120 /* EAAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Vendor/Madeira/SwiftEA/EAAPI.swift"; sourceTree = "<group>"; };
 		BEEF20261107000000000002 /* NativeSymbol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeRuntime/NativeSymbol.swift; sourceTree = "<group>"; };
 		BEEF20261106000000000102 /* WineMono.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeRuntime/WineMono.swift; sourceTree = "<group>"; };
+		BEEF20261214000000000102 /* PowerShellRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerShellRuntime.swift; sourceTree = "<group>"; };
+		BEEF20261214000000000104 /* PowerShellArchiveExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerShellArchiveExtractor.swift; sourceTree = "<group>"; };
 		A20000000000000000000005 /* SteamInstall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SteamInstall.swift; sourceTree = "<group>"; };
 		F8A000000000000000000001 /* ZipNative.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NativeRuntime/Bridges/ZipNative.c; sourceTree = "<group>"; };
 		F8B000000000000000000001 /* ZipNative.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NativeRuntime/Bridges/ZipNative.h; sourceTree = "<group>"; };
@@ -935,6 +939,8 @@
 				BEEF20261107000000000110 /* EAAPI.swift in Sources */,
 				BEEF20261107000000000001 /* NativeSymbol.swift in Sources */,
 				BEEF20261106000000000101 /* WineMono.swift in Sources */,
+				BEEF20261214000000000101 /* PowerShellRuntime.swift in Sources */,
+				BEEF20261214000000000103 /* PowerShellArchiveExtractor.swift in Sources */,
 				AC100000000000000000010 /* VCArchiveExtractor.c in Sources */,
 				AC100000000000000000099 /* LauncherArchiveExtractor.c in Sources */,
 				AC100000000000000000011 /* cabd.c in Sources */,
@@ -1244,6 +1250,8 @@
 				BEEF20261107000000000120 /* EAAPI.swift */,
 				BEEF20261107000000000002 /* NativeSymbol.swift */,
 				BEEF20261106000000000102 /* WineMono.swift */,
+				BEEF20261214000000000102 /* PowerShellRuntime.swift */,
+				BEEF20261214000000000104 /* PowerShellArchiveExtractor.swift */,
 				AC200000000000000000010 /* VCArchiveExtractor.c */,
 				AC200000000000000000099 /* LauncherArchiveExtractor.c */,
 				AC200000000000000000011 /* cabd.c */,

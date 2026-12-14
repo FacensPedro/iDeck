@@ -226,8 +226,38 @@ extension SettingsView {
                         .foregroundStyle(.orange)
                 }
             }
+            settingsSection(title: tr("PowerShell 7")) {
+                LabeledContent(tr("Version"), value: powershell.installed ? PowerShellRuntimePin.version : tr("Not installed"))
+                Text(tr("PowerShell 7 provides the modern .NET runtime used by Windows tools and scripts. It is separate from Wine Mono and is installed only when requested."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Button {
+                    if powershell.installed {
+                        powershell.remove(in: MadeiraDock.prefix)
+                    } else {
+                        powershell.install(in: MadeiraDock.prefix)
+                    }
+                } label: {
+                    Label(powershell.installed ? tr("Remove PowerShell") : tr("Install PowerShell"),
+                          systemImage: powershell.installed ? "trash" : "arrow.down.circle")
+                }
+                .disabled(powershell.busy || wine_process_is_running() != 0 || wineserver_is_running() != 0)
+                if powershell.busy {
+                    HStack(spacing: 10) {
+                        ProgressView().controlSize(.small)
+                        Text(powershell.status).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                if let error = powershell.error {
+                    Text(error).font(.footnote).foregroundStyle(.orange)
+                }
+                Text(tr("The x64 distribution is installed in C:\\Program Files\\PowerShell\\7. Windows processes can resolve pwsh.exe through Wine's WINEPATH."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             memoryPlusSection
         }
+        .task { powershell.refresh(in: MadeiraDock.prefix) }
         .navigationTitle(tr("Windows runtime"))
     }
 
