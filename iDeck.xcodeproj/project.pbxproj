@@ -117,11 +117,7 @@
 		F3B00000000000004794F4DE /* UbisoftConnectSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000004794F4DE /* UbisoftConnectSetup.swift */; };
 		F3B0000000000000B11CCC59 /* EASteamBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000B11CCC59 /* EASteamBridge.swift */; };
 		F3B0000000000000960A73E1 /* JailbreakEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000960A73E1 /* JailbreakEnvironment.swift */; };
-		F3B00000000000003F479028 /* ConsoleLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000003F479028 /* ConsoleLaunch.swift */; };
-		F3B00000000000001A673A95 /* GameArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000001A673A95 /* GameArchive.swift */; };
-		F3B00000000000007457ACD6 /* ConsoleDisc.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000007457ACD6 /* ConsoleDisc.swift */; };
 		F3B0000000000000CC46292F /* VirtualXboxController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000CC46292F /* VirtualXboxController.swift */; };
-		F3B0000000000000C53AD50E /* ConsoleEmulators.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000C53AD50E /* ConsoleEmulators.swift */; };
 		F3B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */; };
 		F3B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift */; };
 		F3B0000000000000F9DE12D5 /* BethesdaINI.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000F9DE12D5 /* BethesdaINI.swift */; };
@@ -339,11 +335,7 @@
 		F4B00000000000004794F4DE /* UbisoftConnectSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stores/Ubisoft/UbisoftConnectSetup.swift; sourceTree = "<group>"; };
 		F4B0000000000000B11CCC59 /* EASteamBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stores/EA/EASteamBridge.swift; sourceTree = "<group>"; };
 		F4B0000000000000960A73E1 /* JailbreakEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MadeiraJIT/JailbreakEnvironment.swift; sourceTree = "<group>"; };
-		F4B00000000000003F479028 /* ConsoleLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ConsoleLaunch.swift; sourceTree = "<group>"; };
-		F4B00000000000001A673A95 /* GameArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/GameArchive.swift; sourceTree = "<group>"; };
-		F4B00000000000007457ACD6 /* ConsoleDisc.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ConsoleDisc.swift; sourceTree = "<group>"; };
 		F4B0000000000000CC46292F /* VirtualXboxController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation/Session/VirtualXboxController.swift; sourceTree = "<group>"; };
-		F4B0000000000000C53AD50E /* ConsoleEmulators.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/Consoles/ConsoleEmulators.swift; sourceTree = "<group>"; };
 		F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Presentation/Library/WindowsWorkspaceView+Sidebar.swift"; sourceTree = "<group>"; };
 		F4B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/VisualCRuntimeRegistry.swift; sourceTree = "<group>"; };
 		F4B0000000000000F9DE12D5 /* BethesdaINI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/BethesdaINI.swift; sourceTree = "<group>"; };
@@ -777,11 +769,7 @@
 				F3B00000000000004794F4DE /* UbisoftConnectSetup.swift in Sources */,
 				F3B0000000000000B11CCC59 /* EASteamBridge.swift in Sources */,
 				F3B0000000000000960A73E1 /* JailbreakEnvironment.swift in Sources */,
-				F3B00000000000003F479028 /* ConsoleLaunch.swift in Sources */,
-				F3B00000000000001A673A95 /* GameArchive.swift in Sources */,
-				F3B00000000000007457ACD6 /* ConsoleDisc.swift in Sources */,
 				F3B0000000000000CC46292F /* VirtualXboxController.swift in Sources */,
-				F3B0000000000000C53AD50E /* ConsoleEmulators.swift in Sources */,
 				F3B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift in Sources */,
 				F3B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift in Sources */,
 				F3B0000000000000F9DE12D5 /* BethesdaINI.swift in Sources */,
@@ -1088,11 +1076,7 @@
 				F4B00000000000004794F4DE /* UbisoftConnectSetup.swift */,
 				F4B0000000000000B11CCC59 /* EASteamBridge.swift */,
 				F4B0000000000000960A73E1 /* JailbreakEnvironment.swift */,
-				F4B00000000000003F479028 /* ConsoleLaunch.swift */,
-				F4B00000000000001A673A95 /* GameArchive.swift */,
-				F4B00000000000007457ACD6 /* ConsoleDisc.swift */,
 				F4B0000000000000CC46292F /* VirtualXboxController.swift */,
-				F4B0000000000000C53AD50E /* ConsoleEmulators.swift */,
 				F4B0000000000000567BA399 /* WindowsWorkspaceView+Sidebar.swift */,
 				F4B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift */,
 				F4B0000000000000F9DE12D5 /* BethesdaINI.swift */,

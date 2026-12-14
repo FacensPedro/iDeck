@@ -289,7 +289,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 69,
+      "api_symbols": 68,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 149,
+      "files": 145,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -657,7 +657,7 @@
         "iDeck/NativeRuntime/Bridges/BenchmarkBridge.mm",
         "iDeck/NativeRuntime/Bridges/NativeRuntimeDiagnostics.mm"
       ],
-      "files": 7,
+      "files": 6,
       "framework": "Metal",
       "group": "Graphics",
       "linked_by_madeira": true,
@@ -737,10 +737,9 @@
       "audit_note": "",
       "examples": [
         "iDeck/NativeRuntime/WindowsRendererView.swift",
-        "iDeck/Runtime/Consoles/ConsoleLaunch.swift",
         "iDeck/SystemCoordinator.swift"
       ],
-      "files": 3,
+      "files": 2,
       "framework": "QuartzCore",
       "group": "Graphics",
       "linked_by_madeira": true,
@@ -763,7 +762,7 @@
         "iDeck/BugReportView.swift",
         "iDeck/EASignIn.swift"
       ],
-      "files": 56,
+      "files": 55,
       "framework": "SwiftUI",
       "group": "Interface",
       "linked_by_madeira": false,
@@ -788,7 +787,7 @@
         "iDeck/Application/SystemCoordinator+JIT.swift",
         "iDeck/Application/SystemCoordinator+Launch.swift"
       ],
-      "files": 40,
+      "files": 38,
       "framework": "UIKit",
       "group": "Interface",
       "linked_by_madeira": false,
@@ -799,7 +798,7 @@
         "UIApplication",
         "UIImage",
         "UIView",
-        "UIWindow"
+        "UIDevice"
       ],
       "used": true,
       "used_via": "iDeck"

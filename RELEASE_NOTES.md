@@ -44,9 +44,12 @@
 ### Setup (0.4.1)
 - First-run setup, closer to Madeira's: a welcome page that lists the steps ("Get started" or "Skip setup"), LocalDevVPN and JIT first, "Step N of M" instead of the step bar, and the system's light or dark colours. The JIT page shows whether StikDebug and LocalDevVPN are installed and no longer repeats the pairing-file, "opens StikDebug when you play" and "JIT lets iDeck run Windows code" messages. Opening the StikDebug page chooses it, so there is no "Use StikDebug" button.
 
+### Removed: Xbox 360 (0.4.1)
+- Xbox 360 emulation is removed: XeniaCore, the Xenia build and its patches, the + tile and the console import (and its .zip/.7z/.rar unpacker), the Xbox 360 category, the 512 MB core-room reservation and the native-core JIT path. The IPA no longer embeds XeniaCore.framework. Games already imported stay in iDeck's folder and can be deleted from Files.
+
 ### Library (0.4.1)
 - The Home tab no longer has the Home and Library buttons at its top. The store symbols (Steam, GOG, Epic, EA) sit under Home in the sidebar and open each store's page.
-- Windows programs are no longer installed from a .exe or .msi file; the + tile takes Xbox 360 games only.
+- Windows programs are no longer installed from a .exe or .msi file; the + tile is gone with the Xbox 360 removal.
 
 ### Sound (0.4.1)
 - XACT: iDeck creates the folder it copies Microsoft's XACT into and logs why a module could not be placed (not cached, invalid file, copy error).

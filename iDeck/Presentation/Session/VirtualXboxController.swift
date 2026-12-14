@@ -63,7 +63,7 @@ final class VirtualPadState: ObservableObject {
 
     private func axis(_ v: CGFloat) -> Int16 { Int16(max(-32767, min(32767, (v * 32767).rounded()))) }
 
-    /// 3.4: a native core that reads the pad itself (Xenia) takes the same state.
+    /// A receiver that wants the same pad state.
     var sink: ((UInt16, Int16, Int16, Int16, Int16, UInt8, UInt8) -> Void)?
 
     private func publish() {

@@ -126,16 +126,11 @@ struct WindowsWorkspaceView: View {
     @AppStorage("library.page.v2") var librarySection: LibrarySection = .installed
     @State var isUpdatesPresented = false
     /// Installed's categories that are minimized, comma-separated ("windows,xbox").
-    @AppStorage("library.collapsedCategories") var collapsedCategories = ""
     @AppStorage("library.sidebarCollapsed") var sidebarCollapsed = false
-    @ObservedObject var consoleGames = ConsoleGames.shared
-    @State var pendingDiscImage: URL?
-    @State var selectedConsoleGame: ConsoleGame?
     /// The last store tab chosen, kept across view rebuilds and app restarts.
     @AppStorage("library.lastStore") var lastStore = "steam"
     @State var prefixPath: URL?
     @StateObject var windowsLibrary = WindowsLibraryStore()
-    @State var isExecutablePickerPresented = false
     @State var isExecutableMenuPresented = false
     @State var selectedExecutable: SelectedLibraryURL?
     @State var selectedSteamGame: SelectedSteamGame?
@@ -362,32 +357,12 @@ struct WindowsWorkspaceView: View {
                 await gogLibrary.refresh()
             }
         }
-        .sheet(item: $selectedConsoleGame) { game in
-            ConsoleGameDetailsSheet(game: game, library: windowsLibrary, coordinator: coordinator,
-                                    launch: { launchConsoleGame($0) }, remove: { consoleGames.remove($0) })
-        }
         .sheet(item: $selectedExecutable) { selection in
             WindowsExecutableDetailsView(executableURL: selection.url, prefixPath: prefixPath, library: windowsLibrary, coordinator: coordinator)
         }
         .sheet(item: $selectedSteamGame) { selection in
             SteamProgramDetailsView(game: selection.game, prefixPath: prefixPath, library: windowsLibrary, steamLibrary: steamLibrary,
                                     coordinator: coordinator) { game in launchSteamGame(game) }
-        }
-        // One picker for console games (Windows programs are no longer installed from a file).
-        .fileImporter(
-            isPresented: $isExecutablePickerPresented,
-            allowedContentTypes: [UTType(filenameExtension: "iso") ?? .data,
-                                  UTType(filenameExtension: "xex") ?? .data, UTType(filenameExtension: "zar") ?? .data, .zip,
-                                  UTType(filenameExtension: "7z") ?? .data, .data,
-                                  // 3.3: a game folder.
-                                  .folder],
-            allowsMultipleSelection: false
-        ) { result in
-            if case .success(let urls) = result, let url = urls.first, addPickedFile(url) { return }
-            if case .success = result {
-                installMessage = tr("Choose an Xbox 360 game (.xex, .zar, .iso, an archive or a game folder).")
-                isShowingInstallResult = true
-            }
         }
         .alert(tr("Library"), isPresented: $isShowingInstallResult) {
             Button(tr("OK"), role: .cancel) { }

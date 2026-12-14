@@ -232,33 +232,7 @@ embed_entitlements() {
   fi
   echo "Embedded $(basename "$entitlements") into $(basename "$binary")"
 }
-# Xbox 360 is native-only: every iDeck IPA must contain XeniaCore.framework.
-# CI supplies the framework built from this commit; standalone builds may use the
-# explicitly published xenia-ideck release. There is no Windows Xenia fallback.
-rm -rf build/xenia
-mkdir -p build/xenia
-if [[ -n "${IDECK_XENIA_CORE_DIR:-}" ]]; then
-  XENIA_SOURCE="${IDECK_XENIA_CORE_DIR}"
-  [[ -d "$XENIA_SOURCE/XeniaCore.framework" && -s "$XENIA_SOURCE/Xenia-LICENSE.txt" ]] \
-    || { echo "ERROR: Xenia core artifact is incomplete: $XENIA_SOURCE" >&2; exit 2; }
-  cp -R "$XENIA_SOURCE/XeniaCore.framework" build/xenia/
-  cp "$XENIA_SOURCE/Xenia-LICENSE.txt" build/xenia/
-else
-  command -v gh >/dev/null 2>&1 \
-    || { echo "ERROR: XeniaCore.framework is required; provide IDECK_XENIA_CORE_DIR or install gh and publish xenia-ideck." >&2; exit 2; }
-  gh release download xenia-ideck --pattern xenia-ideck-core.zip --dir build/xenia \
-    || { echo "ERROR: required xenia-ideck release is unavailable." >&2; exit 2; }
-  (cd build/xenia && unzip -q xenia-ideck-core.zip && unzip -q XeniaCore.framework.zip) \
-    || { echo "ERROR: failed to extract the required XeniaCore.framework." >&2; exit 2; }
-fi
-[[ -f build/xenia/XeniaCore.framework/XeniaCore ]] \
-  || { echo "ERROR: XeniaCore.framework binary is missing." >&2; exit 2; }
 mkdir -p "$APP/Frameworks"
-rm -rf "$APP/Frameworks/XeniaCore.framework"
-cp -R build/xenia/XeniaCore.framework "$APP/Frameworks/"
-cp build/xenia/Xenia-LICENSE.txt "$APP/Xenia-LICENSE.txt"
-codesign --force --sign - --timestamp=none "$APP/Frameworks/XeniaCore.framework"
-echo "Required XeniaCore.framework embedded for Xbox 360 games"
 
 # Licence notices of the crates linked into the app by the pairing library.
 cp rust/ideck-rppairing/lib/LICENSES-rppairing-crates.txt "$APP/LICENSES-rppairing-crates.txt"
