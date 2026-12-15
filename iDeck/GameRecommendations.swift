@@ -698,6 +698,10 @@ enum GameRecommendations {
         \(sharedRuntime)
         """)
 
+    /// A library Steam game whose recommendation gets Microsoft's XACT: its install starts
+    /// the DirectX runtime's download, so the first launch does not wait for it (about 20 s).
+    static func wantsNativeXACT(steamAppID: Int) -> Bool { steamAppID == bullyAppID }
+
     static let all = [bully, burnoutParadiseRemastered, rdr2Steam, rdr2Other, gta5EnhancedSteam, gta5EnhancedOther, ghostOfTsushima, godOfWar, horizonZeroDawn,
                       darkSoulsRemastered, darkSoulsIII, dragonAgeInquisition, falloutNewVegas, fallout3, blackOps2, blackFlag, crashBandicootNSane, bioshock, standard]
 

@@ -571,6 +571,7 @@ final class SteamOwnedGamesModel: ObservableObject {
         UserDefaults.standard.set("\(appID)|" + String(displayName.prefix(160)),
                                   forKey: "diagnostics.installInFlight")
         AppLog.record("[steam-install] started app=\(appID) game=\(displayName)")
+        if GameRecommendations.wantsNativeXACT(steamAppID: Int(appID)) { AutoDLLManager.prefetch(AutoDLLManager.directX) }
         BackgroundDownloads.steam.started(name: displayName)
         BenchmarkSession.begin(kind: "install", scenario: "Steam: " + displayName,
                                settings: ["store": "steam", "reinstall": isInstalled(appID: appID, prefixPath: prefixPath)])
