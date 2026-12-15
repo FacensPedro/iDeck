@@ -19,6 +19,10 @@ private final class GameRuntimeMetrics: ObservableObject {
     @Published private(set) var secondsSinceLaunch: TimeInterval = 0
     @Published private(set) var presentCounterAvailable = false
     @Published private(set) var receivedNewFrames = false
+    /// Set by the first frame of the session and never cleared, unlike receivedNewFrames,
+    /// which the Steam launch re-arms: a static menu presents no new frames, and the
+    /// "no game frame" warning must not come back over a game that already drew.
+    private(set) var everReceivedFrames = false
     @Published private(set) var firstFrameAt: TimeInterval?
     /// Seconds without a new frame after the game had shown one; 0 while frames
     /// arrive. Published only from 20 s on (a frozen game, not a loading screen).
@@ -106,6 +110,7 @@ private final class GameRuntimeMetrics: ObservableObject {
                 if firstFrameAt == nil { firstFrameAt = elapsed }
                 AppLog.record("[graphics] first frame presented by the renderer")
                 receivedNewFrames = true
+                everReceivedFrames = true
             }
             if collectPerformance, let oldTime = previousUptime, let oldFrames = previousFrames, uptime > oldTime {
                 let delta = count >= oldFrames ? count - oldFrames : 0
@@ -190,6 +195,14 @@ struct GameSessionView: View {
         }
         return nil
     }
+    /// The "Wine started, but no game frame" warning is due. A Steam game goes through
+    /// the client's start, its login and the game's own loading, which took 77 s for
+    /// Bully, so the warning waits 120 s there; and it never shows once a frame was drawn.
+    private var noFrameWarningDue: Bool {
+        guard !metrics.everReceivedFrames else { return false }
+        return !coordinator.isSteamSession || metrics.secondsSinceLaunch >= 120
+    }
+
     private var hasWineProblem: Bool {
         if metrics.receivedNewFrames { return false }
         let status = coordinator.windowsStatus
@@ -199,7 +212,7 @@ struct GameSessionView: View {
             return true
         }
         return (status == "Running" || status == "Wine started; waiting for game...") &&
-               metrics.secondsSinceLaunch >= 20 && !metrics.receivedNewFrames
+               metrics.secondsSinceLaunch >= 20 && !metrics.receivedNewFrames && noFrameWarningDue
     }
 
     private var wineLogURL: URL? {
@@ -450,7 +463,7 @@ struct GameSessionView: View {
                         .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 8))
                 } else if (coordinator.windowsStatus == "Wine started; waiting for game..." ||
                            coordinator.windowsStatus == "Running") &&
-                           metrics.secondsSinceLaunch >= 20 && !metrics.receivedNewFrames {
+                           metrics.secondsSinceLaunch >= 20 && !metrics.receivedNewFrames && noFrameWarningDue {
                     VStack(alignment: .leading, spacing: 9) {
                         Text(tr(coordinator.isSteamSession
                             ? "Wine started, but no game frame was detected. The selected executable may require Steam, a different working folder or missing runtime DLLs."
