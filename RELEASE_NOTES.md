@@ -26,6 +26,7 @@
 - Bully: Scholarship Edition has sound: it plays everything through XACT 3.1, and Wine's own XACT gave it only silence. Its recommended settings now put Microsoft's XACT 3.1 and XAudio2 2.1, from the DirectX runtime iDeck already downloads from Microsoft, in the prefix and have Wine use them for Bully.exe only. The DirectX runtime's DLLs are unpacked again (the unpacker refused a list of more than 64 names, and the runtime's is 91, so none were unpacked and every game that needed one went without it).
 
 ### Library
+- The Delete downloaded files button has the same size and text style as Install.
 - Every game starts with its helper processes kept running (a launcher, the game it starts, a program it waits for), as installers already did; the game's "Keep helper processes running" switch is gone.
 - The library has a plain black background on every page: the selected game's cover no longer sits behind it.
 - The library has Home (the installed games) and the stores, which the sidebar opens: the Steam, GOG, Epic and EA symbols sit under Home. The Home and Library buttons at the top of the Home tab are gone. The row of store tiles at the top of a store's page is gone too: the sidebar picks the store. The library opens on Home.
