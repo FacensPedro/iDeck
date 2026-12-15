@@ -2,6 +2,13 @@ import Foundation
 import CoreGraphics
 
 enum RuntimeConfiguration {
+    static func fittedSize(content: CGSize, available: CGSize) -> CGSize {
+        guard content.width > 0, content.height > 0, available.width > 0, available.height > 0,
+              content.width.isFinite, content.height.isFinite,
+              available.width.isFinite, available.height.isFinite else { return .zero }
+        let scale = min(available.width / content.width, available.height / content.height)
+        return CGSize(width: content.width * scale, height: content.height * scale)
+    }
 
     enum SurfaceMode: String, CaseIterable {
         case fit, fill, stretch, aspect
