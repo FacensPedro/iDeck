@@ -15,7 +15,6 @@ class GraphicsConfig {
     /// 3.4: the system's Metal performance overlay (FPS, GPU time, frame interval, memory)
     /// over Windows games and the Xbox cores; one switch in Settings, off by default.
     static let performanceHUDKey = "performanceHUD"
-    var isHUDEnabled: Bool { UserDefaults.standard.bool(forKey: Self.performanceHUDKey) }
 
     /// Sets what Metal reads when a layer is created: call before a game or core starts.
     static func applyPerformanceHUD() {

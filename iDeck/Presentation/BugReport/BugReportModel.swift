@@ -263,24 +263,6 @@ final class BugReportModel: ObservableObject {
         return bytes + " · " + date.formatted(date: .abbreviated, time: .shortened)
     }
 
-    /// Every diagnostic file Clear logs removes, added up, for its row.
-    static var clearableSize: String? {
-        let fm = FileManager.default
-        var total: Int64 = 0
-        func add(_ url: URL?) {
-            guard let url else { return }
-            var folder: ObjCBool = false
-            guard fm.fileExists(atPath: url.path, isDirectory: &folder) else { return }
-            if folder.boolValue, let walker = fm.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey]) {
-                for case let file as URL in walker { total += Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
-            } else {
-                total += Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
-            }
-        }
-        [AppLog.fileURL, wineLogURL, SystemCoordinator.failedWineLogURL, BenchmarkSession.folder, gameLogsFolder].forEach(add)
-        return total > 0 ? ByteCountFormatter.string(fromByteCount: total, countStyle: .file) : nil
-    }
-
     func clearLogs() {
         scanGeneration += 1
         lastScanStamp = nil

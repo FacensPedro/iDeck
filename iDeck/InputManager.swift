@@ -12,8 +12,6 @@ final class InputManager: ObservableObject {
     enum Kind: Equatable {
         case none, dualSense, dualShock4, xboxSeries, xbox360, joyCon, joyCon2, switchPro, switch2Pro, other
         var isPlayStation: Bool { self == .dualSense || self == .dualShock4 }
-        var isNintendo: Bool { [.joyCon, .joyCon2, .switchPro, .switch2Pro].contains(self) }
-        var isXbox: Bool { self == .xboxSeries || self == .xbox360 }
         var label: String {
             switch self {
             case .none: return "None"

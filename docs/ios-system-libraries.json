@@ -553,9 +553,9 @@
       "minimum_ios": "2.0",
       "status": "public",
       "top_api": [
-        "CGSize",
         "CGRect",
         "CGPoint",
+        "CGSize",
         "CGFloat"
       ],
       "used": true,

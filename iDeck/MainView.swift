@@ -131,7 +131,6 @@ struct WindowsWorkspaceView: View {
     @AppStorage("library.lastStore") var lastStore = "steam"
     @State var prefixPath: URL?
     @StateObject var windowsLibrary = WindowsLibraryStore()
-    @State var isExecutableMenuPresented = false
     @State var selectedExecutable: SelectedLibraryURL?
     @State var selectedSteamGame: SelectedSteamGame?
     @State var installMessage: String?
