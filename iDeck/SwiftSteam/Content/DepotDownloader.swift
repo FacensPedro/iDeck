@@ -503,7 +503,7 @@ final class DepotDownloader {
             guard madeFolders.insert(url.path).inserted else { return }
             try fm.createDirectory(at: url, withIntermediateDirectories: true)
         }
-        let journalNames = Set(plans.map { "depot_\($0.depotID)_\($0.manifestGID).journal" })
+        let journalNames = Set(plans.flatMap { ["depot_\($0.depotID)_\($0.manifestGID).journal", "depot_\($0.depotID)_\($0.manifestGID).checked"] })
         // A journal for an older manifest describes different file contents.
         for name in (try? fm.contentsOfDirectory(atPath: journalDir.path)) ?? [] where !journalNames.contains(name) {
             try? fm.removeItem(at: journalDir.appendingPathComponent(name))
@@ -591,6 +591,9 @@ final class DepotDownloader {
         for (index, plan) in plans.enumerated() {
             var byFile: [Int: [WorkItem]] = [:]
             for item in work[index] where prepared.existing[index][item.file] { byFile[item.file, default: []].append(item) }
+            // A resume after a pause: this depot's files were already checked
+            // by an earlier pass, and the journal holds every matching chunk.
+            if Self.isChecked(plan, journalURL: prepared.journals[index]) { continue }
             for (file, items) in byFile {
                 let chunks = plan.manifest.files[file].chunks
                 let sorted = items.sorted { chunks[$0.chunk].offset < chunks[$1.chunk].offset }
@@ -598,7 +601,7 @@ final class DepotDownloader {
                                         chunks: sorted.map { chunks[$0.chunk] }))
             }
         }
-        guard !checks.isEmpty else { return }
+        guard !checks.isEmpty else { markChecked(plans: plans, prepared: prepared); return }
         let total = checks.reduce(UInt64(0)) { $0 + $1.chunks.reduce(0) { $0 + UInt64($1.uncompressedSize) } }
         state.phase = .checking; state.checkTotal = total; state.checkDone = 0
         report(state)
@@ -644,8 +647,25 @@ final class DepotDownloader {
         work = keepItems
         let seconds = max(Date().timeIntervalSince(started), 0.001)
         SteamLog.event("[steam-depot] check files=\(checks.count) read-mb=\(total >> 20) mb-per-s=\(Int(Double(total >> 20) / seconds)) readers=\(width) kept-bytes=\(state.reusedBytes) to-fetch-chunks=\(work.reduce(0) { $0 + $1.count })")
+        markChecked(plans: plans, prepared: prepared)
         state.phase = .downloading
         report(state)
+    }
+
+    private nonisolated static func checkedURL(_ journalURL: URL) -> URL {
+        journalURL.deletingPathExtension().appendingPathExtension("checked")
+    }
+
+    private nonisolated static func isChecked(_ plan: DepotPlan, journalURL: URL) -> Bool {
+        FileManager.default.fileExists(atPath: checkedURL(journalURL).path)
+    }
+
+    /// Written once the hash pass finished, so pausing and resuming does not
+    /// read and hash every partly downloaded file again.
+    private func markChecked(plans: [DepotPlan], prepared: Prepared) {
+        for index in plans.indices {
+            FileManager.default.createFile(atPath: Self.checkedURL(prepared.journals[index]).path, contents: Data())
+        }
     }
 
     /// Reads one file once, front to back in 16 MB blocks, and compares each
