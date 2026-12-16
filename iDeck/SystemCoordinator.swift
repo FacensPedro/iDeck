@@ -76,6 +76,8 @@ class SystemCoordinator: ObservableObject {
     }
     var activeSteamPrefix: String?
     var pendingSteamGameID: UInt32?
+    /// The Steam game whose launch is being checked right now, so a launch held for a fresh process can resume.
+    var launchingSteamAppID: UInt32?
     @Published var isClosingWindowsSession = false
     @Published var windowsCloseWarning: String?
     var windowsCloseRequestedAt: TimeInterval?

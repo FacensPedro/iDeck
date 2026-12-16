@@ -386,6 +386,14 @@ struct WindowsWorkspaceView: View {
         .onAppear {
             resolvePrefixPath()
         }
+        // A launch held for a fresh iDeck process starts by itself once the library is back.
+        .task(id: prefixPath != nil && !steamLibrary.games.isEmpty) {
+            guard prefixPath != nil, !steamLibrary.games.isEmpty,
+                  let appID = SystemCoordinator.takeResumeSteamLaunch(),
+                  let game = steamLibrary.games.first(where: { $0.appID == appID }) else { return }
+            SteamLog.event("[relaunch] starting \(game.name) in the new process, as asked before the reopen")
+            launchSteamGame(game)
+        }
         // A finished Wine session may have installed a game (a GOG installer,
         // a setup program): look for new installs whenever Wine stops.
         .onChange(of: coordinator.windowsStatus) { _, status in

@@ -6,6 +6,7 @@
 - The Delete downloaded files button is the same size as Install.
 
 ### Steam and games
+- A Steam game started while iDeck must reopen first (after another Windows session) starts by itself in the new iDeck, without pressing Play again.
 - Resuming a paused Steam install no longer checks every downloaded file again.
 - If every saved Steam server refuses the connection (-1011), iDeck fetches Steam's current list and tries again.
 - Bully: Scholarship Edition gets working sound (XACT 3.1) and its DirectX runtime is fetched while it installs.

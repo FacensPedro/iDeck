@@ -69,6 +69,11 @@ extension SystemCoordinator {
         }
         if let why = Self.restartNeeded() {
             SteamLog.event("[wine-session] launch held, fresh iDeck process needed: \(why)")
+            // The game the player asked for starts by itself in the new process.
+            if let appID = launchingSteamAppID {
+                UserDefaults.standard.set(Int(appID), forKey: Self.resumeSteamLaunchKey)
+                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.resumeSteamLaunchKey + ".at")
+            }
             if !reopenWithFreeMemory(reason: "next launch needs a fresh process (\(why))", exitAnyway: false) {
                 setWindowsStatus(jitMethod == "builtIn"
                     ? "Execution Error: \(why). Restart iDeck before starting another game: swipe iDeck away in the app switcher, then open it again; the built-in JIT turns on by itself."
@@ -179,6 +184,20 @@ extension SystemCoordinator {
             }
         }
         return true
+    }
+
+    static let resumeSteamLaunchKey = "ideck.resumeSteamLaunch"
+
+    /// The Steam game whose launch was held for a fresh process, if the reopen was asked for
+    /// less than two minutes ago. Read once: the request is cleared.
+    static func takeResumeSteamLaunch() -> UInt32? {
+        let defaults = UserDefaults.standard
+        let id = defaults.integer(forKey: resumeSteamLaunchKey)
+        let at = defaults.double(forKey: resumeSteamLaunchKey + ".at")
+        defaults.removeObject(forKey: resumeSteamLaunchKey)
+        defaults.removeObject(forKey: resumeSteamLaunchKey + ".at")
+        guard id > 0, Date().timeIntervalSince1970 - at < 120 else { return nil }
+        return UInt32(id)
     }
 
     /// Logs, once per process, that this one was opened by reopenWithFreeMemory.
