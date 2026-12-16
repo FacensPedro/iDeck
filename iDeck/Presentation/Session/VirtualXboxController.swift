@@ -125,6 +125,7 @@ struct VirtualXboxControllerOverlay: UIViewRepresentable {
     }
 
     func updateUIView(_ view: Mount, context: Context) {
+        ideck_touch_gamepad_set_enabled(1)
         view.setNeedsLayout()
         if let window = view.window { window.bringSubviewToFront(view.container) }
     }
@@ -319,7 +320,7 @@ struct VirtualXboxPad: View {
                     Spacer()
                     HStack(spacing: unit * 0.5) {
                         PadButton(symbol: "rectangle.on.rectangle", bit: VirtualXboxController.back, pad: pad, width: unit * 0.8 * layout.scale("view"), height: unit * 0.6 * layout.scale("view")).padItem("view")
-                        PadButton(symbol: "xbox.logo", fallback: "circle.circle", bit: VirtualXboxController.guide, pad: pad, width: unit * 0.8 * layout.scale("guide"), height: unit * 0.8 * layout.scale("guide")).padItem("guide")
+                        PadButton(symbol: "house.fill", bit: VirtualXboxController.guide, pad: pad, width: unit * 0.8 * layout.scale("guide"), height: unit * 0.8 * layout.scale("guide")).padItem("guide")
                         PadButton(symbol: "line.3.horizontal", bit: VirtualXboxController.start, pad: pad, width: unit * 0.8 * layout.scale("menu"), height: unit * 0.6 * layout.scale("menu")).padItem("menu")
                     }
                     .padding(.bottom, 4)

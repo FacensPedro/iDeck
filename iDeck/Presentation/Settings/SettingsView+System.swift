@@ -99,7 +99,12 @@ extension SettingsView {
         Form {
             settingsSection(title: tr("Controller")) {
                 // 3.1: no controller API choice; iDeck picks it from the controller itself.
-                Toggle(tr("Virtual controller"), isOn: $virtualXboxController)
+                Toggle(tr("Virtual controller"), isOn: Binding(
+                    get: { virtualXboxController },
+                    set: { virtualXboxController = $0; if $0 { touchMouseEnabled = false } }))
+                Toggle(tr("Touch screen"), isOn: Binding(
+                    get: { touchMouseEnabled },
+                    set: { touchMouseEnabled = $0; if $0 { virtualXboxController = false } }))
                 LabeledContent(tr("Connected controller")) {
                     Text(inputManager.isControllerConnected ? inputManager.controllerName : tr("Not connected"))
                         .foregroundStyle(inputManager.isControllerConnected ? .green : .secondary)

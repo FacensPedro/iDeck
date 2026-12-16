@@ -305,7 +305,7 @@ struct GameSessionView: View {
                         .padding(.horizontal, 16)
                         }
                     }
-            if touchMouseEnabled || WindowsRendererView.installerTouchMapping {
+            if (touchMouseEnabled && !virtualXboxController) || WindowsRendererView.installerTouchMapping {
                 TouchMouseView().ignoresSafeArea()
             }
             // 3.3: the on-screen controller (Xbox), while the game runs.

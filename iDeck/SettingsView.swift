@@ -15,6 +15,7 @@ struct SettingsView: View {
     @AppStorage("controllerRightSensitivity") var controllerRightSensitivity = 1.0
     @AppStorage("controllerDeadzone") var controllerDeadzone = 0.10
     @AppStorage(VirtualXboxController.enabledKey) var virtualXboxController = false
+    @AppStorage("touchMouseEnabled") var touchMouseEnabled = true
     @AppStorage(VirtualSwap.enabledKey) var virtualSwap = true
     @AppStorage(GraphicsConfig.performanceHUDKey) var performanceHUD = false
     @State var autoDLLNotice: String?
