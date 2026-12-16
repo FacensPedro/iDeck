@@ -783,7 +783,11 @@ final class EAAPI: @unchecked Sendable {
         let (data, response) = try await http.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw EAAPIError.invalid("license") }
         guard http.statusCode == 200 else {
-            EALog.event("[ea-license] request failed reason=http-\(http.statusCode)")
+            // EA says why in the body (an error code or text, never the token); keep a short
+            // piece of it so the log tells "too many computers" from "not owned".
+            let reason = String(decoding: data.prefix(300), as: UTF8.self)
+                .replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+            EALog.event("[ea-license] request failed reason=http-\(http.statusCode)" + (reason.isEmpty ? "" : " body=\(reason)"))
             throw EAAPIError.license("HTTP \(http.statusCode)")
         }
         guard let signature = http.value(forHTTPHeaderField: "X-Signature") else { throw EAAPIError.license("no signature") }

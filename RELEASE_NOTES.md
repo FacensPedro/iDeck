@@ -9,6 +9,7 @@
 - Resuming a paused Steam install no longer checks every downloaded file again.
 - If every saved Steam server refuses the connection (-1011), iDeck fetches Steam's current list and tries again.
 - Bully: Scholarship Edition gets working sound (XACT 3.1) and its DirectX runtime is fetched while it installs.
+- EA games: when EA refuses the licence (the game says too many computers used the account recently), iDeck logs EA's reason and says so, instead of blaming the game's registry.
 - Burnout Paradise Remastered: full code checks are turned on for its in-place code decryption.
 - The "no game frame" warning waits longer for Steam games and does not return once a frame was drawn.
 

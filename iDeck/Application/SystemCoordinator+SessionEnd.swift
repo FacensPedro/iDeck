@@ -330,8 +330,15 @@ extension SystemCoordinator {
         // ("DisplayName field missing from registry"). This is an EA entitlement /
         // activation failure, not evidence that Steam itself failed or that a made-up
         // DisplayName value should be written into an unknown product registry key.
-        if Self.sessionLogContains(["DisplayName field missing from registry",
-                                   "DisplayName Field Missing From Registry"],
+        // The dialog's real message is EA's "too many computers" refusal; the game's title in
+        // it is read from a registry value and shows as "DisplayName field missing from
+        // registry" only because that title is not there.
+        if Self.sessionLogContains(["muitos computadores acessaram", "too many computers have accessed",
+                                   "demasiados equipos han accedido", "muchos equipos han accedido"],
+                                  logURL: Self.wineLogURL, since: wineLogStartOffset) {
+            outcome.reason = "Execution Error: EA refused this device: too many computers accessed this account's version of the game recently. EA lifts the limit after a while; try again later. A new Wine prefix or a reset counts as another computer."
+            SteamLog.event("[ea-activation] EA reported too many computers for this account and game")
+        } else if Self.sessionLogContains(["displayname field missing from registry"],
                                   logURL: Self.wineLogURL, since: wineLogStartOffset) {
             outcome.reason = "Execution Error: EA activation failed because the EA product DisplayName registry metadata is missing or unreadable. Verify the EA account owns/activated this game and that its official EA app session is valid. iDeck does not fabricate EA licence or ownership registry values."
             SteamLog.event("[ea-activation] DisplayName field missing from registry; reported as EA activation failure, no registry values fabricated")
