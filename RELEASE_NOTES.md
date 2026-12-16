@@ -15,6 +15,7 @@
 
 ### Controls and menu
 - The touch screen and the on-screen controller are never on together; the controller's Guide button is a house.
+- The on-screen controller answers touches again: each control's touch area is measured in the controller's own space instead of the screen's, so a mismatch can no longer make every touch fall through to the game.
 - The in-game menu is a card; Edit Controls moves, resizes and sets the opacity of each on-screen control.
 
 ### Setup, sound and PowerShell

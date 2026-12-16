@@ -27,10 +27,12 @@ final class VirtualPadState: ObservableObject {
     /// One per overlay; the window container asks it which touches are on a control.
     static let shared = VirtualPadState()
     @Published private(set) var buttons: UInt16 = 0
-    /// Each control's frame in window coordinates. A touch elsewhere goes to the game.
+    /// Each control's frame in the pad's own coordinate space, which starts at the corner of
+    /// the container that holds the pad. A touch elsewhere goes to the game.
     var regions: [String: CGRect] = [:]
+    static let space = "ideck-virtual-pad"
 
-    func contains(windowPoint point: CGPoint) -> Bool {
+    func contains(padPoint point: CGPoint) -> Bool {
         regions.values.contains { $0.insetBy(dx: -6, dy: -6).contains(point) }
     }
     private var left = CGPoint.zero, right = CGPoint.zero
@@ -80,8 +82,8 @@ struct VirtualXboxControllerOverlay: UIViewRepresentable {
         // SwiftUI's hosting view answers every touch inside it, so the controls'
         // reported frames decide: only touches on a control stay here.
         override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-            let inWindow = window.map { convert(point, to: $0) } ?? point
-            let onControl = MainActor.assumeIsolated { VirtualPadState.shared.contains(windowPoint: inWindow) }
+            // The pad fills this view, so the touch is already in the pad's coordinates.
+            let onControl = MainActor.assumeIsolated { VirtualPadState.shared.contains(padPoint: point) }
             return onControl ? super.hitTest(point, with: event) : nil
         }
     }
@@ -335,6 +337,7 @@ struct VirtualXboxPad: View {
             .padding(.bottom, 14)
             .frame(width: geo.size.width, height: geo.size.height)
         }
+        .coordinateSpace(name: VirtualPadState.space)
         .onDisappear { pad.reset(); pad.regions = [:]; layout.editing = false }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(tr("Virtual controller") + " (Xbox)")
@@ -342,9 +345,9 @@ struct VirtualXboxPad: View {
 }
 
 private extension View {
-    /// Reports this control's frame (window coordinates) for the touch pass-through.
+    /// Reports this control's frame (pad coordinates) for the touch pass-through.
     func padRegion(_ name: String) -> some View {
-        onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+        onGeometryChange(for: CGRect.self) { $0.frame(in: .named(VirtualPadState.space)) } action: { frame in
             VirtualPadState.shared.regions[name] = frame
         }
     }
