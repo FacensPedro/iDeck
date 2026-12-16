@@ -242,7 +242,9 @@ extension SystemCoordinator {
         if seconds >= 15, !windowsCloseWarningWasShown {
             windowsCloseWarningWasShown = true
             windowsCloseWarning = "The Windows game has not exited. Close it from its own menu, retry, or close iDeck: unsaved progress is lost."
-            SteamLog.event("[wine-close] guest or wineserver did not exit after 15 seconds")
+            SteamLog.event("[wine-close] guest or wineserver did not exit after 15 seconds: guest-running=\(ideck_wineprocess_running() ? 1 : 0)"
+                           + " guest-thread-finished=\(ideck_wineprocess_thread_finished() ? 1 : 0)"
+                           + " wineserver-running=\(ideck_wineserver_running() ? 1 : 0) alt-f4-attempts=\(windowsCloseAttempts)")
         }
     }
 
