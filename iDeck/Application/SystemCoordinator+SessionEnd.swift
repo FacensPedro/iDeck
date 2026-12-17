@@ -436,9 +436,10 @@ extension SystemCoordinator {
             && IllegalInstructionOrigin.isHost(logURL: Self.wineLogURL, since: wineLogStartOffset)
         let shaderFailure = Self.sessionLogShowsShaderFailure(logURL: Self.wineLogURL, since: wineLogStartOffset)
         // A write into a page FEX translated code from that the runtime made read-only
-        // ("[store-noalias]") which ended the program with an access violation.
-        let readOnlyCodeWrite = outcome.ntstatus == 0xC0000005
-            && Self.sessionLogContains(["[store-noalias]"], logURL: Self.wineLogURL, since: wineLogStartOffset)
+        // ("[store-noalias]") which ended the program with an access violation. A
+        // launcher that crashes this way ends only its own process (the session
+        // outcome carries no status), so the log line alone is enough.
+        let readOnlyCodeWrite = Self.sessionLogContains(["[store-noalias]"], logURL: Self.wineLogURL, since: wineLogStartOffset)
         if let endedGame, readOnlyCodeWrite || Self.sessionLogContains(FullCodeChecksAuto.markers.map { $0.lowercased() },
                                                   logURL: Self.wineLogURL, since: wineLogStartOffset) {
             FullCodeChecksAuto.enable(endedGame)

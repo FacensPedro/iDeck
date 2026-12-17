@@ -12,6 +12,7 @@
 - Bully: Scholarship Edition gets working sound (XACT 3.1) and its DirectX runtime is fetched while it installs.
 - EA games: when EA refuses the licence (the game says too many computers used the account recently), iDeck logs EA's reason and says so, instead of blaming the game's registry.
 - Burnout Paradise Remastered: full code checks are turned on for its in-place code decryption.
+- Sonic Adventure 2: its launcher crashes on a write into translated code; full code checks now turn on for the game even when the crash only ends the launcher.
 - The "no game frame" warning waits longer for Steam games and does not return once a frame was drawn.
 
 ### Controls and menu
