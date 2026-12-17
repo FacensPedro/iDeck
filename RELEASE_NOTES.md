@@ -24,7 +24,7 @@
 
 ### Setup, sound and PowerShell
 - Shorter first-run setup with a welcome page and one line per step.
-- More Windows audio DLLs and drivers in the x64 runtime, and the Media Foundation video processor (msvproc.dll) for games that play videos.
+- More Windows audio DLLs and drivers in the x64 runtime, the Media Foundation video processor (msvproc.dll), and DirectPlay, dxdiagn and Direct3D retained-mode DLLs for older games.
 - PowerShell 7: progress bar, Cancel, update button, and no telemetry.
 
 ### Removed

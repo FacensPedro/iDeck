@@ -57,6 +57,17 @@ dlls/wmvcore/arm64ec-windows/wmvcore.dll
 dlls/wmp/arm64ec-windows/wmp.dll
 dlls/mfreadwrite/arm64ec-windows/mfreadwrite.dll
 dlls/mfsrcsnk/arm64ec-windows/mfsrcsnk.dll
+# DirectPlay (old multiplayer and lobby code), DirectX diagnostics (games and launchers read dxdiag's
+# data through dxdiagn.dll), and the old Direct3D retained mode and .x file readers
+dlls/dplayx/arm64ec-windows/dplayx.dll
+dlls/dpwsockx/arm64ec-windows/dpwsockx.dll
+dlls/dpnet/arm64ec-windows/dpnet.dll
+dlls/dpnaddr/arm64ec-windows/dpnaddr.dll
+dlls/dpnhpast/arm64ec-windows/dpnhpast.dll
+dlls/dpnlobby/arm64ec-windows/dpnlobby.dll
+dlls/dxdiagn/arm64ec-windows/dxdiagn.dll
+dlls/d3drm/arm64ec-windows/d3drm.dll
+dlls/d3dxof/arm64ec-windows/d3dxof.dll
 # Installers: INF installs (urlmon delay-loads advpack) and the programs they start
 dlls/advpack/arm64ec-windows/advpack.dll
 programs/msiexec/arm64ec-windows/msiexec.exe
