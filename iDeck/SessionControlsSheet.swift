@@ -7,7 +7,6 @@ struct SessionControlsSheet: View {
     @ObservedObject var coordinator: SystemCoordinator
     var logURL: URL?
     @StateObject private var library = WindowsLibraryStore()
-    @AppStorage("showGamePerformanceOverlay") private var showFPS = true
     @AppStorage("touchMouseEnabled") private var touch = true
     @AppStorage(VirtualXboxController.enabledKey) private var virtualPad = false
     @AppStorage(SteamCloudAutoSave.key) private var autoSave = false
@@ -63,8 +62,8 @@ struct SessionControlsSheet: View {
             Toggle(tr("Touch screen"), isOn: touchBinding)
             Toggle(tr("Virtual controller"), isOn: virtualPadBinding)
             Toggle(tr("Auto Save"), isOn: $autoSave)
-            Toggle(tr("Performance overlay (FPS, GPU)"), isOn: $performanceHUD)
-        } footer: { tr("The performance overlay shows on the next game you start.") }
+            Toggle(tr("Performance panel"), isOn: $performanceHUD)
+        }
         case .graphics: sub(tr("Graphics")) {
             Picker("MetalFX", selection: WindowsGameProfile.metalFXAllowed
                    ? binding(\.metalFXMode, "Off") : .constant("Off")) {
@@ -82,7 +81,7 @@ struct SessionControlsSheet: View {
             }
         } footer: { tr("The FPS limit applies at once; MetalFX takes effect the next time the game starts. A lower limit uses less CPU, GPU and battery.") }
         case .display: sub(tr("Display")) {
-            Toggle(tr("Show FPS"), isOn: $showFPS)
+            Toggle(tr("Performance panel"), isOn: $performanceHUD)
         }
         case .achievements: sub(tr("Achievements")) {
             if let appID = coordinator.activeSteamGameID {

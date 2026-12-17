@@ -65,7 +65,7 @@ class WineBlackScreenAndFastStartupTests(unittest.TestCase):
         self.assertNotIn('toggleRow(title: tr("DXVK HUD")', SETTINGS)
         # The FPS overlay is switched from the in-game settings sheet.
         sheet = (ROOT / "iDeck/SessionControlsSheet.swift").read_text()
-        self.assertIn('Toggle(tr("Show FPS"), isOn: $showFPS)', sheet)
+        self.assertIn('Toggle(tr("Performance panel"), isOn: $performanceHUD)', sheet)
 
 
 if __name__ == "__main__":

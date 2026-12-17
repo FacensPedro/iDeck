@@ -17,7 +17,7 @@ ENVIRONMENT = (ROOT / "iDeck/WindowsEnvironment.swift").read_text(encoding="utf-
 class Wine114NativeD3D12AndAutomaticDXVKHUDTests(unittest.TestCase):
     def test_dxvk_hud_is_automatic_without_forcing_the_metal_hud(self):
         self.assertIn('setenv("DXVK_HUD", "devinfo,fps", 0)', GRAPHICS)
-        self.assertIn('setenv("MTL_HUD_ENABLED", "1", 1)', GRAPHICS)
+        self.assertNotIn('setenv("MTL_HUD_ENABLED", "1"', GRAPHICS)
         self.assertIn('unsetenv("MTL_HUD_ENABLED")', GRAPHICS)
         self.assertNotIn('unsetenv("DXVK_HUD")', GRAPHICS)
         self.assertNotIn('toggleRow(title: tr("DXVK HUD")', SETTINGS)

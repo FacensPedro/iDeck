@@ -17,7 +17,7 @@ struct GraphicsOverrideTests {
         assert(getenv("MTL_HUD_ENABLED") == nil)
         UserDefaults.standard.set(true, forKey: GraphicsConfig.performanceHUDKey)
         config.applyGraphicsEnvironment()
-        assert(String(cString: getenv("MTL_HUD_ENABLED")!) == "1")
+        assert(getenv("MTL_HUD_ENABLED") == nil)   // the panel is iDeck's own, not Metal's overlay
         UserDefaults.standard.set(false, forKey: GraphicsConfig.performanceHUDKey)
         config.applyGraphicsEnvironment()
         assert(getenv("MTL_HUD_ENABLED") == nil)
