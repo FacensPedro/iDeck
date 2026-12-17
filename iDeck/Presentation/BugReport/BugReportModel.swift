@@ -422,6 +422,11 @@ final class BugReportModel: ObservableObject {
             lines.append("Recent launches (newest last):")
             lines += launches.split(separator: "\n").map { "  " + $0 }
         }
+        let repeated = LaunchReport.recurringReport
+        if !repeated.isEmpty {
+            lines.append("Recurring problems:")
+            lines += repeated.map { "  " + $0 }
+        }
         if let deps = UserDefaults.standard.string(forKey: DependencyCheck.reportKey) {
             lines.append("DLL check: " + deps)
         }

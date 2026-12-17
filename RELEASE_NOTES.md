@@ -15,6 +15,7 @@
 - Sonic Adventure 2: its launcher crashes on a write into translated code; full code checks now turn on for the game even when the crash only ends the launcher.
 - Closing a game that ignores Alt+F4 (Spyro Reignited Trilogy): each retry holds the keys longer, and the close log says whether the game or wineserver is still running.
 - Unreal Engine 4 games that bundle OpenVR start with -nohmd: Spyro Reignited Trilogy crashed inside openvr_api.dll right after its intro video.
+- The bug report lists the games that failed more than once and the usual cause (the game, the runtime, the store or iDeck).
 - The "no game frame" warning waits longer for Steam games and does not return once a frame was drawn.
 
 ### Controls and menu
