@@ -28,6 +28,12 @@ dlls/msyuv/arm64ec-windows/msyuv.dll
 dlls/qasf/arm64ec-windows/qasf.dll
 dlls/qdvd/arm64ec-windows/qdvd.dll
 dlls/dxva2/arm64ec-windows/dxva2.dll
+# Controllers: the older XInput versions and the first DirectInput that games load by name, and the
+# game controllers control panel
+dlls/xinput1_1/arm64ec-windows/xinput1_1.dll
+dlls/xinput1_2/arm64ec-windows/xinput1_2.dll
+dlls/dinput/arm64ec-windows/dinput.dll
+dlls/joy.cpl/arm64ec-windows/joy.cpl
 # Sound: DirectMusic (games' music and sound-effect engines load it by name), the DMOs and
 # ACM codecs for WAV/MP3/ADPCM/G.711/GSM audio, and the MCI and MIDI mappers
 dlls/dmusic/arm64ec-windows/dmusic.dll
