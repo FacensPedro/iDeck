@@ -15,6 +15,10 @@ dlls/msrle32/arm64ec-windows/msrle32.dll
 dlls/evr/arm64ec-windows/evr.dll
 dlls/mfmediaengine/arm64ec-windows/mfmediaengine.dll
 dlls/mfplay/arm64ec-windows/mfplay.dll
+# The video processor transform (colour conversion and scaling between a video source and the
+# renderer; a Media Foundation game that plays a video looks for msvproc.dll) and sensor groups
+dlls/msvproc/arm64ec-windows/msvproc.dll
+dlls/mfsensorgroup/arm64ec-windows/mfsensorgroup.dll
 # Sound: DirectMusic (games' music and sound-effect engines load it by name), the DMOs and
 # ACM codecs for WAV/MP3/ADPCM/G.711/GSM audio, and the MCI and MIDI mappers
 dlls/dmusic/arm64ec-windows/dmusic.dll
