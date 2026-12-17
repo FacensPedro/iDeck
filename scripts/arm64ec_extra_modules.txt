@@ -19,6 +19,15 @@ dlls/mfplay/arm64ec-windows/mfplay.dll
 # renderer; a Media Foundation game that plays a video looks for msvproc.dll) and sensor groups
 dlls/msvproc/arm64ec-windows/msvproc.dll
 dlls/mfsensorgroup/arm64ec-windows/mfsensorgroup.dll
+# More video: Video for Windows (AVI playback and capture, the codec chooser), the YUV codec, the
+# DirectShow ASF and DVD filters, and DirectX Video Acceleration (a game's video player asks for it)
+dlls/msvfw32/arm64ec-windows/msvfw32.dll
+dlls/avifil32/arm64ec-windows/avifil32.dll
+dlls/avicap32/arm64ec-windows/avicap32.dll
+dlls/msyuv/arm64ec-windows/msyuv.dll
+dlls/qasf/arm64ec-windows/qasf.dll
+dlls/qdvd/arm64ec-windows/qdvd.dll
+dlls/dxva2/arm64ec-windows/dxva2.dll
 # Sound: DirectMusic (games' music and sound-effect engines load it by name), the DMOs and
 # ACM codecs for WAV/MP3/ADPCM/G.711/GSM audio, and the MCI and MIDI mappers
 dlls/dmusic/arm64ec-windows/dmusic.dll
