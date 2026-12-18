@@ -118,6 +118,7 @@ class WindowsEnvironment {
             Self.keepSteamFromReopeningLauncher(game: game, appID: steamAppID)
             BethesdaINI.ensure(game: game, prefix: MadeiraDock.prefix)
         }
+        UnrealStartupMovies.ensure(steamAppID: steamAppID, installFolder: steamInstallDirectory, prefix: MadeiraDock.prefix)
         let binary = bethesdaGame ?? vulkanOrRequested
         FirefoxCompatibility.prepare(for: binary)
         guard Self.sessionsThisRun == 0 || !Self.oneSessionPerRun else {

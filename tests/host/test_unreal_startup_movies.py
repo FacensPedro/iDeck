@@ -1,0 +1,21 @@
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SRC = (ROOT / "iDeck/Runtime/UnrealStartupMovies.swift").read_text()
+ENV = (ROOT / "iDeck/WindowsEnvironment.swift").read_text()
+
+
+class UnrealStartupMoviesTests(unittest.TestCase):
+    def test_spyro_start_up_movies_are_cleared_in_the_profile_game_ini(self):
+        self.assertIn("steamAppIDs: Set<UInt32> = [996580]", SRC)
+        self.assertIn('"!StartupMovies=ClearArray"', SRC)
+        self.assertIn("AppData/Local/\\(project)/Saved/Config/WindowsNoEditor", SRC)
+        self.assertIn("if existing.contains(section) && existing.contains(lines[0]) { return nil }", SRC)
+
+    def test_called_before_every_steam_launch(self):
+        self.assertIn("UnrealStartupMovies.ensure(steamAppID: steamAppID, installFolder: steamInstallDirectory, prefix: MadeiraDock.prefix)", ENV)
+
+
+if __name__ == "__main__":
+    unittest.main()

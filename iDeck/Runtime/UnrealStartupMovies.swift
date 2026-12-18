@@ -1,0 +1,60 @@
+// UnrealStartupMovies.swift
+// Skips the start-up movies of Unreal Engine 4 games whose intro video stops them.
+
+import Foundation
+
+/// Spyro Reignited Trilogy stays on its Activision logo, drawn as four tiles with a grey band:
+/// the video's frames are read with the wrong line width by the runtime's Media Foundation,
+/// and the game never moves past them. Unreal Engine reads Saved/Config/WindowsNoEditor/Game.ini
+/// from the user's profile on top of the game's own settings, so the start-up movies are cleared
+/// there (a game that has the lines already is left alone; delete them to get the movies back).
+enum UnrealStartupMovies {
+    /// Steam apps whose start-up movies are skipped.
+    static let steamAppIDs: Set<UInt32> = [996580]
+
+    static let section = "[/Script/MoviePlayer.MoviePlayerSettings]"
+    static let lines = ["!StartupMovies=ClearArray", "bWaitForMoviesToComplete=False", "bMoviesAreSkippable=True"]
+
+    /// The Game.ini text with the movie settings added; nil when it already has them.
+    static func merged(_ existing: String) -> String? {
+        if existing.contains(section) && existing.contains(lines[0]) { return nil }
+        var text = existing
+        if !text.isEmpty && !text.hasSuffix("\n") { text += "\n" }
+        if !text.isEmpty { text += "\n" }
+        return text + ([section] + lines).joined(separator: "\n") + "\n"
+    }
+
+    /// The Unreal project folder: the one beside Engine that holds Binaries/Win64 and Content.
+    static func projectName(in installFolder: URL) -> String? {
+        let fm = FileManager.default
+        let names = (try? fm.contentsOfDirectory(atPath: installFolder.path)) ?? []
+        return names.first { name in
+            name != "Engine"
+                && fm.fileExists(atPath: installFolder.appendingPathComponent(name + "/Binaries/Win64").path)
+                && fm.fileExists(atPath: installFolder.appendingPathComponent(name + "/Content").path)
+        }
+    }
+
+    static func ensure(steamAppID: UInt32?, installFolder: URL?, prefix: URL) {
+        guard let steamAppID, steamAppIDs.contains(steamAppID), let installFolder,
+              let project = projectName(in: installFolder) else { return }
+        let fm = FileManager.default
+        let users = prefix.appendingPathComponent("drive_c/users", isDirectory: true)
+        let names = ((try? fm.contentsOfDirectory(atPath: users.path)) ?? [])
+            .filter { $0 != "Public" && !$0.hasPrefix(".") }
+        for user in names {
+            let config = users.appendingPathComponent(user, isDirectory: true)
+                .appendingPathComponent("AppData/Local/\(project)/Saved/Config/WindowsNoEditor", isDirectory: true)
+            let file = config.appendingPathComponent("Game.ini")
+            let current = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+            guard let text = merged(current) else { continue }
+            do {
+                try fm.createDirectory(at: config, withIntermediateDirectories: true)
+                try text.write(to: file, atomically: true, encoding: .utf8)
+                SteamLog.event("[unreal] \(project): start-up movies skipped for \(user) (Game.ini)")
+            } catch {
+                SteamLog.event("[unreal] \(project): Game.ini not written (\(error.localizedDescription))")
+            }
+        }
+    }
+}

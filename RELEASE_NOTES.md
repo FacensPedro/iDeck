@@ -18,6 +18,7 @@
 - The bug report lists the games that failed more than once and the usual cause (the game, the runtime, the store or iDeck).
 - One performance panel (FPS, CPU, memory, frame time) at the top right of the game, switched on or off at once from Settings or the game's menu.
 - On-screen controller: lighter presses, a dark base under every control, and L3/R3 as a quick tap on the sticks.
+- Spyro Reignited Trilogy: its start-up movies are skipped, because the intro video stopped the game on the Activision logo.
 - The "no game frame" warning waits longer for Steam games and does not return once a frame was drawn.
 
 ### Controls and menu
