@@ -42,6 +42,3 @@ class KeyBarAndAdviceTests(unittest.TestCase):
             self.assertIn(code, bar)
         session = (root / "iDeck/GameSessionView.swift").read_text()
         self.assertIn("KeyBar()", session)
-        details = (root / "iDeck/Presentation/GameDetails/SteamProgramDetailsView.swift").read_text()
-        self.assertIn('tr("Before you play")', details)
-        self.assertIn("BeforeYouPlay.notes", details)

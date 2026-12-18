@@ -20,7 +20,6 @@
 - On-screen controller: lighter presses, a dark base under every control, and L3/R3 as a quick tap on the sticks.
 - Madeira switches are set per game (Minecraft Dungeons, Black Ops III, Overwatch 2, Unity, 32-bit and Steam games); three experimental ones (AMD instructions, thread lock, shared-memory wait) are in Settings.
 - Key bar over the game (Alt+Tab, Alt+Enter, Win, Insert), switched on in Settings.
-- A Before you play card under Play warns about anti-cheat, low free space and a failed last launch.
 - Spyro Reignited Trilogy: its start-up movies are skipped, because the intro video stopped the game on the Activision logo.
 - The "no game frame" warning waits longer for Steam games and does not return once a frame was drawn.
 

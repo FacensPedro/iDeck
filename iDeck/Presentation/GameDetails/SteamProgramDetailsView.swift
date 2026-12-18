@@ -162,17 +162,6 @@ struct SteamProgramDetailsView: View {
                             .font(.caption)
                     }
                     // 3.1: the details keep Game settings, Achievements, the saves and the DLC.
-                    if installed {
-                        let notes = BeforeYouPlay.notes(
-                            antiCheat: AntiCheatPolicy.isBlocked(title: game.name, steamAppID: game.appID),
-                            freeBytes: BeforeYouPlay.freeBytes(),
-                            last: LaunchReport.entries().last { $0.game == game.name })
-                        if !notes.isEmpty {
-                            DetailCard(title: tr("Before you play")) {
-                                ForEach(notes, id: \.self) { Text($0).font(.footnote) }
-                            }
-                        }
-                    }
                     GameDetailsPageLinks(profile: $profile, profileID: "steam:\(game.appID)", store: .steam,
                                      steamAppID: game.appID,
                                      languages: game.languages.isEmpty ? nil : GameLanguage.all.map(\.steam).filter(game.languages.contains).compactMap(GameLanguage.tag(steam:)),
