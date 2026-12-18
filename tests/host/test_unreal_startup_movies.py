@@ -17,5 +17,12 @@ class UnrealStartupMoviesTests(unittest.TestCase):
         self.assertIn("UnrealStartupMovies.ensure(steamAppID: steamAppID, installFolder: steamInstallDirectory, prefix: MadeiraDock.prefix)", ENV)
 
 
+class DockPathTests(unittest.TestCase):
+    def test_dock_start_writes_game_ini(self):
+        import pathlib
+        dock = (pathlib.Path(__file__).resolve().parents[2] / "iDeck/Application/SystemCoordinator+Dock.swift").read_text()
+        self.assertIn("UnrealStartupMovies.ensure(steamAppID: game.appID, installFolder: gameFolder", dock)
+
+
 if __name__ == "__main__":
     unittest.main()

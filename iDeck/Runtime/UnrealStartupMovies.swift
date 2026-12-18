@@ -40,8 +40,10 @@ enum UnrealStartupMovies {
               let project = projectName(in: installFolder) else { return }
         let fm = FileManager.default
         let users = prefix.appendingPathComponent("drive_c/users", isDirectory: true)
-        let names = ((try? fm.contentsOfDirectory(atPath: users.path)) ?? [])
+        var names = ((try? fm.contentsOfDirectory(atPath: users.path)) ?? [])
             .filter { $0 != "Public" && !$0.hasPrefix(".") }
+        // The Windows user is "mobile"; its folder may not exist before the first start.
+        if !names.contains(where: { $0.lowercased() == "mobile" }) { names.append("mobile") }
         for user in names {
             let config = users.appendingPathComponent(user, isDirectory: true)
                 .appendingPathComponent("AppData/Local/\(project)/Saved/Config/WindowsNoEditor", isDirectory: true)
