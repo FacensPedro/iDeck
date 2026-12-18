@@ -104,11 +104,11 @@ extern "C" bool ideck_wineprocess_press_keys(const int *keys, int count) {
 #if defined(IDECK_NATIVE_MADEIRA_ENABLED) && IDECK_NATIVE_MADEIRA_ENABLED
     if (!keys || count <= 0 || count > 4 || !ideck_wineprocess_running()) return false;
     void (*post)(int, int) = &winios_post_key;
-    int pressed[4];
-    for (int i = 0; i < count; i++) { pressed[i] = keys[i]; post(pressed[i], 1); }
+    NSMutableArray<NSNumber *> *pressed = [NSMutableArray arrayWithCapacity:count];
+    for (int i = 0; i < count; i++) { [pressed addObject:@(keys[i])]; post(keys[i], 1); }
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 120 * NSEC_PER_MSEC),
                    dispatch_get_main_queue(), ^{
-        for (int i = count - 1; i >= 0; i--) post(pressed[i], 0);
+        for (NSInteger i = (NSInteger)pressed.count - 1; i >= 0; i--) post(pressed[i].intValue, 0);
     });
     return true;
 #else
