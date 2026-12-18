@@ -32,4 +32,4 @@
 - Original Xbox and Xbox 360 emulation, PlayStation 1-3 support and Hedgehog JIT.
 
 ### Version
-- Updated the application version to 0.5.0 (build 140).
+- Updated the application version to 0.1.0 (build 140).
