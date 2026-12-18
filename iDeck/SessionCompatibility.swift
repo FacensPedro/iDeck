@@ -738,3 +738,29 @@ enum GameLanguage {
         (UserDefaults.standard.dictionary(forKey: knownKey) as? [String: [String]])?[profileID]
     }
 }
+
+/// The notes shown in the "Before you play" card under Play: anti-cheat, low free
+/// space and how the last launch of the game ended. Pure, for tests.
+enum BeforeYouPlay {
+    static let lowSpaceBytes: Int64 = 4 * 1_073_741_824
+
+    static func notes(antiCheat: Bool, freeBytes: Int64?, last: LaunchReport.Entry?) -> [String] {
+        var list: [String] = []
+        if antiCheat {
+            list.append(tr("Uses anti-cheat that does not run here; online play will not work."))
+        }
+        if let freeBytes, freeBytes < lowSpaceBytes {
+            list.append(tr("Free storage is low; the game may fail to save or load."))
+        }
+        if let last, last.fault != .none {
+            list.append(tr("The last launch failed.") + " (" + last.fault.rawValue + ")")
+        }
+        return list
+    }
+
+    static func freeBytes() -> Int64? {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+        return (try? docs?.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
+            .volumeAvailableCapacityForImportantUsage
+    }
+}

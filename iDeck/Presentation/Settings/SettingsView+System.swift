@@ -128,6 +128,7 @@ extension SettingsView {
             settingsSection(title: tr("Graphics & Performance")) {
                 // FPS, CPU, memory and frame time at the top right of the running game, at once.
                 toggleRow(title: tr("Performance panel"), isOn: $performanceHUD)
+                toggleRow(title: tr("Key bar (Alt+Tab, Alt+Enter, Win, Insert)"), isOn: $keyBarEnabled)
                 // 3.1: always listed. Only a display faster than 60 Hz (ProMotion, 120 Hz)
                 // can choose it; on the others it stays off and locked.
                 let promotion = UIScreen.main.maximumFramesPerSecond > 60
@@ -141,6 +142,14 @@ extension SettingsView {
                 }
                 toggleRow(title: tr("Pause games in the background"), isOn: $pauseGamesInBackground)
                 toggleRow(title: "iDeck Virtual Swap", isOn: $virtualSwap)
+            }
+            // Switches for crashes only some games have; each is off until a game needs it.
+            settingsSection(title: tr("Experimental")) {
+                toggleRow(title: tr("Run AMD instructions (CLZERO, MONITORX, MWAITX)"), isOn: $madeiraAMDInstructions)
+                toggleRow(title: tr("Lock memory setup when threads start and end"), isOn: $madeiraThreadLock)
+                toggleRow(title: tr("Wait while a file is being mapped"), isOn: $madeiraSectionDefer)
+                Text(tr("For a game that crashes with an illegal instruction, one that starts and stops many threads at once, or one that loses data in shared memory. Applies from the next game you start."))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             // Each part of a session on its own level; a game's page still wins.
             settingsSection(title: "Resource Governor") {

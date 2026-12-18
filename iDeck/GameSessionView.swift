@@ -166,6 +166,7 @@ struct GameSessionView: View {
     @State private var gameButtonsMinimized = true
     @AppStorage("touchMouseEnabled") private var touchMouseEnabled = true
     @AppStorage(VirtualXboxController.enabledKey) private var virtualXboxController = false
+    @AppStorage(KeyBar.enabledKey) private var keyBarEnabled = false
     @State private var metalFXTurnedOff = false
 
     private var gameLoading: (progress: Double, stage: String)? {
@@ -311,6 +312,11 @@ struct GameSessionView: View {
             // 3.3: the on-screen controller (Xbox), while the game runs.
             if virtualXboxController && coordinator.windowsStatus == "Running" && !coordinator.isClosingWindowsSession {
                 VirtualXboxControllerOverlay().ignoresSafeArea()
+            }
+
+            // The floating keys (Alt+Tab, Alt+Enter, Win, Insert), at the top centre.
+            if keyBarEnabled && coordinator.windowsStatus == "Running" && !coordinator.isClosingWindowsSession {
+                VStack { KeyBar(); Spacer() }
             }
 
             SessionWindowOverlay(interactive: true, compactTab: gameButtonsMinimized && metrics.receivedNewFrames && !showGamePerformanceOverlay && !coordinator.isClosingWindowsSession) {

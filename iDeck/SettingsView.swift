@@ -18,6 +18,10 @@ struct SettingsView: View {
     @AppStorage("touchMouseEnabled") var touchMouseEnabled = true
     @AppStorage(VirtualSwap.enabledKey) var virtualSwap = true
     @AppStorage(GraphicsConfig.performanceHUDKey) var performanceHUD = false
+    @AppStorage(KeyBar.enabledKey) var keyBarEnabled = false
+    @AppStorage(MadeiraOptions.amdInstructionsStorageKey) var madeiraAMDInstructions = false
+    @AppStorage(MadeiraOptions.threadLockStorageKey) var madeiraThreadLock = false
+    @AppStorage(MadeiraOptions.sectionDeferStorageKey) var madeiraSectionDefer = false
     @State var autoDLLNotice: String?
     @AppStorage("wineJITPoolMiB") var wineJITPoolMiB = 560
     @AppStorage(BackgroundDownloads.continuedKey) var continueDownloadsInBackground = true

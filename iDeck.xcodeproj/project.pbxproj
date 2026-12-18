@@ -122,6 +122,8 @@
 		F3B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift */; };
 		F3B0000000000000F9DE12D5 /* BethesdaINI.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000F9DE12D5 /* BethesdaINI.swift */; };
 		F3B0000000000000F9DE12D6 /* UnrealStartupMovies.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000F9DE12D6 /* UnrealStartupMovies.swift */; };
+		F3B0000000000000F9DE12D7 /* MadeiraOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000F9DE12D7 /* MadeiraOptions.swift */; };
+		F3B0000000000000F9DE12D8 /* KeyBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000F9DE12D8 /* KeyBar.swift */; };
 		F3B0000000000000F089010C /* FirefoxCompatibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000F089010C /* FirefoxCompatibility.swift */; };
 		F3B0000000000000D8935454 /* GameSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000D8935454 /* GameSettingsPage.swift */; };
 		F3B0000000000000D2F6FB7D /* WebSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000D2F6FB7D /* WebSignIn.swift */; };
@@ -343,6 +345,8 @@
 		F4B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/VisualCRuntimeRegistry.swift; sourceTree = "<group>"; };
 		F4B0000000000000F9DE12D5 /* BethesdaINI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/BethesdaINI.swift; sourceTree = "<group>"; };
 		F4B0000000000000F9DE12D6 /* UnrealStartupMovies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/UnrealStartupMovies.swift; sourceTree = "<group>"; };
+		F4B0000000000000F9DE12D7 /* MadeiraOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/MadeiraOptions.swift; sourceTree = "<group>"; };
+		F4B0000000000000F9DE12D8 /* KeyBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation/Session/KeyBar.swift; sourceTree = "<group>"; };
 		F4B0000000000000F089010C /* FirefoxCompatibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/FirefoxCompatibility.swift; sourceTree = "<group>"; };
 		F4B0000000000000D8935454 /* GameSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation/GameDetails/GameSettingsPage.swift; sourceTree = "<group>"; };
 		F4B0000000000000D2F6FB7D /* WebSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stores/WebSignIn.swift; sourceTree = "<group>"; };
@@ -780,6 +784,8 @@
 				F3B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift in Sources */,
 				F3B0000000000000F9DE12D5 /* BethesdaINI.swift in Sources */,
 				F3B0000000000000F9DE12D6 /* UnrealStartupMovies.swift in Sources */,
+				F3B0000000000000F9DE12D7 /* MadeiraOptions.swift in Sources */,
+				F3B0000000000000F9DE12D8 /* KeyBar.swift in Sources */,
 				F3B0000000000000F089010C /* FirefoxCompatibility.swift in Sources */,
 				F3B0000000000000D8935454 /* GameSettingsPage.swift in Sources */,
 				F3B0000000000000D2F6FB7D /* WebSignIn.swift in Sources */,
@@ -1090,6 +1096,8 @@
 				F4B00000000000007C5FD4C9 /* VisualCRuntimeRegistry.swift */,
 				F4B0000000000000F9DE12D5 /* BethesdaINI.swift */,
 				F4B0000000000000F9DE12D6 /* UnrealStartupMovies.swift */,
+				F4B0000000000000F9DE12D7 /* MadeiraOptions.swift */,
+				F4B0000000000000F9DE12D8 /* KeyBar.swift */,
 				F4B0000000000000F089010C /* FirefoxCompatibility.swift */,
 				F4B0000000000000D8935454 /* GameSettingsPage.swift */,
 				F4B0000000000000D2F6FB7D /* WebSignIn.swift */,
