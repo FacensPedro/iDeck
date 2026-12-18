@@ -16,6 +16,8 @@
 - Closing a game that ignores Alt+F4 (Spyro Reignited Trilogy): each retry holds the keys longer, and the close log says whether the game or wineserver is still running.
 - Unreal Engine 4 games that bundle OpenVR start with -nohmd: Spyro Reignited Trilogy crashed inside openvr_api.dll right after its intro video.
 - The bug report lists the games that failed more than once and the usual cause (the game, the runtime, the store or iDeck).
+- One performance panel (FPS, CPU, memory, frame time) at the top right of the game, switched on or off at once from Settings or the game's menu.
+- On-screen controller: lighter presses, a dark base under every control, and L3/R3 as a quick tap on the sticks.
 - The "no game frame" warning waits longer for Steam games and does not return once a frame was drawn.
 
 ### Controls and menu
