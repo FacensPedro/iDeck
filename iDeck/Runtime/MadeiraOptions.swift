@@ -105,13 +105,13 @@ enum MadeiraOptions {
     }
 
     /// Appends the lines whose key the config does not already hold.
-    static func add(to lines: inout [String], binary: URL, is32Bit: Bool, steamAppID: UInt32?, steamInstallDirectory: URL?) {
-        let held = Set(lines.compactMap { $0.split(separator: "=", maxSplits: 1).first?.trimmingCharacters(in: .whitespaces) })
-        let new = lines(binary: binary, is32Bit: is32Bit, steamAppID: steamAppID, steamInstallDirectory: steamInstallDirectory)
+    static func add(to config: inout [String], binary: URL, is32Bit: Bool, steamAppID: UInt32?, steamInstallDirectory: URL?) {
+        let held = Set(config.compactMap { $0.split(separator: "=", maxSplits: 1).first?.trimmingCharacters(in: .whitespaces) })
+        let new = Self.lines(binary: binary, is32Bit: is32Bit, steamAppID: steamAppID, steamInstallDirectory: steamInstallDirectory)
             .filter { line in
                 let key = line.split(separator: "=", maxSplits: 1).first?.trimmingCharacters(in: .whitespaces) ?? ""
                 return !held.contains(key)
             }
-        lines += new
+        config += new
     }
 }
