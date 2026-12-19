@@ -434,7 +434,25 @@ private struct FaceButtons: View {
             PadButton(title: "A", tint: Color(red: 0.35, green: 0.85, blue: 0.35), bit: VirtualXboxController.a, pad: pad, width: size, height: size)
         }
         .padding(unit * 0.3)
-        .background(Circle().fill(padBackdrop))
+    }
+}
+
+/// One arrow of the D-pad: its own rounded base, lit while held.
+private struct DPadArrow: View {
+    let symbol: String
+    let size: CGFloat
+    let lit: Bool
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(padBackdrop)
+            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(lit ? padPressed : padFill)
+            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).strokeBorder(padStroke, lineWidth: 1.5)
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.4))
+                .foregroundColor(.white.opacity(0.85))
+        }
+        .frame(width: size, height: size)
     }
 }
 
@@ -447,16 +465,17 @@ private struct DPad: View {
 
     var body: some View {
         let size = unit * 2.6
+        let key = size * 0.36, reach = size * 0.32
         ZStack {
-            Circle().fill(padBackdrop).padding(size * 0.04)
-            Image(systemName: "dpad.fill")
-                .resizable()
-                .scaledToFit()
-                .foregroundColor(padFill)
-            Image(systemName: "dpad")
-                .resizable()
-                .scaledToFit()
-                .foregroundColor(padStroke)
+            // Each arrow has its own base, as every other control does.
+            DPadArrow(symbol: "arrowtriangle.up.fill", size: key, lit: held & VirtualXboxController.dpadUp != 0)
+                .offset(y: -reach)
+            DPadArrow(symbol: "arrowtriangle.down.fill", size: key, lit: held & VirtualXboxController.dpadDown != 0)
+                .offset(y: reach)
+            DPadArrow(symbol: "arrowtriangle.left.fill", size: key, lit: held & VirtualXboxController.dpadLeft != 0)
+                .offset(x: -reach)
+            DPadArrow(symbol: "arrowtriangle.right.fill", size: key, lit: held & VirtualXboxController.dpadRight != 0)
+                .offset(x: reach)
         }
         .frame(width: size, height: size)
         .contentShape(Rectangle())
