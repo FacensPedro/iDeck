@@ -35,9 +35,44 @@ enum UnrealStartupMovies {
         }
     }
 
+    static let movieExtensions: Set<String> = ["mp4", "mov", "webm", "wmv", "avi", "mkv", "bk2", "usm"]
+    static let skippedFolder = "_skipped_by_ideck"
+
+    /// The video files in `names` that are set aside. Pure, for tests.
+    static func movieFiles(_ names: [String]) -> [String] {
+        names.filter { movieExtensions.contains(($0 as NSString).pathExtension.lowercased()) }
+    }
+
+    /// The runtime's video decoder draws these videos four times side by side with a grey band
+    /// (Spyro Reignited Trilogy stays on them), and the Game.ini lines did not stop them. The
+    /// files in Content/Movies are moved into a folder beside them, which Unreal Engine skips
+    /// like any missing start-up movie; moving them back (or verifying the game's files in
+    /// Steam) restores them. The names are logged so a later log shows what the game ships.
+    static func setAsideMovies(installFolder: URL, project: String) {
+        let fm = FileManager.default
+        let movies = installFolder.appendingPathComponent("\(project)/Content/Movies", isDirectory: true)
+        let names = (try? fm.contentsOfDirectory(atPath: movies.path)) ?? []
+        let files = movieFiles(names)
+        guard !files.isEmpty else {
+            SteamLog.event("[unreal] \(project): Content/Movies holds " + (names.isEmpty ? "no files" : names.prefix(12).joined(separator: ", ")))
+            return
+        }
+        let target = movies.appendingPathComponent(skippedFolder, isDirectory: true)
+        do {
+            try fm.createDirectory(at: target, withIntermediateDirectories: true)
+            for name in files {
+                try fm.moveItem(at: movies.appendingPathComponent(name), to: target.appendingPathComponent(name))
+            }
+            SteamLog.event("[unreal] \(project): \(files.count) video(s) set aside: " + files.prefix(12).joined(separator: ", "))
+        } catch {
+            SteamLog.event("[unreal] \(project): videos not set aside (\(error.localizedDescription))")
+        }
+    }
+
     static func ensure(steamAppID: UInt32?, installFolder: URL?, prefix: URL) {
         guard let steamAppID, steamAppIDs.contains(steamAppID), let installFolder,
               let project = projectName(in: installFolder) else { return }
+        setAsideMovies(installFolder: installFolder, project: project)
         let fm = FileManager.default
         let users = prefix.appendingPathComponent("drive_c/users", isDirectory: true)
         var names = ((try? fm.contentsOfDirectory(atPath: users.path)) ?? [])

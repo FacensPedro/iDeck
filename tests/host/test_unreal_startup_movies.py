@@ -17,6 +17,15 @@ class UnrealStartupMoviesTests(unittest.TestCase):
         self.assertIn("UnrealStartupMovies.ensure(steamAppID: steamAppID, installFolder: steamInstallDirectory, prefix: MadeiraDock.prefix)", ENV)
 
 
+class SetAsideTests(unittest.TestCase):
+    def test_videos_are_set_aside_into_a_folder(self):
+        import pathlib
+        text = (pathlib.Path(__file__).resolve().parents[2] / "iDeck/Runtime/UnrealStartupMovies.swift").read_text()
+        for needle in ('"mp4"', '"bk2"', "_skipped_by_ideck", "setAsideMovies(installFolder: installFolder, project: project)",
+                       "video(s) set aside"):
+            self.assertIn(needle, text)
+
+
 class DockPathTests(unittest.TestCase):
     def test_dock_start_writes_game_ini(self):
         import pathlib
