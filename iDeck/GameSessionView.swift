@@ -160,12 +160,17 @@ struct GameSessionView: View {
     @State private var logCopyMessage: String?
     @State private var isCopyingWineLog = false
     @State private var showControlsSheet = false
+    @State private var confirmClosePad = false
     /// The close and settings buttons folded into a small tab, so they cover less of the game.
     /// 2.14.1: every game starts with the buttons minimized (it was remembered, so one
     /// expand kept them expanded in every later game).
     @State private var gameButtonsMinimized = true
     @AppStorage("touchMouseEnabled") private var touchMouseEnabled = true
     @AppStorage(VirtualXboxController.enabledKey) private var virtualXboxController = false
+    /// The on-screen controller is up: its buttons stand in for the top-left menu.
+    private var onScreenPadShown: Bool {
+        virtualXboxController && coordinator.windowsStatus == "Running" && !coordinator.isClosingWindowsSession
+    }
     @AppStorage(KeyBar.enabledKey) private var keyBarEnabled = false
     @State private var metalFXTurnedOff = false
 
@@ -310,7 +315,7 @@ struct GameSessionView: View {
                 TouchMouseView().ignoresSafeArea()
             }
             // 3.3: the on-screen controller (Xbox), while the game runs.
-            if virtualXboxController && coordinator.windowsStatus == "Running" && !coordinator.isClosingWindowsSession {
+            if onScreenPadShown {
                 VirtualXboxControllerOverlay().ignoresSafeArea()
             }
 
@@ -322,7 +327,10 @@ struct GameSessionView: View {
             SessionWindowOverlay(interactive: true, compactTab: gameButtonsMinimized && metrics.receivedNewFrames && !showGamePerformanceOverlay && !coordinator.isClosingWindowsSession) {
             VStack {
                 HStack(alignment: .top) {
-                  if gameButtonsMinimized {
+                  if onScreenPadShown {
+                    // The pad's three buttons (switch window, close, settings) replace this menu.
+                    EmptyView()
+                  } else if gameButtonsMinimized {
                     Button { withAnimation(.easeOut(duration: 0.2)) { gameButtonsMinimized = false } } label: {
                         Image(systemName: "chevron.right.circle.fill")
                             .font(.system(size: 18))
@@ -497,6 +505,14 @@ struct GameSessionView: View {
         .persistentSystemOverlays(.hidden)
         .modifier(WineGamepadEventClaim())
         .fullScreenCover(isPresented: $showControlsSheet) { SessionControlsSheet(coordinator: coordinator, logURL: wineLogURL) }
+        .alert(tr("Close the game?"), isPresented: $confirmClosePad) {
+            Button(tr("Cancel"), role: .cancel) {}
+            Button(tr("Close the game"), role: .destructive) { coordinator.requestCloseWindowsSession() }
+        }
+        .onAppear {
+            VirtualPadActions.shared.close = { confirmClosePad = true }
+            VirtualPadActions.shared.menu = { showControlsSheet = true }
+        }
         .onChange(of: showGamePerformanceOverlay) { _, on in
             metrics.sample(collectPerformance: on)
         }

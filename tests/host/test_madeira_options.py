@@ -50,3 +50,15 @@ class SteamRetryTests(unittest.TestCase):
         text = (root / "iDeck/SwiftSteam/Core/SteamSession.swift").read_text()
         self.assertIn("logon refused again", text)
         self.assertIn("renewed && attempt < 3", text)
+
+
+class PadActionButtonTests(unittest.TestCase):
+    def test_bottom_buttons_are_iDeck_controls_and_hide_the_top_menu(self):
+        root = pathlib.Path(__file__).resolve().parents[2]
+        pad = (root / "iDeck/Presentation/Session/VirtualXboxController.swift").read_text()
+        self.assertIn("PadActionButton(symbol: \"house.fill\"", pad)
+        self.assertIn("VirtualPadActions.shared.close?()", pad)
+        self.assertIn("ideck_wineprocess_press_keys", pad)
+        session = (root / "iDeck/GameSessionView.swift").read_text()
+        self.assertIn("if onScreenPadShown {\n                    // The pad's three buttons", session)
+        self.assertIn("confirmClosePad", session)

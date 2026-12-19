@@ -151,7 +151,7 @@ final class VirtualPadLayout: ObservableObject {
     /// Names for the editing bar, in the order they appear in the layout.
     static let titles: [String: String] = [
         "lt": "LT", "lb": "LB", "rt": "RT", "rb": "RB", "dpad": "D-pad", "lstick": "Left stick",
-        "face": "A B X Y", "rstick": "Right stick", "view": "View", "guide": "Guide", "menu": "Menu"]
+        "face": "A B X Y", "rstick": "Right stick", "view": "Switch window", "guide": "Close the game", "menu": "Settings"]
     private static let key = "virtualPadLayout.v1", opacityKey = "virtualPadOpacity"
 
     @Published private(set) var items: [String: Item] = [:]
@@ -318,9 +318,16 @@ struct VirtualXboxPad: View {
                 VStack {
                     Spacer()
                     HStack(spacing: unit * 0.5) {
-                        PadButton(symbol: "rectangle.on.rectangle", bit: VirtualXboxController.back, pad: pad, width: unit * 0.8 * layout.scale("view"), height: unit * 0.6 * layout.scale("view")).padItem("view")
-                        PadButton(symbol: "house.fill", bit: VirtualXboxController.guide, pad: pad, width: unit * 0.8 * layout.scale("guide"), height: unit * 0.8 * layout.scale("guide")).padItem("guide")
-                        PadButton(symbol: "line.3.horizontal", bit: VirtualXboxController.start, pad: pad, width: unit * 0.8 * layout.scale("menu"), height: unit * 0.6 * layout.scale("menu")).padItem("menu")
+                        PadActionButton(symbol: "rectangle.on.rectangle", label: "Switch window", width: unit * 0.8 * layout.scale("view"), height: unit * 0.6 * layout.scale("view")) {
+                            let keys: [Int32] = [0x12, 0x09]   // Alt+Tab
+                            keys.withUnsafeBufferPointer { _ = ideck_wineprocess_press_keys($0.baseAddress, Int32($0.count)) }
+                        }.padItem("view")
+                        PadActionButton(symbol: "house.fill", label: "Close the game", width: unit * 0.8 * layout.scale("guide"), height: unit * 0.8 * layout.scale("guide")) {
+                            VirtualPadActions.shared.close?()
+                        }.padItem("guide")
+                        PadActionButton(symbol: "line.3.horizontal", label: "Settings", width: unit * 0.8 * layout.scale("menu"), height: unit * 0.6 * layout.scale("menu")) {
+                            VirtualPadActions.shared.menu?()
+                        }.padItem("menu")
                     }
                     .padding(.bottom, 4)
                 }
@@ -355,6 +362,48 @@ private let padBackdrop = Color.black.opacity(0.45)
 private let padFill = Color.white.opacity(0.14)
 private let padPressed = Color.white.opacity(0.42)
 private let padStroke = Color.white.opacity(0.35)
+
+/// What the three buttons under the pad do in iDeck itself (the game screen sets them).
+@MainActor
+final class VirtualPadActions {
+    static let shared = VirtualPadActions()
+    var close: (() -> Void)?
+    var menu: (() -> Void)?
+}
+
+/// A button that does something in iDeck when it is tapped, instead of being held for the game.
+private struct PadActionButton: View {
+    let symbol: String
+    let label: String
+    let width: CGFloat
+    let height: CGFloat
+    let action: () -> Void
+    @GestureState private var down = false
+
+    var body: some View {
+        ZStack {
+            Capsule().fill(padBackdrop)
+            Capsule().fill(down ? padPressed : padFill)
+            Capsule().strokeBorder(padStroke, lineWidth: 1.5)
+            Image(systemName: symbol)
+                .font(.system(size: min(width, height) * 0.42, weight: .semibold))
+                .foregroundColor(.white)
+        }
+        .frame(width: width, height: height)
+        .contentShape(Capsule())
+        .padRegion("action-\(symbol)")
+        .gesture(DragGesture(minimumDistance: 0)
+            .updating($down) { _, state, _ in state = true }
+            .onEnded { value in
+                let inside = CGRect(x: 0, y: 0, width: width, height: height).insetBy(dx: -10, dy: -10).contains(value.location)
+                guard inside else { return }
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                action()
+            })
+        .accessibilityLabel(tr(label))
+        .accessibilityAddTraits(.isButton)
+    }
+}
 
 /// A held button: down while a finger is on it.
 private struct PadButton: View {
