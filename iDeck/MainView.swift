@@ -126,17 +126,11 @@ struct WindowsWorkspaceView: View {
     @AppStorage("library.page.v2") var librarySection: LibrarySection = .installed
     @State var isUpdatesPresented = false
     /// Installed's categories that are minimized, comma-separated ("windows,xbox").
-    @AppStorage("library.collapsedCategories") var collapsedCategories = ""
     @AppStorage("library.sidebarCollapsed") var sidebarCollapsed = false
-    @ObservedObject var consoleGames = ConsoleGames.shared
-    @State var pendingDiscImage: URL?
-    @State var selectedConsoleGame: ConsoleGame?
     /// The last store tab chosen, kept across view rebuilds and app restarts.
     @AppStorage("library.lastStore") var lastStore = "steam"
     @State var prefixPath: URL?
     @StateObject var windowsLibrary = WindowsLibraryStore()
-    @State var isExecutablePickerPresented = false
-    @State var isExecutableMenuPresented = false
     @State var selectedExecutable: SelectedLibraryURL?
     @State var selectedSteamGame: SelectedSteamGame?
     @State var installMessage: String?
@@ -362,39 +356,12 @@ struct WindowsWorkspaceView: View {
                 await gogLibrary.refresh()
             }
         }
-        .sheet(item: $selectedConsoleGame) { game in
-            ConsoleGameDetailsSheet(game: game, library: windowsLibrary, coordinator: coordinator,
-                                    launch: { launchConsoleGame($0) }, remove: { consoleGames.remove($0) })
-        }
         .sheet(item: $selectedExecutable) { selection in
             WindowsExecutableDetailsView(executableURL: selection.url, prefixPath: prefixPath, library: windowsLibrary, coordinator: coordinator)
         }
         .sheet(item: $selectedSteamGame) { selection in
             SteamProgramDetailsView(game: selection.game, prefixPath: prefixPath, library: windowsLibrary, steamLibrary: steamLibrary,
                                     coordinator: coordinator) { game in launchSteamGame(game) }
-        }
-        // One picker for Windows programs and console games (3.3).
-        .fileImporter(
-            isPresented: $isExecutablePickerPresented,
-            allowedContentTypes: [UTType(filenameExtension: "exe") ?? .data, UTType(filenameExtension: "msi") ?? .data,
-                                  UTType(filenameExtension: "iso") ?? .data, UTType(filenameExtension: "xiso") ?? .data,
-                                  UTType(filenameExtension: "xex") ?? .data, UTType(filenameExtension: "zar") ?? .data, .zip,
-                                  UTType(filenameExtension: "7z") ?? .data, .data,
-                                  // 3.3: a game folder.
-                                  .folder],
-            allowsMultipleSelection: false
-        ) { result in
-            if case .success(let urls) = result, let url = urls.first, addPickedFile(url) { return }
-            guard case .success(let urls) = result, let url = urls.first, let prefixPath else { return }
-            do {
-                let executable = try windowsLibrary.importExecutable(from: url, prefixPath: prefixPath)
-                Task {
-                    await windowsLibrary.importEmbeddedIcon(for: executable)
-                }
-            } catch {
-                installMessage = error.localizedDescription
-                isShowingInstallResult = true
-            }
         }
         .alert(tr("Library"), isPresented: $isShowingInstallResult) {
             Button(tr("OK"), role: .cancel) { }
@@ -418,6 +385,14 @@ struct WindowsWorkspaceView: View {
 
         .onAppear {
             resolvePrefixPath()
+        }
+        // A launch held for a fresh iDeck process starts by itself once the library is back.
+        .task(id: prefixPath != nil && !steamLibrary.games.isEmpty) {
+            guard prefixPath != nil, !steamLibrary.games.isEmpty,
+                  let appID = SystemCoordinator.takeResumeSteamLaunch(),
+                  let game = steamLibrary.games.first(where: { $0.appID == appID }) else { return }
+            SteamLog.event("[relaunch] starting \(game.name) in the new process, as asked before the reopen")
+            launchSteamGame(game)
         }
         // A finished Wine session may have installed a game (a GOG installer,
         // a setup program): look for new installs whenever Wine stops.

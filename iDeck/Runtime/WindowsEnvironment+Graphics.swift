@@ -168,6 +168,8 @@ extension WindowsEnvironment {
             AutoDLLManager.nativeXACTProgram = nil
         }
         lines += VirtualSwap.configLines(existing: lines)
+        MadeiraOptions.add(to: &lines, binary: binary, is32Bit: is32Bit,
+                           steamAppID: steamAppID, steamInstallDirectory: steamInstallDirectory)
         let runtime = Self.hasGLVulkanRuntime
         switch sessionVulkanMode {
         case "Off":

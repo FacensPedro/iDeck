@@ -682,7 +682,27 @@ enum GameRecommendations {
         """,
         nativeXACTProgram: "Bully.exe")
 
-    static let all = [bully, rdr2Steam, rdr2Other, gta5EnhancedSteam, gta5EnhancedOther, ghostOfTsushima, godOfWar, horizonZeroDawn,
+    /// Burnout Paradise Remastered (1238080, 32-bit), 2026-12-14: the program keeps its code
+    /// encrypted in a 120 MB section and writes the decrypted code into pages FEX already
+    /// translated from. With FEX's page-protection checks the write faulted on a page the
+    /// runtime had made read-only, the fault reached the game as an access violation
+    /// (0xC0000005, BurnoutPR.exe+0x2b9d4ff) and it never drew a frame. FEX's full code
+    /// checks compare the code itself and do not protect the pages.
+    static let burnoutParadiseRemastered = GameRecommendation(
+        id: "burnout-paradise-remastered", title: "Burnout Paradise Remastered", version: 1,
+        config: """
+        # Madeira's recommended settings for Burnout Paradise Remastered.
+        # Reset to Recommended, at the bottom of the game's settings, brings them back.
+        env.FEX_SMCCHECKS = full
+        env.MADEIRA_EC_HOOK_TRACE = 0
+        \(sharedRuntime)
+        """)
+
+    /// A library Steam game whose recommendation gets Microsoft's XACT: its install starts
+    /// the DirectX runtime's download, so the first launch does not wait for it (about 20 s).
+    static func wantsNativeXACT(steamAppID: Int) -> Bool { steamAppID == bullyAppID }
+
+    static let all = [bully, burnoutParadiseRemastered, rdr2Steam, rdr2Other, gta5EnhancedSteam, gta5EnhancedOther, ghostOfTsushima, godOfWar, horizonZeroDawn,
                       darkSoulsRemastered, darkSoulsIII, dragonAgeInquisition, falloutNewVegas, fallout3, blackOps2, blackFlag, crashBandicootNSane, bioshock, standard]
 
     // MARK: Recognising a game
@@ -696,6 +716,7 @@ enum GameRecommendations {
     static let crashBandicootNSaneAppID = 731490
     static let blackFlagAppID = 242050
     static let bullyAppID = 12200
+    static let burnoutParadiseRemasteredAppID = 1238080
     /// BioShock, BioShock Remastered, BioShock 2, BioShock 2 Remastered.
     static let bioshockAppIDs: Set<Int> = [7670, 409710, 8850, 409720]
 
@@ -727,6 +748,7 @@ enum GameRecommendations {
             if blackOps2AppIDs.contains(steamAppID ?? 0) || installFolder == "call of duty black ops ii" { return blackOps2 }
             if steamAppID == crashBandicootNSaneAppID || installFolder == "crash bandicoot - n sane trilogy" { return crashBandicootNSane }
             if steamAppID == bullyAppID || installFolder == "bully scholarship edition" { return bully }
+            if steamAppID == burnoutParadiseRemasteredAppID || installFolder == "burnoutpr" { return burnoutParadiseRemastered }
             if steamAppID == blackFlagAppID || installFolder == "assassin's creed iv black flag" { return blackFlag }
             if bioshockAppIDs.contains(steamAppID ?? 0) || ["bioshock", "bioshock remastered", "bioshock 2",
                 "bioshock 2 remastered"].contains(installFolder ?? "") { return bioshock }
@@ -768,6 +790,8 @@ enum GameRecommendations {
             return blackFlag
         case "bully.exe":
             return bully
+        case "burnoutpr.exe":
+            return burnoutParadiseRemastered
         case "bioshock.exe", "bioshockhd.exe", "bioshock2.exe", "bioshock2hd.exe":
             return bioshock
         default:

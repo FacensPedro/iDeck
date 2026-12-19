@@ -19,6 +19,10 @@ private final class GameRuntimeMetrics: ObservableObject {
     @Published private(set) var secondsSinceLaunch: TimeInterval = 0
     @Published private(set) var presentCounterAvailable = false
     @Published private(set) var receivedNewFrames = false
+    /// Set by the first frame of the session and never cleared, unlike receivedNewFrames,
+    /// which the Steam launch re-arms: a static menu presents no new frames, and the
+    /// "no game frame" warning must not come back over a game that already drew.
+    private(set) var everReceivedFrames = false
     @Published private(set) var firstFrameAt: TimeInterval?
     /// Seconds without a new frame after the game had shown one; 0 while frames
     /// arrive. Published only from 20 s on (a frozen game, not a loading screen).
@@ -106,6 +110,7 @@ private final class GameRuntimeMetrics: ObservableObject {
                 if firstFrameAt == nil { firstFrameAt = elapsed }
                 AppLog.record("[graphics] first frame presented by the renderer")
                 receivedNewFrames = true
+                everReceivedFrames = true
             }
             if collectPerformance, let oldTime = previousUptime, let oldFrames = previousFrames, uptime > oldTime {
                 let delta = count >= oldFrames ? count - oldFrames : 0
@@ -149,18 +154,24 @@ struct GameSessionView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @StateObject private var metrics = GameRuntimeMetrics()
-    @AppStorage("showGamePerformanceOverlay") private var showGamePerformanceOverlay = true
+    @AppStorage(GraphicsConfig.performanceHUDKey) private var showGamePerformanceOverlay = false
     @ObservedObject private var inputManager = InputManager.shared
     @State private var recentWineLogFinding: String?
     @State private var logCopyMessage: String?
     @State private var isCopyingWineLog = false
     @State private var showControlsSheet = false
+    @State private var confirmClosePad = false
     /// The close and settings buttons folded into a small tab, so they cover less of the game.
     /// 2.14.1: every game starts with the buttons minimized (it was remembered, so one
     /// expand kept them expanded in every later game).
     @State private var gameButtonsMinimized = true
     @AppStorage("touchMouseEnabled") private var touchMouseEnabled = true
     @AppStorage(VirtualXboxController.enabledKey) private var virtualXboxController = false
+    /// The on-screen controller is up: its buttons stand in for the top-left menu.
+    private var onScreenPadShown: Bool {
+        virtualXboxController && coordinator.windowsStatus == "Running" && !coordinator.isClosingWindowsSession
+    }
+    @AppStorage(KeyBar.enabledKey) private var keyBarEnabled = false
     @State private var metalFXTurnedOff = false
 
     private var gameLoading: (progress: Double, stage: String)? {
@@ -190,6 +201,14 @@ struct GameSessionView: View {
         }
         return nil
     }
+    /// The "Wine started, but no game frame" warning is due. A Steam game goes through
+    /// the client's start, its login and the game's own loading, which took 77 s for
+    /// Bully, so the warning waits 120 s there; and it never shows once a frame was drawn.
+    private var noFrameWarningDue: Bool {
+        guard !metrics.everReceivedFrames else { return false }
+        return !coordinator.isSteamSession || metrics.secondsSinceLaunch >= 120
+    }
+
     private var hasWineProblem: Bool {
         if metrics.receivedNewFrames { return false }
         let status = coordinator.windowsStatus
@@ -199,7 +218,7 @@ struct GameSessionView: View {
             return true
         }
         return (status == "Running" || status == "Wine started; waiting for game...") &&
-               metrics.secondsSinceLaunch >= 20 && !metrics.receivedNewFrames
+               metrics.secondsSinceLaunch >= 20 && !metrics.receivedNewFrames && noFrameWarningDue
     }
 
     private var wineLogURL: URL? {
@@ -292,18 +311,26 @@ struct GameSessionView: View {
                         .padding(.horizontal, 16)
                         }
                     }
-            if touchMouseEnabled || WindowsRendererView.installerTouchMapping {
+            if (touchMouseEnabled && !virtualXboxController) || WindowsRendererView.installerTouchMapping {
                 TouchMouseView().ignoresSafeArea()
             }
             // 3.3: the on-screen controller (Xbox), while the game runs.
-            if virtualXboxController && coordinator.windowsStatus == "Running" && !coordinator.isClosingWindowsSession {
+            if onScreenPadShown {
                 VirtualXboxControllerOverlay().ignoresSafeArea()
+            }
+
+            // The floating keys (Alt+Tab, Alt+Enter, Win, Insert), at the top centre.
+            if keyBarEnabled && coordinator.windowsStatus == "Running" && !coordinator.isClosingWindowsSession {
+                VStack { KeyBar(); Spacer() }
             }
 
             SessionWindowOverlay(interactive: true, compactTab: gameButtonsMinimized && metrics.receivedNewFrames && !showGamePerformanceOverlay && !coordinator.isClosingWindowsSession) {
             VStack {
                 HStack(alignment: .top) {
-                  if gameButtonsMinimized {
+                  if onScreenPadShown {
+                    // The pad's three buttons (switch window, close, settings) replace this menu.
+                    EmptyView()
+                  } else if gameButtonsMinimized {
                     Button { withAnimation(.easeOut(duration: 0.2)) { gameButtonsMinimized = false } } label: {
                         Image(systemName: "chevron.right.circle.fill")
                             .font(.system(size: 18))
@@ -450,7 +477,7 @@ struct GameSessionView: View {
                         .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 8))
                 } else if (coordinator.windowsStatus == "Wine started; waiting for game..." ||
                            coordinator.windowsStatus == "Running") &&
-                           metrics.secondsSinceLaunch >= 20 && !metrics.receivedNewFrames {
+                           metrics.secondsSinceLaunch >= 20 && !metrics.receivedNewFrames && noFrameWarningDue {
                     VStack(alignment: .leading, spacing: 9) {
                         Text(tr(coordinator.isSteamSession
                             ? "Wine started, but no game frame was detected. The selected executable may require Steam, a different working folder or missing runtime DLLs."
@@ -478,6 +505,14 @@ struct GameSessionView: View {
         .persistentSystemOverlays(.hidden)
         .modifier(WineGamepadEventClaim())
         .fullScreenCover(isPresented: $showControlsSheet) { SessionControlsSheet(coordinator: coordinator, logURL: wineLogURL) }
+        .alert(tr("Close the game?"), isPresented: $confirmClosePad) {
+            Button(tr("Cancel"), role: .cancel) {}
+            Button(tr("Close the game"), role: .destructive) { coordinator.requestCloseWindowsSession() }
+        }
+        .onAppear {
+            VirtualPadActions.shared.close = { confirmClosePad = true }
+            VirtualPadActions.shared.menu = { showControlsSheet = true }
+        }
         .onChange(of: showGamePerformanceOverlay) { _, on in
             metrics.sample(collectPerformance: on)
         }

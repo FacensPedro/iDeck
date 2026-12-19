@@ -631,6 +631,22 @@ enum LaunchReport {
     }
 
     static var report: String { entries().suffix(8).map(\.line).joined(separator: "\n") }
+
+    /// Games that failed more than once for the same reason in the saved launches, one line
+    /// each ("Game: 3 of 4 launches failed, mostly the Windows runtime"). Pure, for tests.
+    static func recurring(_ list: [Entry]) -> [String] {
+        let byGame = Dictionary(grouping: list, by: \.game)
+        return byGame.keys.sorted().compactMap { game -> String? in
+            let launches = byGame[game] ?? []
+            let failed = launches.filter { $0.fault != .none }
+            guard failed.count >= 2 else { return nil }
+            let causes = Dictionary(grouping: failed, by: \.fault).max { ($0.value.count, $0.key.rawValue) < ($1.value.count, $1.key.rawValue) }
+            guard let cause = causes?.key else { return nil }
+            return "\(game): \(failed.count) of \(launches.count) launches failed, mostly \(cause.rawValue)"
+        }
+    }
+
+    static var recurringReport: [String] { recurring(entries()) }
 }
 
 /// The language chosen for one game on its page ("Game language"), by profile id

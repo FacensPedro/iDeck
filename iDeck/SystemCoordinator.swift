@@ -76,6 +76,8 @@ class SystemCoordinator: ObservableObject {
     }
     var activeSteamPrefix: String?
     var pendingSteamGameID: UInt32?
+    /// The Steam game whose launch is being checked right now, so a launch held for a fresh process can resume.
+    var launchingSteamAppID: UInt32?
     @Published var isClosingWindowsSession = false
     @Published var windowsCloseWarning: String?
     var windowsCloseRequestedAt: TimeInterval?
@@ -321,10 +323,6 @@ class SystemCoordinator: ObservableObject {
     /// stale and never starts Wine into a session that is being torn down.
     var launchGeneration = 0
     var pendingJITLaunchGeneration = 0
-    /// Set once a native console core asked for the debugger: iDeck then no longer
-    /// prepares Wine's pool by itself, which ends with the debugger detached.
-    var nativeCoreOwnsDebugger = false
-
     /// JIT is ready for a launch: CS_DEBUGGED is set and the pool is prepared or a
     /// debugger is attached to prepare it.
     /// The executable window kept free by the pool prepared at startup.

@@ -263,41 +263,6 @@ final class BugReportModel: ObservableObject {
         return bytes + " · " + date.formatted(date: .abbreviated, time: .shortened)
     }
 
-    /// Every diagnostic file Clear logs removes, added up, for its row.
-    static var clearableSize: String? {
-        let fm = FileManager.default
-        var total: Int64 = 0
-        func add(_ url: URL?) {
-            guard let url else { return }
-            var folder: ObjCBool = false
-            guard fm.fileExists(atPath: url.path, isDirectory: &folder) else { return }
-            if folder.boolValue, let walker = fm.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey]) {
-                for case let file as URL in walker { total += Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
-            } else {
-                total += Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
-            }
-        }
-        [AppLog.fileURL, wineLogURL, SystemCoordinator.failedWineLogURL, BenchmarkSession.folder, gameLogsFolder].forEach(add)
-        if let walker = FileManager.default.enumerator(at: ConsoleEmulator.root, includingPropertiesForKeys: [.fileSizeKey], options: [.skipsHiddenFiles]) {
-            for case let url as URL in walker where url.pathExtension.lowercased() == "log" { add(url) }
-        }
-        return total > 0 ? ByteCountFormatter.string(fromByteCount: total, countStyle: .file) : nil
-    }
-
-    /// Deletes the `.log` files under C:\iDeck\Emulators (Xenia's xenia.log among them).
-    static func removeEmulatorLogs() {
-        let fm = FileManager.default
-        guard let walker = fm.enumerator(at: ConsoleEmulator.root, includingPropertiesForKeys: [.isRegularFileKey],
-                                         options: [.skipsHiddenFiles]) else { return }
-        var found: [URL] = []
-        for case let url as URL in walker {
-            if walker.level > 4 { walker.skipDescendants(); continue }
-            if url.pathExtension.lowercased() == "log",
-               (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true { found.append(url) }
-        }
-        for url in found { try? fm.removeItem(at: url) }
-    }
-
     func clearLogs() {
         scanGeneration += 1
         lastScanStamp = nil
@@ -312,9 +277,6 @@ final class BugReportModel: ObservableObject {
         try? FileManager.default.removeItem(at: BenchmarkSession.folder)
         // 3.3.1: and every game's own session log (Documents/logs/<program>-<date>.txt).
         if let games = Self.gameLogsFolder { try? FileManager.default.removeItem(at: games) }
-        // 0.4.0: and the Xbox cores' logs (xenia.log, dukex.log): every .log file under
-        // C:\iDeck\Emulators, whatever folder the core keeps it in.
-        Self.removeEmulatorLogs()
         hasAppLog = false
         hasWineLog = false
         wineFinding = nil
@@ -459,6 +421,11 @@ final class BugReportModel: ObservableObject {
         if !launches.isEmpty {
             lines.append("Recent launches (newest last):")
             lines += launches.split(separator: "\n").map { "  " + $0 }
+        }
+        let repeated = LaunchReport.recurringReport
+        if !repeated.isEmpty {
+            lines.append("Recurring problems:")
+            lines += repeated.map { "  " + $0 }
         }
         if let deps = UserDefaults.standard.string(forKey: DependencyCheck.reportKey) {
             lines.append("DLL check: " + deps)

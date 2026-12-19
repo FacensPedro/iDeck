@@ -118,6 +118,7 @@ class WindowsEnvironment {
             Self.keepSteamFromReopeningLauncher(game: game, appID: steamAppID)
             BethesdaINI.ensure(game: game, prefix: MadeiraDock.prefix)
         }
+        UnrealStartupMovies.ensure(steamAppID: steamAppID, installFolder: steamInstallDirectory, prefix: MadeiraDock.prefix)
         let binary = bethesdaGame ?? vulkanOrRequested
         FirefoxCompatibility.prepare(for: binary)
         guard Self.sessionsThisRun == 0 || !Self.oneSessionPerRun else {
@@ -207,6 +208,8 @@ class WindowsEnvironment {
           // 3.4: Microsoft's XACT for a game whose recommendation asks for it (Bully).
           if let program = AutoDLLManager.nativeXACTProgram {
               SteamLog.event("[xact] " + AutoDLLManager.provideNativeXACT(program: program, prefix: MadeiraDock.prefix))
+          } else {
+              AutoDLLManager.clearNativeXACT()
           }
           // As Madeira's Dock launch (ContentView): measure the game's own fixed-base
           // exe first, so the pool is placed above it. iDeck never did, so a 64-bit

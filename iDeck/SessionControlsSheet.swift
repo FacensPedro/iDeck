@@ -7,13 +7,20 @@ struct SessionControlsSheet: View {
     @ObservedObject var coordinator: SystemCoordinator
     var logURL: URL?
     @StateObject private var library = WindowsLibraryStore()
-    @AppStorage("showGamePerformanceOverlay") private var showFPS = true
     @AppStorage("touchMouseEnabled") private var touch = true
     @AppStorage(VirtualXboxController.enabledKey) private var virtualPad = false
     @AppStorage(SteamCloudAutoSave.key) private var autoSave = false
     @AppStorage(GraphicsConfig.performanceHUDKey) private var performanceHUD = false
     @Environment(\.dismiss) private var dismiss
     @State private var page: Page = .home
+
+    /// The touch screen and the on-screen controller are never on together: turning one on turns the other off.
+    private var touchBinding: Binding<Bool> {
+        Binding(get: { touch }, set: { touch = $0; if $0 { virtualPad = false } })
+    }
+    private var virtualPadBinding: Binding<Bool> {
+        Binding(get: { virtualPad }, set: { virtualPad = $0; if $0 { touch = false } })
+    }
 
     private enum Page: String { case home, controls, settings, graphics, display, achievements }
 
@@ -48,15 +55,15 @@ struct SessionControlsSheet: View {
         switch page {
         case .home: home
         case .controls: sub(tr("Controls")) {
-            Toggle(tr("Touch screen"), isOn: $touch)
-            Toggle(tr("Virtual controller"), isOn: $virtualPad)
+            Toggle(tr("Touch screen"), isOn: touchBinding)
+            Toggle(tr("Virtual controller"), isOn: virtualPadBinding)
         }
         case .settings: sub(tr("Settings")) {
-            Toggle(tr("Touch screen"), isOn: $touch)
-            Toggle(tr("Virtual controller"), isOn: $virtualPad)
+            Toggle(tr("Touch screen"), isOn: touchBinding)
+            Toggle(tr("Virtual controller"), isOn: virtualPadBinding)
             Toggle(tr("Auto Save"), isOn: $autoSave)
-            Toggle(tr("Performance overlay (FPS, GPU)"), isOn: $performanceHUD)
-        } footer: { tr("The performance overlay shows on the next game you start.") }
+            Toggle(tr("Performance panel"), isOn: $performanceHUD)
+        }
         case .graphics: sub(tr("Graphics")) {
             Picker("MetalFX", selection: WindowsGameProfile.metalFXAllowed
                    ? binding(\.metalFXMode, "Off") : .constant("Off")) {
@@ -74,7 +81,7 @@ struct SessionControlsSheet: View {
             }
         } footer: { tr("The FPS limit applies at once; MetalFX takes effect the next time the game starts. A lower limit uses less CPU, GPU and battery.") }
         case .display: sub(tr("Display")) {
-            Toggle(tr("Show FPS"), isOn: $showFPS)
+            Toggle(tr("Performance panel"), isOn: $performanceHUD)
         }
         case .achievements: sub(tr("Achievements")) {
             if let appID = coordinator.activeSteamGameID {

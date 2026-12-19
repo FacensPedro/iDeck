@@ -12,23 +12,17 @@ func appendEnvironmentList(_ key: String, _ value: String) {
 }
 
 class GraphicsConfig {
-    /// 3.4: the system's Metal performance overlay (FPS, GPU time, frame interval, memory)
-    /// over Windows games and the Xbox cores; one switch in Settings, off by default.
+    /// The performance panel (FPS, CPU, memory, frame time) at the top right of the running
+    /// game: one switch, in Settings and in the game's menu, off by default, applied at once.
+    /// It is iDeck's own panel; Metal's system overlay stays off (it cannot be switched or
+    /// placed while a game runs).
     static let performanceHUDKey = "performanceHUD"
-    var isHUDEnabled: Bool { UserDefaults.standard.bool(forKey: Self.performanceHUDKey) }
 
-    /// Sets what Metal reads when a layer is created: call before a game or core starts.
     static func applyPerformanceHUD() {
-        let on = UserDefaults.standard.bool(forKey: performanceHUDKey)
-        if on {
-            setenv("MTL_HUD_ENABLED", "1", 1)
-            setenv("MTL_HUD_OPACITY", "1.0", 1)
-        } else {
-            unsetenv("MTL_HUD_ENABLED")
-            unsetenv("MTL_HUD_OPACITY")
-        }
-        UserDefaults.standard.set(on, forKey: "MetalHudEnabled")
-        UserDefaults.standard.set(on, forKey: "MetalHUDForceEnabled")
+        unsetenv("MTL_HUD_ENABLED")
+        unsetenv("MTL_HUD_OPACITY")
+        UserDefaults.standard.set(false, forKey: "MetalHudEnabled")
+        UserDefaults.standard.set(false, forKey: "MetalHUDForceEnabled")
     }
     
     func applyGraphicsEnvironment() {

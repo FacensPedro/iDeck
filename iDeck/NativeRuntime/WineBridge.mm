@@ -1,6 +1,8 @@
 // Wine guest process and wineserver control (statically linked Madeira ABI,
 // dlsym fallback in interface-only builds).
 #include "MadeiraStaticABI.h"
+#include <memory>
+#include <vector>
 #import "MadeiraRuntimeBridge.h"
 #include <dispatch/dispatch.h>
 #include <dlfcn.h>
@@ -82,13 +84,33 @@ extern "C" bool ideck_wineprocess_request_close(void) {
     if (!ideck_wineprocess_running()) return false;
     // Use the pinned Winios ABI. A missing key bridge is a link failure.
     void (*post)(int, int) = &winios_post_key;
+    // Each retry holds the keys longer: a game that reads input once per frame
+    // (Unreal Engine ones at 30 fps) can miss an 80 ms press.
+    static int attempt = 0;
+    int heldMs = 80 + 220 * (attempt++ % 3);
     post(0x12, 1);
     post(0x73, 1);
-    // Do not block the UI; key-up is emitted shortly afterwards.
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 80 * NSEC_PER_MSEC),
+    // Do not block the UI; key-up is emitted after the hold.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, heldMs * NSEC_PER_MSEC),
                    dispatch_get_main_queue(), ^{
         post(0x73, 0);
         post(0x12, 0);
+    });
+    return true;
+#else
+    return false;
+#endif
+}
+
+extern "C" bool ideck_wineprocess_press_keys(const int *keys, int count) {
+#if defined(IDECK_NATIVE_MADEIRA_ENABLED) && IDECK_NATIVE_MADEIRA_ENABLED
+    if (!keys || count <= 0 || count > 4 || !ideck_wineprocess_running()) return false;
+    void (*post)(int, int) = &winios_post_key;
+    auto pressed = std::make_shared<std::vector<int>>(keys, keys + count);
+    for (int key : *pressed) post(key, 1);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 120 * NSEC_PER_MSEC),
+                   dispatch_get_main_queue(), ^{
+        for (auto it = pressed->rbegin(); it != pressed->rend(); ++it) post(*it, 0);
     });
     return true;
 #else

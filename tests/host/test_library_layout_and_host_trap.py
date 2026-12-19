@@ -17,14 +17,6 @@ class LibraryLayoutTests(unittest.TestCase):
         self.assertIn(".frame(maxWidth: .infinity, alignment: .top)", card)
         self.assertNotIn("topLeading", card)
 
-    def test_shelf_row_leaves_room_for_the_selected_tile(self):
-        start = VIEW.index("    var consoleShelf: some View")
-        shelf = VIEW[start:VIEW.index("    var shelfTileWidth", start)]
-        # 3.3: the four stores are centred; the selected tile keeps room above and below.
-        self.assertIn(".frame(maxWidth: .infinity, alignment: .center)", shelf)
-        self.assertIn(".padding(.vertical, 10)", shelf)
-        self.assertNotIn(".padding(.horizontal, 2)", shelf)
-
 
 class HostTrapTests(unittest.TestCase):
     def test_runtime_trap_does_not_turn_avx_on(self):

@@ -20,7 +20,8 @@ class ExtraModuleTests(unittest.TestCase):
             self.assertEqual(parts[2], "arm64ec-windows", target)
             names.add(parts[3])
         for needed in ("quartz.dll", "evr.dll", "advpack.dll", "devenum.dll", "msiexec.exe",
-                       "rundll32.exe", "regsvr32.exe", "l3codecx.ax"):
+                       "rundll32.exe", "regsvr32.exe", "l3codecx.ax",
+                       "msvproc.dll", "mfplay.dll", "mfreadwrite.dll", "mfsrcsnk.dll", "qedit.dll"):
             self.assertIn(needed, names)
 
     def test_nothing_madeira_owns_is_rebuilt(self):

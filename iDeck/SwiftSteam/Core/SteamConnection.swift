@@ -83,7 +83,19 @@ actor SteamConnection {
         activeConnect = generation
         var tried = Set<String>()
         var lastFailure: Error?
-        for round in 1...3 {
+        var refreshed = false
+        var round = 0
+        while round < 4 {
+            round += 1
+            if round == 4 {
+                // Three rounds failed on servers from the list we hold (an old list answers
+                // the WebSocket upgrade with an HTTP error, NSURLErrorDomain -1011): ask
+                // Steam for its current list once and dial those.
+                guard !refreshed, (try? await serverList.refreshServerList()) != nil else { break }
+                refreshed = true
+                tried.removeAll()
+                SteamLog.event("[steam-cm-transport] server list refreshed after failed rounds")
+            }
             try Task.checkCancellation()
             guard activeConnect == generation else { throw CancellationError() }
             let candidates: [CMServerList.CMServer]

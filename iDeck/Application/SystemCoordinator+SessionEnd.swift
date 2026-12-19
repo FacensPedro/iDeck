@@ -69,6 +69,11 @@ extension SystemCoordinator {
         }
         if let why = Self.restartNeeded() {
             SteamLog.event("[wine-session] launch held, fresh iDeck process needed: \(why)")
+            // The game the player asked for starts by itself in the new process.
+            if let appID = launchingSteamAppID {
+                UserDefaults.standard.set(Int(appID), forKey: Self.resumeSteamLaunchKey)
+                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.resumeSteamLaunchKey + ".at")
+            }
             if !reopenWithFreeMemory(reason: "next launch needs a fresh process (\(why))", exitAnyway: false) {
                 setWindowsStatus(jitMethod == "builtIn"
                     ? "Execution Error: \(why). Restart iDeck before starting another game: swipe iDeck away in the app switcher, then open it again; the built-in JIT turns on by itself."
@@ -181,6 +186,20 @@ extension SystemCoordinator {
         return true
     }
 
+    static let resumeSteamLaunchKey = "ideck.resumeSteamLaunch"
+
+    /// The Steam game whose launch was held for a fresh process, if the reopen was asked for
+    /// less than two minutes ago. Read once: the request is cleared.
+    static func takeResumeSteamLaunch() -> UInt32? {
+        let defaults = UserDefaults.standard
+        let id = defaults.integer(forKey: resumeSteamLaunchKey)
+        let at = defaults.double(forKey: resumeSteamLaunchKey + ".at")
+        defaults.removeObject(forKey: resumeSteamLaunchKey)
+        defaults.removeObject(forKey: resumeSteamLaunchKey + ".at")
+        guard id > 0, Date().timeIntervalSince1970 - at < 120 else { return nil }
+        return UInt32(id)
+    }
+
     /// Logs, once per process, that this one was opened by reopenWithFreeMemory.
     static func noteFreshInstanceAfterRelaunch() {
         let key = StikJITHelper.relaunchRequestedAtKey
@@ -242,7 +261,9 @@ extension SystemCoordinator {
         if seconds >= 15, !windowsCloseWarningWasShown {
             windowsCloseWarningWasShown = true
             windowsCloseWarning = "The Windows game has not exited. Close it from its own menu, retry, or close iDeck: unsaved progress is lost."
-            SteamLog.event("[wine-close] guest or wineserver did not exit after 15 seconds")
+            SteamLog.event("[wine-close] guest or wineserver did not exit after 15 seconds: guest-running=\(ideck_wineprocess_running() ? 1 : 0)"
+                           + " guest-thread-finished=\(ideck_wineprocess_thread_finished() ? 1 : 0)"
+                           + " wineserver-running=\(ideck_wineserver_running() ? 1 : 0) alt-f4-attempts=\(windowsCloseAttempts)")
         }
     }
 
@@ -330,8 +351,15 @@ extension SystemCoordinator {
         // ("DisplayName field missing from registry"). This is an EA entitlement /
         // activation failure, not evidence that Steam itself failed or that a made-up
         // DisplayName value should be written into an unknown product registry key.
-        if Self.sessionLogContains(["DisplayName field missing from registry",
-                                   "DisplayName Field Missing From Registry"],
+        // The dialog's real message is EA's "too many computers" refusal; the game's title in
+        // it is read from a registry value and shows as "DisplayName field missing from
+        // registry" only because that title is not there.
+        if Self.sessionLogContains(["muitos computadores acessaram", "too many computers have accessed",
+                                   "demasiados equipos han accedido", "muchos equipos han accedido"],
+                                  logURL: Self.wineLogURL, since: wineLogStartOffset) {
+            outcome.reason = "Execution Error: EA refused this device: too many computers accessed this account's version of the game recently. EA lifts the limit after a while; try again later. A new Wine prefix or a reset counts as another computer."
+            SteamLog.event("[ea-activation] EA reported too many computers for this account and game")
+        } else if Self.sessionLogContains(["displayname field missing from registry"],
                                   logURL: Self.wineLogURL, since: wineLogStartOffset) {
             outcome.reason = "Execution Error: EA activation failed because the EA product DisplayName registry metadata is missing or unreadable. Verify the EA account owns/activated this game and that its official EA app session is valid. iDeck does not fabricate EA licence or ownership registry values."
             SteamLog.event("[ea-activation] DisplayName field missing from registry; reported as EA activation failure, no registry values fabricated")
@@ -407,7 +435,12 @@ extension SystemCoordinator {
         let hostTrap = outcome.ntstatus == 0xC000001D
             && IllegalInstructionOrigin.isHost(logURL: Self.wineLogURL, since: wineLogStartOffset)
         let shaderFailure = Self.sessionLogShowsShaderFailure(logURL: Self.wineLogURL, since: wineLogStartOffset)
-        if let endedGame, Self.sessionLogContains(FullCodeChecksAuto.markers.map { $0.lowercased() },
+        // A write into a page FEX translated code from that the runtime made read-only
+        // ("[store-noalias]") which ended the program with an access violation. A
+        // launcher that crashes this way ends only its own process (the session
+        // outcome carries no status), so the log line alone is enough.
+        let readOnlyCodeWrite = Self.sessionLogContains(["[store-noalias]"], logURL: Self.wineLogURL, since: wineLogStartOffset)
+        if let endedGame, readOnlyCodeWrite || Self.sessionLogContains(FullCodeChecksAuto.markers.map { $0.lowercased() },
                                                   logURL: Self.wineLogURL, since: wineLogStartOffset) {
             FullCodeChecksAuto.enable(endedGame)
         }

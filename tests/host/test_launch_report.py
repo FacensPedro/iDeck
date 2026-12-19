@@ -17,6 +17,14 @@ class LaunchReportTests(unittest.TestCase):
         self.assertIn('reason: "Steam: " + failure', COORD)
         self.assertIn("LaunchReport.finish(game: game, reason: reason, ntstatus: nil, runtimeTrap: false, appStopped: true)", COMPAT)
 
+    def test_recurring_problems_reach_the_bug_report(self):
+        body = COMPAT[COMPAT.index("static func recurring("):COMPAT.index("static var recurringReport")]
+        self.assertIn("failed.count >= 2", body)
+        self.assertIn("launches failed, mostly", body)
+        model = (ROOT / "iDeck/Presentation/BugReport/BugReportModel.swift").read_text()
+        self.assertIn("LaunchReport.recurringReport", model)
+        self.assertIn('"Recurring problems:"', model)
+
     def test_startup_time_from_the_first_image(self):
         self.assertIn("LaunchReport.firstImage()", SESSION)
 

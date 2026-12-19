@@ -308,6 +308,8 @@ extension SystemCoordinator {
             }
             return
         }
+        launchingSteamAppID = game.appID
+        defer { launchingSteamAppID = nil }
         guard !previousWineSessionStillFinishing() else { return }
         activeSteamGameID = nil
         activeSteamPrefix = nil

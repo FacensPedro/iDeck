@@ -26,11 +26,16 @@ enum VirtualXboxController {
 final class VirtualPadState: ObservableObject {
     /// One per overlay; the window container asks it which touches are on a control.
     static let shared = VirtualPadState()
-    @Published private(set) var buttons: UInt16 = 0
-    /// Each control's frame in window coordinates. A touch elsewhere goes to the game.
+    /// Not published: a press must not redraw every control. Each control draws its own
+    /// pressed look from its finger.
+    private(set) var buttons: UInt16 = 0
+    private let haptic = UIImpactFeedbackGenerator(style: .light)
+    /// Each control's frame in the pad's own coordinate space, which starts at the corner of
+    /// the container that holds the pad. A touch elsewhere goes to the game.
     var regions: [String: CGRect] = [:]
+    static let space = "ideck-virtual-pad"
 
-    func contains(windowPoint point: CGPoint) -> Bool {
+    func contains(padPoint point: CGPoint) -> Bool {
         regions.values.contains { $0.insetBy(dx: -6, dy: -6).contains(point) }
     }
     private var left = CGPoint.zero, right = CGPoint.zero
@@ -40,13 +45,13 @@ final class VirtualPadState: ObservableObject {
         let new = down ? buttons | bit : buttons & ~bit
         guard new != buttons else { return }
         buttons = new
-        if down { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        if down { haptic.impactOccurred() }
         publish()
     }
 
     func setTrigger(left isLeft: Bool, _ down: Bool) {
         if isLeft { leftTrigger = down ? 255 : 0 } else { rightTrigger = down ? 255 : 0 }
-        if down { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        if down { haptic.impactOccurred() }
         publish()
     }
 
@@ -63,7 +68,7 @@ final class VirtualPadState: ObservableObject {
 
     private func axis(_ v: CGFloat) -> Int16 { Int16(max(-32767, min(32767, (v * 32767).rounded()))) }
 
-    /// 3.4: a native core that reads the pad itself (Xenia) takes the same state.
+    /// A receiver that wants the same pad state.
     var sink: ((UInt16, Int16, Int16, Int16, Int16, UInt8, UInt8) -> Void)?
 
     private func publish() {
@@ -80,8 +85,8 @@ struct VirtualXboxControllerOverlay: UIViewRepresentable {
         // SwiftUI's hosting view answers every touch inside it, so the controls'
         // reported frames decide: only touches on a control stay here.
         override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-            let inWindow = window.map { convert(point, to: $0) } ?? point
-            let onControl = MainActor.assumeIsolated { VirtualPadState.shared.contains(windowPoint: inWindow) }
+            // The pad fills this view, so the touch is already in the pad's coordinates.
+            let onControl = MainActor.assumeIsolated { VirtualPadState.shared.contains(padPoint: point) }
             return onControl ? super.hitTest(point, with: event) : nil
         }
     }
@@ -125,6 +130,7 @@ struct VirtualXboxControllerOverlay: UIViewRepresentable {
     }
 
     func updateUIView(_ view: Mount, context: Context) {
+        ideck_touch_gamepad_set_enabled(1)
         view.setNeedsLayout()
         if let window = view.window { window.bringSubviewToFront(view.container) }
     }
@@ -144,8 +150,8 @@ final class VirtualPadLayout: ObservableObject {
     struct Item: Codable, Equatable { var dx: Double = 0, dy: Double = 0, scale: Double = 1 }
     /// Names for the editing bar, in the order they appear in the layout.
     static let titles: [String: String] = [
-        "lt": "LT", "lb": "LB", "rt": "RT", "rb": "RB", "dpad": "D-pad", "lstick": "Left stick", "l3": "L3",
-        "face": "A B X Y", "rstick": "Right stick", "r3": "R3", "view": "View", "guide": "Guide", "menu": "Menu"]
+        "lt": "LT", "lb": "LB", "rt": "RT", "rb": "RB", "dpad": "D-pad", "lstick": "Left stick",
+        "face": "A B X Y", "rstick": "Right stick", "view": "Switch window", "guide": "Close the game", "menu": "Settings"]
     private static let key = "virtualPadLayout.v1", opacityKey = "virtualPadOpacity"
 
     @Published private(set) var items: [String: Item] = [:]
@@ -267,7 +273,7 @@ private struct PadEditBar: View {
 /// The controller's layout: shoulders and triggers on top, D-pad and left stick on
 /// the left, A B X Y and the right stick on the right, View / Guide / Menu between.
 struct VirtualXboxPad: View {
-    @ObservedObject private var pad = VirtualPadState.shared
+    private let pad = VirtualPadState.shared
     @ObservedObject private var layout = VirtualPadLayout.shared
 
     var body: some View {
@@ -296,10 +302,7 @@ struct VirtualXboxPad: View {
                 VStack(alignment: .leading, spacing: unit * 0.4) {
                     Spacer()
                     DPad(pad: pad, unit: unit * layout.scale("dpad")).padItem("dpad")
-                    HStack(alignment: .bottom, spacing: 10) {
-                        Stick(pad: pad, left: true, unit: unit * layout.scale("lstick")).padItem("lstick")
-                        PadButton(title: "L3", bit: VirtualXboxController.leftThumb, pad: pad, width: unit * 0.7 * layout.scale("l3"), height: unit * 0.7 * layout.scale("l3")).padItem("l3")
-                    }
+                    Stick(pad: pad, left: true, unit: unit * layout.scale("lstick")).padItem("lstick")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -307,10 +310,7 @@ struct VirtualXboxPad: View {
                 VStack(alignment: .trailing, spacing: unit * 0.4) {
                     Spacer()
                     FaceButtons(pad: pad, unit: unit * layout.scale("face")).padItem("face")
-                    HStack(alignment: .bottom, spacing: 10) {
-                        PadButton(title: "R3", bit: VirtualXboxController.rightThumb, pad: pad, width: unit * 0.7 * layout.scale("r3"), height: unit * 0.7 * layout.scale("r3")).padItem("r3")
-                        Stick(pad: pad, left: false, unit: unit * layout.scale("rstick")).padItem("rstick")
-                    }
+                    Stick(pad: pad, left: false, unit: unit * layout.scale("rstick")).padItem("rstick")
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
 
@@ -318,9 +318,16 @@ struct VirtualXboxPad: View {
                 VStack {
                     Spacer()
                     HStack(spacing: unit * 0.5) {
-                        PadButton(symbol: "rectangle.on.rectangle", bit: VirtualXboxController.back, pad: pad, width: unit * 0.8 * layout.scale("view"), height: unit * 0.6 * layout.scale("view")).padItem("view")
-                        PadButton(symbol: "xbox.logo", fallback: "circle.circle", bit: VirtualXboxController.guide, pad: pad, width: unit * 0.8 * layout.scale("guide"), height: unit * 0.8 * layout.scale("guide")).padItem("guide")
-                        PadButton(symbol: "line.3.horizontal", bit: VirtualXboxController.start, pad: pad, width: unit * 0.8 * layout.scale("menu"), height: unit * 0.6 * layout.scale("menu")).padItem("menu")
+                        PadActionButton(symbol: "rectangle.on.rectangle", label: "Switch window", width: unit * 0.8 * layout.scale("view"), height: unit * 0.6 * layout.scale("view")) {
+                            let keys: [Int32] = [0x12, 0x09]   // Alt+Tab
+                            keys.withUnsafeBufferPointer { _ = ideck_wineprocess_press_keys($0.baseAddress, Int32($0.count)) }
+                        }.padItem("view")
+                        PadActionButton(symbol: "house.fill", label: "Close the game", width: unit * 0.8 * layout.scale("guide"), height: unit * 0.8 * layout.scale("guide")) {
+                            VirtualPadActions.shared.close?()
+                        }.padItem("guide")
+                        PadActionButton(symbol: "line.3.horizontal", label: "Settings", width: unit * 0.8 * layout.scale("menu"), height: unit * 0.6 * layout.scale("menu")) {
+                            VirtualPadActions.shared.menu?()
+                        }.padItem("menu")
                     }
                     .padding(.bottom, 4)
                 }
@@ -334,6 +341,7 @@ struct VirtualXboxPad: View {
             .padding(.bottom, 14)
             .frame(width: geo.size.width, height: geo.size.height)
         }
+        .coordinateSpace(name: VirtualPadState.space)
         .onDisappear { pad.reset(); pad.regions = [:]; layout.editing = false }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(tr("Virtual controller") + " (Xbox)")
@@ -341,17 +349,61 @@ struct VirtualXboxPad: View {
 }
 
 private extension View {
-    /// Reports this control's frame (window coordinates) for the touch pass-through.
+    /// Reports this control's frame (pad coordinates) for the touch pass-through.
     func padRegion(_ name: String) -> some View {
-        onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+        onGeometryChange(for: CGRect.self) { $0.frame(in: .named(VirtualPadState.space)) } action: { frame in
             VirtualPadState.shared.regions[name] = frame
         }
     }
 }
 
+/// Dark base under every control so it reads on a bright game picture.
+private let padBackdrop = Color.black.opacity(0.45)
 private let padFill = Color.white.opacity(0.14)
 private let padPressed = Color.white.opacity(0.42)
 private let padStroke = Color.white.opacity(0.35)
+
+/// What the three buttons under the pad do in iDeck itself (the game screen sets them).
+@MainActor
+final class VirtualPadActions {
+    static let shared = VirtualPadActions()
+    var close: (() -> Void)?
+    var menu: (() -> Void)?
+}
+
+/// A button that does something in iDeck when it is tapped, instead of being held for the game.
+private struct PadActionButton: View {
+    let symbol: String
+    let label: String
+    let width: CGFloat
+    let height: CGFloat
+    let action: () -> Void
+    @GestureState private var down = false
+
+    var body: some View {
+        ZStack {
+            Capsule().fill(padBackdrop)
+            Capsule().fill(down ? padPressed : padFill)
+            Capsule().strokeBorder(padStroke, lineWidth: 1.5)
+            Image(systemName: symbol)
+                .font(.system(size: min(width, height) * 0.42, weight: .semibold))
+                .foregroundColor(.white)
+        }
+        .frame(width: width, height: height)
+        .contentShape(Capsule())
+        .padRegion("action-\(symbol)")
+        .gesture(DragGesture(minimumDistance: 0)
+            .updating($down) { _, state, _ in state = true }
+            .onEnded { value in
+                let inside = CGRect(x: 0, y: 0, width: width, height: height).insetBy(dx: -10, dy: -10).contains(value.location)
+                guard inside else { return }
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                action()
+            })
+        .accessibilityLabel(tr(label))
+        .accessibilityAddTraits(.isButton)
+    }
+}
 
 /// A held button: down while a finger is on it.
 private struct PadButton: View {
@@ -360,14 +412,15 @@ private struct PadButton: View {
     var fallback: String? = nil
     var tint: Color? = nil
     let bit: UInt16
-    @ObservedObject var pad: VirtualPadState
+    let pad: VirtualPadState
     var width: CGFloat
     var height: CGFloat
     @GestureState private var down = false
 
     var body: some View {
-        let pressed = pad.buttons & bit != 0
+        let pressed = down
         ZStack {
+            Capsule().fill(padBackdrop)
             Capsule().fill(pressed ? padPressed : padFill)
             Capsule().strokeBorder(tint ?? padStroke, lineWidth: 1.5)
             if let title {
@@ -394,13 +447,14 @@ private struct PadButton: View {
 
 private struct TriggerButton: View {
     let title: String
-    @ObservedObject var pad: VirtualPadState
+    let pad: VirtualPadState
     let left: Bool
     let unit: CGFloat
     @GestureState private var down = false
 
     var body: some View {
         ZStack {
+            RoundedRectangle(cornerRadius: 10).fill(padBackdrop)
             RoundedRectangle(cornerRadius: 10).fill(down ? padPressed : padFill)
             RoundedRectangle(cornerRadius: 10).strokeBorder(padStroke, lineWidth: 1.5)
             Text(title).font(.system(size: unit * 0.3, weight: .bold)).foregroundColor(.white)
@@ -415,7 +469,7 @@ private struct TriggerButton: View {
 }
 
 private struct FaceButtons: View {
-    @ObservedObject var pad: VirtualPadState
+    let pad: VirtualPadState
     let unit: CGFloat
 
     var body: some View {
@@ -428,27 +482,49 @@ private struct FaceButtons: View {
             }
             PadButton(title: "A", tint: Color(red: 0.35, green: 0.85, blue: 0.35), bit: VirtualXboxController.a, pad: pad, width: size, height: size)
         }
+        .padding(unit * 0.3)
+    }
+}
+
+/// One arrow of the D-pad: its own rounded base, lit while held.
+private struct DPadArrow: View {
+    let symbol: String
+    let size: CGFloat
+    let lit: Bool
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(padBackdrop)
+            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(lit ? padPressed : padFill)
+            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).strokeBorder(padStroke, lineWidth: 1.5)
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.4))
+                .foregroundColor(.white.opacity(0.85))
+        }
+        .frame(width: size, height: size)
     }
 }
 
 /// One touch area for the D-pad: the finger's direction from the centre presses one
 /// or two arrows (diagonals), as sliding a thumb over a real pad does.
 private struct DPad: View {
-    @ObservedObject var pad: VirtualPadState
+    let pad: VirtualPadState
     let unit: CGFloat
     @State private var held: UInt16 = 0
 
     var body: some View {
         let size = unit * 2.6
+        let key = size * 0.36, reach = size * 0.32
         ZStack {
-            Image(systemName: "dpad.fill")
-                .resizable()
-                .scaledToFit()
-                .foregroundColor(padFill)
-            Image(systemName: "dpad")
-                .resizable()
-                .scaledToFit()
-                .foregroundColor(padStroke)
+            // Each arrow has its own base, as every other control does.
+            DPadArrow(symbol: "arrowtriangle.up.fill", size: key, lit: held & VirtualXboxController.dpadUp != 0)
+                .offset(y: -reach)
+            DPadArrow(symbol: "arrowtriangle.down.fill", size: key, lit: held & VirtualXboxController.dpadDown != 0)
+                .offset(y: reach)
+            DPadArrow(symbol: "arrowtriangle.left.fill", size: key, lit: held & VirtualXboxController.dpadLeft != 0)
+                .offset(x: -reach)
+            DPadArrow(symbol: "arrowtriangle.right.fill", size: key, lit: held & VirtualXboxController.dpadRight != 0)
+                .offset(x: reach)
         }
         .frame(width: size, height: size)
         .contentShape(Rectangle())
@@ -480,15 +556,20 @@ private struct DPad: View {
     }
 }
 
+/// A stick. A quick tap on it, without pushing it, clicks it (L3 / R3), so there is no
+/// separate button for that.
 private struct Stick: View {
-    @ObservedObject var pad: VirtualPadState
+    let pad: VirtualPadState
     let left: Bool
     let unit: CGFloat
     @State private var knob = CGSize.zero
+    @State private var touchStart: Date?
+    @State private var travel: CGFloat = 0
 
     var body: some View {
         let size = unit * 2.2, radius = size / 2
         ZStack {
+            Circle().fill(padBackdrop)
             Circle().fill(padFill)
             Circle().strokeBorder(padStroke, lineWidth: 1.5)
             Circle().fill(Color.white.opacity(0.35))
@@ -505,12 +586,27 @@ private struct Stick: View {
                 let limit = radius * 0.75
                 if length > limit { dx *= limit / length; dy *= limit / length }
                 knob = CGSize(width: dx, height: dy)
+                if touchStart == nil { touchStart = Date() }
+                travel = max(travel, min(length, limit) / limit)
                 pad.setStick(left: left, CGPoint(x: dx / limit, y: -dy / limit))
             }
             .onEnded { _ in
                 knob = .zero
                 pad.setStick(left: left, .zero)
+                let quick = touchStart.map { Date().timeIntervalSince($0) < 0.3 } ?? false
+                if quick && travel < 0.3 { click() }
+                touchStart = nil
+                travel = 0
             })
         .accessibilityLabel(left ? tr("Left stick") : tr("Right stick"))
+    }
+
+    private func click() {
+        let bit = left ? VirtualXboxController.leftThumb : VirtualXboxController.rightThumb
+        pad.set(bit, true)
+        Task { @MainActor [pad] in
+            try? await Task.sleep(nanoseconds: 120_000_000)
+            pad.set(bit, false)
+        }
     }
 }

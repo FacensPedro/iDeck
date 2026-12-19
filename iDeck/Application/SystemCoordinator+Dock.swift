@@ -5,6 +5,17 @@ import Foundation
 import Darwin
 
 extension SystemCoordinator {
+    /// An Unreal Engine 4 game that ships openvr_api.dll (the SteamVR plugin) starts
+    /// with "-nohmd": the DLL's own startup read a null pointer and ended the game
+    /// (Spyro Reignited Trilogy), and a game on an iPhone has no headset to look for.
+    static func unrealWithoutHeadset(_ arguments: String, gameFolder: URL) -> String {
+        let openVR = gameFolder.appendingPathComponent("Engine/Binaries/ThirdParty/OpenVR", isDirectory: true)
+        guard FileManager.default.fileExists(atPath: openVR.path),
+              !arguments.lowercased().split(separator: " ").contains("-nohmd") else { return arguments }
+        SteamLog.event("[vr] \(gameFolder.lastPathComponent) bundles OpenVR: starting it with -nohmd")
+        return arguments.isEmpty ? "-nohmd" : arguments + " -nohmd"
+    }
+
     /// Prepares Wine's JIT pool before a Steam client session and checks it is
     /// large enough. The components download can outlast StikDebug's
     /// attachment, so this runs again right before the client starts.
@@ -66,7 +77,9 @@ extension SystemCoordinator {
                 try MadeiraDock.writeHandoff(account: signIn.accountName, token: signIn.refreshToken, appID: dockGame.id)
                 let launchOption = self.gameLaunchOption(game, prefixPath: prefixPath)
                 if launchOption == 0 { self.skipGameLauncher(game, prefixPath: prefixPath) }
-                MadeiraDock.configure(dockGame, launchOption: launchOption, arguments: profile.arguments)
+                UnrealStartupMovies.ensure(steamAppID: game.appID, installFolder: gameFolder, prefix: MadeiraDock.prefix)
+                MadeiraDock.configure(dockGame, launchOption: launchOption,
+                                      arguments: Self.unrealWithoutHeadset(profile.arguments, gameFolder: gameFolder))
                 // Visual C++ is built into iDeck: Steam's Visual C++ installers count as run.
                 MadeiraDock.markBundledVisualCRuns(dockGame)
                 DockInstallers.prepare(dockGame, drive: drive, prefix: MadeiraDock.prefix,
