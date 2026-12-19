@@ -42,3 +42,11 @@ class KeyBarAndAdviceTests(unittest.TestCase):
             self.assertIn(code, bar)
         session = (root / "iDeck/GameSessionView.swift").read_text()
         self.assertIn("KeyBar()", session)
+
+
+class SteamRetryTests(unittest.TestCase):
+    def test_second_refusal_waits_and_tries_another_server(self):
+        root = pathlib.Path(__file__).resolve().parents[2]
+        text = (root / "iDeck/SwiftSteam/Core/SteamSession.swift").read_text()
+        self.assertIn("logon refused again", text)
+        self.assertIn("renewed && attempt < 3", text)

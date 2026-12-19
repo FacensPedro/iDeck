@@ -9,6 +9,7 @@
 - A Steam game started while iDeck must reopen first (after another Windows session) starts by itself in the new iDeck, without pressing Play again.
 - Resuming a paused Steam install no longer checks every downloaded file again.
 - If every saved Steam server refuses the connection (-1011), iDeck fetches Steam's current list and tries again.
+- A second Steam sign-in refusal right after the renewal now waits and tries another server before saying the sign-in is no longer valid.
 - Bully: Scholarship Edition gets working sound (XACT 3.1) and its DirectX runtime is fetched while it installs.
 - EA games: when EA refuses the licence (the game says too many computers used the account recently), iDeck logs EA's reason and says so, instead of blaming the game's registry.
 - Burnout Paradise Remastered: full code checks are turned on for its in-place code decryption.
