@@ -23,6 +23,7 @@
 - On-screen controller: lighter presses, a dark base under every control, and L3/R3 as a quick tap on the sticks.
 - On-screen controller: the D-pad arrows and A/B/X/Y each have their own round base instead of one shared circle.
 - On-screen controller: the three buttons under it now switch window (Alt+Tab), close the game (with a confirmation) and open the settings; the top-left menu button is hidden while the controller is shown.
+- The performance panel (FPS, CPU, memory, frame time) is no longer drawn at the top right of the game.
 - Madeira switches are set per game (Minecraft Dungeons, Black Ops III, Overwatch 2, Unity, 32-bit and Steam games); three experimental ones (AMD instructions, thread lock, shared-memory wait) are in Settings.
 - Key bar over the game (Alt+Tab, Alt+Enter, Win, Insert), switched on in Settings.
 - Spyro Reignited Trilogy: its start-up movies are skipped, because the intro video stopped the game on the Activision logo.

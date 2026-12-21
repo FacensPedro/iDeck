@@ -11,7 +11,6 @@ ENV = (ROOT / "iDeck/WindowsEnvironment.swift").read_text()
 
 class RuntimeGraphicsTests(unittest.TestCase):
     def test_hud_shows_ram(self):
-        self.assertIn('Text("GPU memory: \\(metrics.gpuMemory)  RAM: \\(metrics.ram)")', SESSION)
         self.assertIn("ResourceGovernor.footprintMiB()", SESSION)
 
     def test_gpu_fault_markers(self):

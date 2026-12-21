@@ -30,7 +30,6 @@ class RamTests(unittest.TestCase):
     def test_loading_bar_and_overlay(self):
         session = read("GameSessionView.swift")
         self.assertIn("if metrics.receivedNewFrames { return nil }", session)
-        self.assertIn("Frame time: ", session)
 
 
 if __name__ == "__main__":

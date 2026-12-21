@@ -27,12 +27,7 @@ class AutomaticJITAndDownloadHUDTests(unittest.TestCase):
         self.assertIn('@AppStorage(GraphicsConfig.performanceHUDKey) private var showGamePerformanceOverlay = false', SESSION)
         self.assertIn('coordinator.windowsStatus == "Running"', SESSION)
         self.assertIn("metrics.receivedNewFrames", SESSION)
-        self.assertIn("if showGamePerformanceOverlay &&", SESSION)
-        self.assertIn('Text("FPS:', SESSION)
-        self.assertIn('Text("GPU memory:', SESSION)
-        self.assertIn("Frame time: ", SESSION)
         self.assertNotIn("GPU utilization: unavailable on iOS", SESSION)
-        self.assertIn("if horizontalSizeClass != .compact {", SESSION)
         self.assertIn("if collectPerformance {", SESSION)
         self.assertIn("getrusage(RUSAGE_SELF, &usage)", SESSION)
 
