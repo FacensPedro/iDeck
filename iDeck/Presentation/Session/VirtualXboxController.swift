@@ -41,18 +41,66 @@ final class VirtualPadState: ObservableObject {
     private var left = CGPoint.zero, right = CGPoint.zero
     private var leftTrigger: UInt8 = 0, rightTrigger: UInt8 = 0
 
+    /// A game reads the pad once per frame, so a tap shorter than a frame would never be seen:
+    /// every press is held at least this long before it is let go.
+    static let minimumHold: TimeInterval = 0.2
+    private var pressedAt: [String: Date] = [:]
+    private var pendingRelease: [String: Task<Void, Never>] = [:]
+
+    private func press(_ key: String) {
+        pendingRelease.removeValue(forKey: key)?.cancel()
+        pressedAt[key] = Date()
+        haptic.impactOccurred()
+    }
+
+    private func release(_ key: String, _ apply: @escaping @MainActor () -> Void) {
+        let held = pressedAt[key].map { Date().timeIntervalSince($0) } ?? Self.minimumHold
+        let remaining = Self.minimumHold - held
+        guard remaining > 0 else { apply(); return }
+        pendingRelease[key]?.cancel()
+        pendingRelease[key] = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
+            if !Task.isCancelled { apply() }
+        }
+    }
+
     func set(_ bit: UInt16, _ down: Bool) {
-        let new = down ? buttons | bit : buttons & ~bit
+        let key = "button-\(bit)"
+        if down {
+            // Also called for every move of a finger that stays down: only a new press counts.
+            guard buttons & bit == 0 || pendingRelease[key] != nil else { return }
+            press(key)
+            apply(buttons | bit)
+        } else if buttons & bit != 0 {
+            release(key) { [weak self] in
+                guard let self else { return }
+                self.pendingRelease[key] = nil
+                self.apply(self.buttons & ~bit)
+            }
+        }
+    }
+
+    private func apply(_ new: UInt16) {
         guard new != buttons else { return }
         buttons = new
-        if down { haptic.impactOccurred() }
         publish()
     }
 
     func setTrigger(left isLeft: Bool, _ down: Bool) {
-        if isLeft { leftTrigger = down ? 255 : 0 } else { rightTrigger = down ? 255 : 0 }
-        if down { haptic.impactOccurred() }
-        publish()
+        let key = isLeft ? "lt" : "rt"
+        if down {
+            guard (isLeft ? leftTrigger : rightTrigger) == 0 || pendingRelease[key] != nil else { return }
+            press(key)
+            if isLeft { leftTrigger = 255 } else { rightTrigger = 255 }
+            publish()
+        } else {
+            release(key) { [weak self] in
+                guard let self else { return }
+                self.pendingRelease[key] = nil
+                if isLeft { self.leftTrigger = 0 } else { self.rightTrigger = 0 }
+                self.publish()
+            }
+        }
     }
 
     /// x and y from -1 to 1, y up.
@@ -62,6 +110,8 @@ final class VirtualPadState: ObservableObject {
     }
 
     func reset() {
+        pendingRelease.values.forEach { $0.cancel() }
+        pendingRelease = [:]; pressedAt = [:]
         buttons = 0; left = .zero; right = .zero; leftTrigger = 0; rightTrigger = 0
         publish()
     }
@@ -439,8 +489,11 @@ private struct PadButton: View {
         .contentShape(Capsule())
         .padRegion("button-\(bit)")
         .gesture(DragGesture(minimumDistance: 0)
-            .updating($down) { _, state, _ in state = true })
-        .onChange(of: down) { _, isDown in pad.set(bit, isDown) }
+            .updating($down) { _, state, _ in state = true }
+            .onChanged { _ in pad.set(bit, true) }
+            .onEnded { _ in pad.set(bit, false) })
+        // A cancelled touch ends without onEnded.
+        .onChange(of: down) { _, isDown in if !isDown { pad.set(bit, false) } }
         .accessibilityLabel(title ?? symbol ?? "")
     }
 }
@@ -462,8 +515,11 @@ private struct TriggerButton: View {
         .frame(width: unit * 1.6, height: unit * 0.7)
         .contentShape(Rectangle())
         .padRegion(left ? "lt" : "rt")
-        .gesture(DragGesture(minimumDistance: 0).updating($down) { _, state, _ in state = true })
-        .onChange(of: down) { _, isDown in pad.setTrigger(left: left, isDown) }
+        .gesture(DragGesture(minimumDistance: 0)
+            .updating($down) { _, state, _ in state = true }
+            .onChanged { _ in pad.setTrigger(left: left, true) }
+            .onEnded { _ in pad.setTrigger(left: left, false) })
+        .onChange(of: down) { _, isDown in if !isDown { pad.setTrigger(left: left, false) } }
         .accessibilityLabel(title)
     }
 }

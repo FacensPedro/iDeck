@@ -483,6 +483,8 @@ struct GameSessionView: View {
         }
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
+        // iOS holds back touches near the edges to watch for its own swipes; the pad sits there.
+        .defersSystemGestures(on: .all)
         .modifier(WineGamepadEventClaim())
         .fullScreenCover(isPresented: $showControlsSheet) { SessionControlsSheet(coordinator: coordinator, logURL: wineLogURL) }
         .alert(tr("Close the game?"), isPresented: $confirmClosePad) {

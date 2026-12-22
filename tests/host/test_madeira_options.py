@@ -62,3 +62,14 @@ class PadActionButtonTests(unittest.TestCase):
         session = (root / "iDeck/GameSessionView.swift").read_text()
         self.assertIn("if onScreenPadShown {\n                    // The pad's three buttons", session)
         self.assertIn("confirmClosePad", session)
+
+
+class PadQuickTapTests(unittest.TestCase):
+    def test_taps_are_sent_at_once_and_held_long_enough_to_be_read(self):
+        root = pathlib.Path(__file__).resolve().parents[2]
+        pad = (root / "iDeck/Presentation/Session/VirtualXboxController.swift").read_text()
+        self.assertIn("minimumHold: TimeInterval = 0.2", pad)
+        self.assertIn(".onChanged { _ in pad.set(bit, true) }", pad)
+        self.assertIn(".onChanged { _ in pad.setTrigger(left: left, true) }", pad)
+        session = (root / "iDeck/GameSessionView.swift").read_text()
+        self.assertIn(".defersSystemGestures(on: .all)", session)
