@@ -73,3 +73,13 @@ class PadQuickTapTests(unittest.TestCase):
         self.assertIn(".onChanged { _ in pad.setTrigger(left: left, true) }", pad)
         session = (root / "iDeck/GameSessionView.swift").read_text()
         self.assertIn(".defersSystemGestures(on: .all)", session)
+
+
+class FastTranslationTests(unittest.TestCase):
+    def test_off_by_default_and_relaxes_memory_order_when_on(self):
+        root = pathlib.Path(__file__).resolve().parents[2]
+        text = (root / "iDeck/Runtime/MadeiraOptions.swift").read_text()
+        self.assertIn("fastTranslation: Bool = false", text)
+        self.assertIn('"FEX_TSOENABLED", "FEX_VECTORTSOENABLED", "FEX_MEMCPYSETTSOENABLED"', text)
+        view = (root / "iDeck/SettingsView.swift").read_text()
+        self.assertIn("var madeiraFastTranslation = false", view)

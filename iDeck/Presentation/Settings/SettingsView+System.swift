@@ -150,6 +150,9 @@ extension SettingsView {
                 toggleRow(title: tr("Wait while a file is being mapped"), isOn: $madeiraSectionDefer)
                 Text(tr("For a game that crashes with an illegal instruction, one that starts and stops many threads at once, or one that loses data in shared memory. Applies from the next game you start."))
                     .font(.footnote).foregroundStyle(.secondary)
+                toggleRow(title: tr("Fast x86/x64 translation"), isOn: $madeiraFastTranslation)
+                Text(tr("Games can run faster, but some crash or freeze with it. Turn it off if that happens. Applies from the next game you start."))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             // Each part of a session on its own level; a game's page still wins.
             settingsSection(title: "Resource Governor") {

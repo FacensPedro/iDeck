@@ -22,6 +22,7 @@ struct SettingsView: View {
     @AppStorage(MadeiraOptions.amdInstructionsStorageKey) var madeiraAMDInstructions = false
     @AppStorage(MadeiraOptions.threadLockStorageKey) var madeiraThreadLock = false
     @AppStorage(MadeiraOptions.sectionDeferStorageKey) var madeiraSectionDefer = false
+    @AppStorage(MadeiraOptions.fastTranslationStorageKey) var madeiraFastTranslation = false
     @State var autoDLLNotice: String?
     @AppStorage("wineJITPoolMiB") var wineJITPoolMiB = 560
     @AppStorage(BackgroundDownloads.continuedKey) var continueDownloadsInBackground = true

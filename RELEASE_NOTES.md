@@ -27,6 +27,7 @@
 - On-screen controller: quick taps on the D-pad, A/B/X/Y, LB/RB and LT/RT now reach the game.
 - The performance panel (FPS, CPU, memory, frame time) is no longer drawn at the top right of the game.
 - Madeira switches are set per game (Minecraft Dungeons, Black Ops III, Overwatch 2, Unity, 32-bit and Steam games); three experimental ones (AMD instructions, thread lock, shared-memory wait) are in Settings.
+- Settings, Experimental: an optional fast x86/x64 translation (off by default); it can speed games up and can make some crash.
 - Key bar over the game (Alt+Tab, Alt+Enter, Win, Insert), switched on in Settings.
 - Spyro Reignited Trilogy: its start-up movies are skipped, because the intro video stopped the game on the Activision logo.
 - The "no game frame" warning waits longer for Steam games and does not return once a frame was drawn.

@@ -13,6 +13,7 @@ enum MadeiraOptions {
     static let amdInstructionsStorageKey = "madeiraAMDInstructions"
     static let threadLockStorageKey = "madeiraThreadLock"
     static let sectionDeferStorageKey = "madeiraSectionDefer"
+    static let fastTranslationStorageKey = "madeiraFastTranslation"
 
     // MARK: Games
     static let minecraftDungeonsAppID = 1672970
@@ -34,7 +35,8 @@ enum MadeiraOptions {
     }
 
     /// The config lines for one launch. Pure, so the tests can run it.
-    static func lines(for game: Game, amdInstructions: Bool, threadLock: Bool, sectionDefer: Bool) -> [String] {
+    static func lines(for game: Game, amdInstructions: Bool, threadLock: Bool, sectionDefer: Bool,
+                      fastTranslation: Bool = false) -> [String] {
         var keys: [String] = []
         func add(_ key: String) { if !keys.contains(key) { keys.append(key) } }
         let folder = game.folder.lowercased()
@@ -78,7 +80,11 @@ enum MadeiraOptions {
         if amdInstructions { add("MADEIRA_FEX_ZEN2_OPS") }
         if threadLock { add("MADEIRA_FEX_RPM_THREAD_LOCK") }
         if sectionDefer { add("MADEIRA_SECTION_DEFER_PROT") }
-        return keys.map { "env.\($0) = 1" }
+        // FEX stops copying x86's strict memory order onto ARM: the translated code is much
+        // cheaper, and a game whose threads rely on that order can crash or misbehave.
+        let relaxed = fastTranslation
+            ? ["FEX_TSOENABLED", "FEX_VECTORTSOENABLED", "FEX_MEMCPYSETTSOENABLED"] : []
+        return keys.map { "env.\($0) = 1" } + relaxed.map { "env.\($0) = 0" }
     }
 
     /// Reads the game from its files and the Settings.
@@ -101,7 +107,8 @@ enum MadeiraOptions {
         return lines(for: game,
                      amdInstructions: defaults.bool(forKey: amdInstructionsStorageKey),
                      threadLock: defaults.bool(forKey: threadLockStorageKey),
-                     sectionDefer: defaults.bool(forKey: sectionDeferStorageKey))
+                     sectionDefer: defaults.bool(forKey: sectionDeferStorageKey),
+                     fastTranslation: defaults.bool(forKey: fastTranslationStorageKey))
     }
 
     /// Appends the lines whose key the config does not already hold.
