@@ -28,7 +28,6 @@
 - On-screen controller: the D-pad arrows and A/B/X/Y each have their own round base instead of one shared circle.
 - On-screen controller: the three buttons under it now switch window (Alt+Tab), close the game (with a confirmation) and open the settings; the top-left menu button is hidden while the controller is shown.
 - On-screen controller: quick taps on the D-pad, A/B/X/Y, LB/RB and LT/RT now reach the game.
-- The performance panel (FPS, CPU, memory, frame time) is no longer drawn at the top right of the game.
 - Madeira switches are set per game (Minecraft Dungeons, Black Ops III, Overwatch 2, Unity, 32-bit and Steam games); three experimental ones (AMD instructions, thread lock, shared-memory wait) are in Settings.
 - 64-bit games get more Windows DLLs: video and audio decoders, crypto and signature providers, task scheduler, scripting and shell helpers.
 - Settings, Experimental: an optional fast x86/x64 translation (off by default); it can speed games up and can make some crash.
