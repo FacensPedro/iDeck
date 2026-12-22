@@ -95,3 +95,44 @@ dlls/inetcomm/arm64ec-windows/inetcomm.dll
 dlls/dxtrans/arm64ec-windows/dxtrans.dll
 # LDAP client (RPCS3 imports it; the x86 farm has it)
 dlls/wldap32/arm64ec-windows/wldap32.dll
+# Windows APIs games, launchers and installers ask for that the x64 farm lacked: media
+# decoders and converters, signature and crypto providers, task scheduler, scripting and
+# shell helpers. (mfmp4srcsnk is left out: it needs winedmo, which iOS does not have.)
+dlls/colorcnv/arm64ec-windows/colorcnv.dll
+dlls/resampledmo/arm64ec-windows/resampledmo.dll
+dlls/msmpeg2vdec/arm64ec-windows/msmpeg2vdec.dll
+dlls/msauddecmft/arm64ec-windows/msauddecmft.dll
+dlls/wmvdecod/arm64ec-windows/wmvdecod.dll
+dlls/mferror/arm64ec-windows/mferror.dll
+dlls/windowscodecsext/arm64ec-windows/windowscodecsext.dll
+dlls/dssenh/arm64ec-windows/dssenh.dll
+dlls/softpub/arm64ec-windows/softpub.dll
+dlls/cryptdll/arm64ec-windows/cryptdll.dll
+dlls/initpki/arm64ec-windows/initpki.dll
+dlls/mssip32/arm64ec-windows/mssip32.dll
+dlls/msisip/arm64ec-windows/msisip.dll
+dlls/mssign32/arm64ec-windows/mssign32.dll
+dlls/cryptdlg/arm64ec-windows/cryptdlg.dll
+dlls/taskschd/arm64ec-windows/taskschd.dll
+dlls/mstask/arm64ec-windows/mstask.dll
+dlls/msdelta/arm64ec-windows/msdelta.dll
+dlls/atlthunk/arm64ec-windows/atlthunk.dll
+dlls/comcat/arm64ec-windows/comcat.dll
+dlls/browseui/arm64ec-windows/browseui.dll
+dlls/ntdsapi/arm64ec-windows/ntdsapi.dll
+dlls/vssapi/arm64ec-windows/vssapi.dll
+dlls/virtdisk/arm64ec-windows/virtdisk.dll
+dlls/tapi32/arm64ec-windows/tapi32.dll
+dlls/snmpapi/arm64ec-windows/snmpapi.dll
+dlls/lz32/arm64ec-windows/lz32.dll
+dlls/fltlib/arm64ec-windows/fltlib.dll
+dlls/dx8vb/arm64ec-windows/dx8vb.dll
+dlls/dsuiext/arm64ec-windows/dsuiext.dll
+dlls/wshom.ocx/arm64ec-windows/wshom.ocx
+dlls/msscript.ocx/arm64ec-windows/msscript.ocx
+dlls/scrobj/arm64ec-windows/scrobj.dll
+dlls/itss/arm64ec-windows/itss.dll
+dlls/hhctrl.ocx/arm64ec-windows/hhctrl.ocx
+dlls/sti/arm64ec-windows/sti.dll
+dlls/x3daudio1_7/arm64ec-windows/x3daudio1_7.dll
+dlls/xapofx1_5/arm64ec-windows/xapofx1_5.dll

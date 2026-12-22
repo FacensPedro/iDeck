@@ -83,3 +83,12 @@ class FastTranslationTests(unittest.TestCase):
         self.assertIn('"FEX_TSOENABLED", "FEX_VECTORTSOENABLED", "FEX_MEMCPYSETTSOENABLED"', text)
         view = (root / "iDeck/SettingsView.swift").read_text()
         self.assertIn("var madeiraFastTranslation = false", view)
+
+
+class MoreWindowsDllTests(unittest.TestCase):
+    def test_media_and_system_dlls_are_built_and_winedmo_ones_are_not(self):
+        root = pathlib.Path(__file__).resolve().parents[2]
+        text = (root / "scripts/arm64ec_extra_modules.txt").read_text()
+        for name in ("msmpeg2vdec.dll", "msauddecmft.dll", "dssenh.dll", "softpub.dll", "taskschd.dll"):
+            self.assertIn("/arm64ec-windows/" + name, text)
+        self.assertNotIn("dlls/mfmp4srcsnk/", text)
