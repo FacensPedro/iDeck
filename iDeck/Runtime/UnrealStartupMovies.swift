@@ -24,6 +24,28 @@ enum UnrealStartupMovies {
         return text + ([section] + lines).joined(separator: "\n") + "\n"
     }
 
+    /// Spyro's levels also show hard-edged black blocks over the picture. No shader or GPU error
+    /// is logged, so this is a best guess: Unreal's screen-space and tiled compute effects, which
+    /// are the usual source of such blocks, are turned off in Saved/Config/.../Engine.ini.
+    static let renderSection = "[SystemSettings]"
+    static let renderLines = [
+        "r.TiledDeferredShading=0", "r.BloomQuality=0", "r.EyeAdaptationQuality=0",
+        "r.PostProcessAAQuality=0", "r.AmbientOcclusionLevels=0", "r.SSR.Quality=0",
+        "r.DistanceFieldAO=0", "r.DistanceFieldShadowing=0", "r.ContactShadows=0",
+        "r.VolumetricFog=0", "r.LightShaftQuality=0", "r.HZBOcclusion=0",
+    ]
+
+    /// The Engine.ini text with the effects turned off; nil when every line is already there.
+    static func mergedEngine(_ existing: String) -> String? {
+        let present = Set(existing.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) })
+        let missing = renderLines.filter { !present.contains($0) }
+        if missing.isEmpty { return nil }
+        var text = existing
+        if !text.isEmpty && !text.hasSuffix("\n") { text += "\n" }
+        if !text.isEmpty { text += "\n" }
+        return text + ([renderSection] + missing).joined(separator: "\n") + "\n"
+    }
+
     /// The Unreal project folder: the one beside Engine that holds Binaries/Win64 and Content.
     static func projectName(in installFolder: URL) -> String? {
         let fm = FileManager.default
@@ -82,15 +104,21 @@ enum UnrealStartupMovies {
         for user in names {
             let config = users.appendingPathComponent(user, isDirectory: true)
                 .appendingPathComponent("AppData/Local/\(project)/Saved/Config/WindowsNoEditor", isDirectory: true)
-            let file = config.appendingPathComponent("Game.ini")
-            let current = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-            guard let text = merged(current) else { continue }
-            do {
-                try fm.createDirectory(at: config, withIntermediateDirectories: true)
-                try text.write(to: file, atomically: true, encoding: .utf8)
-                SteamLog.event("[unreal] \(project): start-up movies skipped for \(user) (Game.ini)")
-            } catch {
-                SteamLog.event("[unreal] \(project): Game.ini not written (\(error.localizedDescription))")
+            let edits: [(name: String, merge: (String) -> String?, done: String)] = [
+                ("Game.ini", merged, "start-up movies skipped"),
+                ("Engine.ini", mergedEngine, "screen effects turned off"),
+            ]
+            for edit in edits {
+                let file = config.appendingPathComponent(edit.name)
+                let current = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+                guard let text = edit.merge(current) else { continue }
+                do {
+                    try fm.createDirectory(at: config, withIntermediateDirectories: true)
+                    try text.write(to: file, atomically: true, encoding: .utf8)
+                    SteamLog.event("[unreal] \(project): \(edit.done) for \(user) (\(edit.name))")
+                } catch {
+                    SteamLog.event("[unreal] \(project): \(edit.name) not written (\(error.localizedDescription))")
+                }
             }
         }
     }

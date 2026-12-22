@@ -26,6 +26,13 @@ class SetAsideTests(unittest.TestCase):
             self.assertIn(needle, text)
 
 
+class ScreenEffectsTests(unittest.TestCase):
+    def test_block_producing_effects_are_turned_off_in_engine_ini(self):
+        for needle in ('"[SystemSettings]"', '"r.TiledDeferredShading=0"', '"r.BloomQuality=0"',
+                       '("Engine.ini", mergedEngine,'):
+            self.assertIn(needle, SRC)
+
+
 class DockPathTests(unittest.TestCase):
     def test_dock_start_writes_game_ini(self):
         import pathlib
