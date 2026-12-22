@@ -1,4 +1,5 @@
 ## What's Changed
+- 68 more Windows DLLs for 64-bit games and launchers (web control, printing, speech, database, device classes).
 - Game logs are no longer listed several times: one log per session.
 - Spyro: the 3D picture is drawn at 70% with lighter shadows, for a better frame rate.
 - Less Wine logging during games.
