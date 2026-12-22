@@ -24,6 +24,8 @@ class IPhoneDuoAdaptiveLayoutTests(unittest.TestCase):
     def test_controls_follow_compact_and_regular_width(self):
         session = repo_text("iDeck/GameSessionView.swift")
         self.assertIn("@Environment(\\.horizontalSizeClass) private var horizontalSizeClass", session)
+        self.assertIn("if horizontalSizeClass != .compact {", session)
+        self.assertIn('Text("FPS:', session)
         self.assertIn("coordinator.requestCloseWindowsSession", session)
         self.assertIn("WineInputBridge.shared.startBridging()", session)
 

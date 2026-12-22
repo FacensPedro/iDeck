@@ -6,7 +6,7 @@ from support import repo_text
 class LeanDefaultsTests(unittest.TestCase):
     def test_logs_are_detailed_without_the_slow_profilers(self):
         environment = repo_text("iDeck/WindowsEnvironment.swift")
-        self.assertIn('static let wineDebugChannels = "err+all,err-ole,err-winediag,fixme-all,warn-all,trace+process,trace+loaddll"', environment)
+        self.assertIn('static let wineDebugChannels = "err+all,err-virtual,err-ole,err-winediag,fixme-all,warn-all,trace+process,trace+loaddll"', environment)
         self.assertIn('setenv("WINEDEBUG", Self.wineDebugChannels, 1)', environment)
         # Verbose would make Madeira replace WINEDEBUG with trace+syscall/trace+file.
         self.assertIn('setenv("MADEIRA_DEBUG_VERBOSE", "0", 1)', environment)
@@ -18,7 +18,7 @@ class LeanDefaultsTests(unittest.TestCase):
     def test_wow64_disables_per_dll_trace_without_overriding_custom_logging(self):
         environment = repo_text("iDeck/WindowsEnvironment.swift")
         self.assertIn(
-            'static let wow64WineDebugChannels = "err+all,err-ole,err-winediag,fixme-all,warn-all,trace+process"',
+            'static let wow64WineDebugChannels = "err+all,err-virtual,err-ole,err-winediag,fixme-all,warn-all,trace+process"',
             environment,
         )
         start = environment.index("let needsWoW64 = actualMachine == 0x014c")

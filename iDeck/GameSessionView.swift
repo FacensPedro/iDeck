@@ -396,6 +396,26 @@ struct GameSessionView: View {
                         .disabled(isCopyingWineLog)
                         .accessibilityLabel(tr("Copy Wine log"))
                     }
+                    if showGamePerformanceOverlay &&
+                        coordinator.windowsStatus == "Running" &&
+                        metrics.receivedNewFrames {
+                        // Inside the black strip above the game, one aligned column.
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("FPS: \(metrics.fps)  CPU: \(metrics.cpu)")
+                            if horizontalSizeClass != .compact {
+                                Text("GPU memory: \(metrics.gpuMemory)  RAM: \(metrics.ram)")
+                                // iOS gives apps no GPU utilization counter; the frame
+                                // time is the honest per-frame load figure.
+                                Text("Frame time: \(Int(metrics.fps).map { $0 > 0 ? String(format: "%.1f ms", 1000.0 / Double($0)) : "N/D" } ?? "N/D")")
+                            }
+                        }
+                        .lineLimit(1)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundColor(.white)
+                        .fixedSize()
+                        .frame(maxHeight: 44)
+                        .padding(.trailing, 8)
+                    }
                 }
                 if let logCopyMessage {
                     Text(tr(logCopyMessage))

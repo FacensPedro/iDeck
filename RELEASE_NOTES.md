@@ -1,4 +1,7 @@
 ## What's Changed
+- Game logs are no longer listed several times: one log per session.
+- Spyro: the 3D picture is drawn at 70% with lighter shadows, for a better frame rate.
+- Less Wine logging during games.
 ### Library
 - Home lists the installed games; the Steam, GOG, Epic and EA symbols sit under it in the sidebar. The top Home/Library switch, the store tiles and the + tile are gone.
 - Windows programs are no longer installed from a .exe or .msi file.

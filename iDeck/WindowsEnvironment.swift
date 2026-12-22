@@ -23,9 +23,9 @@ class WindowsEnvironment {
     }
 
     /// Wine's log channels for every session (see configureWine).
-    static let wineDebugChannels = "err+all,err-ole,err-winediag,fixme-all,warn-all,trace+process,trace+loaddll"
+    static let wineDebugChannels = "err+all,err-virtual,err-ole,err-winediag,fixme-all,warn-all,trace+process,trace+loaddll"
     /// WoW64 default: keep error and process diagnostics, but avoid one log event per PE DLL load.
-    static let wow64WineDebugChannels = "err+all,err-ole,err-winediag,fixme-all,warn-all,trace+process"
+    static let wow64WineDebugChannels = "err+all,err-virtual,err-ole,err-winediag,fixme-all,warn-all,trace+process"
 
     
     

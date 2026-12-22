@@ -33,6 +33,11 @@ enum UnrealStartupMovies {
         "r.PostProcessAAQuality=0", "r.AmbientOcclusionLevels=0", "r.SSR.Quality=0",
         "r.DistanceFieldAO=0", "r.DistanceFieldShadowing=0", "r.ContactShadows=0",
         "r.VolumetricFog=0", "r.LightShaftQuality=0", "r.HZBOcclusion=0",
+        // Speed: the busy scenes are limited by the GPU (14 to 24 fps with it nearly full),
+        // so the 3D picture is drawn at 70% and stretched, with lighter shadows and grass.
+        "r.ScreenPercentage=70", "r.ShadowQuality=1", "r.Shadow.MaxResolution=512",
+        "r.Shadow.CSM.MaxCascades=1", "r.MotionBlurQuality=0", "r.DepthOfFieldQuality=0",
+        "r.SceneColorFringeQuality=0", "r.MaxAnisotropy=4", "grass.DensityScale=0.5",
     ]
 
     /// The Engine.ini text with the effects turned off; nil when every line is already there.

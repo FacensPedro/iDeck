@@ -220,6 +220,8 @@ extension WindowsEnvironment {
         // config (GameRecommendations, env.WINEDEBUG) still overrides this.
         // err:ole and err:winediag repeat harmless probing on every COM call and
         // Bugs & logs already ignores them: they are not written at all.
+        // err:virtual writes a line for every memory protection change: in Spyro about four
+        // lines in ten of the whole log.
         // trace:process and trace:loaddll stay: Bugs & logs lists the programs a
         // session started (SessionProgramsTrace) and an EA game's activation from them.
         setenv("WINEDEBUG", Self.wineDebugChannels, 1)
