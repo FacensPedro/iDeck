@@ -1,4 +1,5 @@
 ## What's Changed
+- DirectX 11 shaders: a possible cause of black blocks around characters (Spyro) is fixed.
 - Rockstar Games Launcher: settings for more Rockstar games, registry repaired before each start, and its own page in Settings > Stores; the install button now runs Rockstar's installer when iDeck cannot open it.
 - Unreal Engine 4/5: the game's starter program is skipped, games with the SteamVR plugin look for no headset, and an optional performance mode is in Settings.
 - DirectX 11 games that busy-wait for the GPU use less processor time.

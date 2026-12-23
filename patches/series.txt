@@ -43,6 +43,8 @@ backports dxmt   dxmt-ios-cache-sync-reuse.patch
 backports dxmt   dxmt-i386-debug-output.patch
 # iDeck: a GetData busy wait sleeps after 512 polls (x86/x64 to native crossings)
 backports dxmt   dxmt-ios-event-poll-sleep.patch
+# iDeck: DXBC _sat gives 0 for NaN (black blocks around characters in Spyro)
+backports dxmt   dxmt-ios-precise-saturate.patch
 backports .      madeira-game-compat-backports.patch
 
 # FEX host features, the ARM64EC context return and the loader/JIT fixes
