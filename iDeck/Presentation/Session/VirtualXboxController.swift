@@ -144,11 +144,25 @@ struct VirtualXboxControllerOverlay: UIViewRepresentable {
     final class Mount: UIView {
         let container = PassThrough()
         let host = UIHostingController(rootView: VirtualXboxPad())
+        /// Pads on screen. SwiftUI may make the next one before it takes the last one down,
+        /// and that late take-down must not switch the new pad off.
+        static var live = 0
         override init(frame: CGRect) {
             super.init(frame: frame)
             isUserInteractionEnabled = false
             host.view.backgroundColor = .clear
             container.backgroundColor = .clear
+            NotificationCenter.default.addObserver(self, selector: #selector(resume),
+                                                   name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+        /// Back from another app or from the lock screen: nothing is held any more, the
+        /// native pad is on, and the controls are above the game again.
+        @objc private func resume() {
+            VirtualPadState.shared.reset()
+            ideck_touch_gamepad_set_enabled(1)
+            window?.bringSubviewToFront(container)
+            setNeedsLayout()
+            SteamLog.event("[pad] on-screen controller resumed: \(VirtualPadState.shared.regions.count) controls")
         }
         required init?(coder: NSCoder) { nil }
         override func didMoveToWindow() {
@@ -175,6 +189,7 @@ struct VirtualXboxControllerOverlay: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> Mount {
+        Mount.live += 1
         ideck_touch_gamepad_set_enabled(1)
         return Mount()
     }
@@ -187,7 +202,11 @@ struct VirtualXboxControllerOverlay: UIViewRepresentable {
 
     static func dismantleUIView(_ view: Mount, coordinator: ()) {
         view.container.removeFromSuperview()
-        ideck_touch_gamepad_set_enabled(0)
+        Mount.live -= 1
+        if Mount.live <= 0 {
+            Mount.live = 0
+            ideck_touch_gamepad_set_enabled(0)
+        }
     }
 }
 
@@ -392,7 +411,9 @@ struct VirtualXboxPad: View {
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .coordinateSpace(name: VirtualPadState.space)
-        .onDisappear { pad.reset(); pad.regions = [:]; layout.editing = false }
+        // The controls' frames are kept: they are reported only when they change, so a pad
+        // that came back after another screen covered it would let every touch through.
+        .onDisappear { pad.reset(); layout.editing = false }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(tr("Virtual controller") + " (Xbox)")
     }

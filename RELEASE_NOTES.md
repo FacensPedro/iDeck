@@ -1,4 +1,5 @@
 ## What's Changed
+- On-screen controller: fixed controls that stopped answering after leaving the game screen or the app.
 - Spyro: depth of field, motion blur and other effects are also turned off at game start, against the black blocks around characters.
 - 68 more Windows DLLs for 64-bit games and launchers (web control, printing, speech, database, device classes).
 - Game logs are no longer listed several times: one log per session.
