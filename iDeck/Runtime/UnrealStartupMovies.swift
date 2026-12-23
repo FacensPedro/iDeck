@@ -156,3 +156,59 @@ enum UnrealStartupMovies {
         }
     }
 }
+
+/// What applies to any Unreal Engine 4 or 5 game, not only the ones listed above.
+enum UnrealEngine {
+    static let performanceStorageKey = "ideckUnrealPerformance"
+
+    /// The project folder's shipping program behind an Unreal game's small starter program:
+    /// `<install>/<Project>.exe` starts `<install>/<Project>/Binaries/Win64/<...>-Win64-Shipping.exe`.
+    /// Started directly it is one x64 program less to translate, and the graphics APIs, missing
+    /// DLLs and engine switches are read from the game itself. nil unless the layout is exact.
+    static func shippingProgram(behind starter: URL) -> URL? {
+        let fm = FileManager.default
+        let root = starter.deletingLastPathComponent()
+        let stem = starter.deletingPathExtension().lastPathComponent.lowercased()
+        var isFolder: ObjCBool = false
+        guard fm.fileExists(atPath: root.appendingPathComponent("Engine").path, isDirectory: &isFolder), isFolder.boolValue,
+              let project = UnrealStartupMovies.projectName(in: root), project.lowercased() == stem else { return nil }
+        let folder = root.appendingPathComponent(project + "/Binaries/Win64", isDirectory: true)
+        let programs = ((try? fm.contentsOfDirectory(atPath: folder.path)) ?? [])
+            .filter { $0.lowercased().hasSuffix("-win64-shipping.exe") }
+        guard programs.count == 1 else { return nil }
+        return folder.appendingPathComponent(programs[0])
+    }
+
+    /// The optional lighter picture. Unreal Engine 4 ignores the Unreal Engine 5 names (Lumen,
+    /// virtual shadow maps). Anti-aliasing and ordinary shadows stay: turning them off showed
+    /// black dots in Spyro.
+    static let performanceLines = [
+        "r.ScreenPercentage=70", "r.MotionBlurQuality=0", "r.DepthOfFieldQuality=0",
+        "r.VolumetricFog=0", "r.DynamicGlobalIlluminationMethod=0", "r.ReflectionMethod=0",
+        "r.Shadow.Virtual.Enable=0",
+    ]
+
+    /// The command-line switch for `program`, or nil: the setting is off, the program is not
+    /// an Unreal shipping build, or the arguments already carry an "-ini:Engine:" switch.
+    static func performanceSwitch(program: URL, arguments: [String]) -> String? {
+        guard UserDefaults.standard.bool(forKey: performanceStorageKey),
+              program.lastPathComponent.lowercased().hasSuffix("-win64-shipping.exe"),
+              !arguments.contains(where: { $0.lowercased().hasPrefix("-ini:engine:") }) else { return nil }
+        SteamLog.event("[unreal] performance mode: \(program.lastPathComponent)")
+        return performanceIniSwitch
+    }
+
+    private static var performanceIniSwitch: String {
+        "-ini:Engine:" + performanceLines.map { "\(UnrealStartupMovies.renderSection):\($0)" }.joined(separator: ",")
+    }
+
+    /// The Steam client start, which names the game's folder and not its program.
+    static func withPerformanceSwitch(_ arguments: String, gameFolder: URL) -> String {
+        guard UserDefaults.standard.bool(forKey: performanceStorageKey),
+              !arguments.lowercased().contains("-ini:engine:"),
+              FileManager.default.fileExists(atPath: gameFolder.appendingPathComponent("Engine").path),
+              UnrealStartupMovies.projectName(in: gameFolder) != nil else { return arguments }
+        SteamLog.event("[unreal] performance mode: \(gameFolder.lastPathComponent)")
+        return arguments.isEmpty ? performanceIniSwitch : arguments + " " + performanceIniSwitch
+    }
+}

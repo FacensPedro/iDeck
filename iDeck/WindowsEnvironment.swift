@@ -119,7 +119,11 @@ class WindowsEnvironment {
             BethesdaINI.ensure(game: game, prefix: MadeiraDock.prefix)
         }
         UnrealStartupMovies.ensure(steamAppID: steamAppID, installFolder: steamInstallDirectory, prefix: MadeiraDock.prefix)
-        let binary = bethesdaGame ?? vulkanOrRequested
+        let unrealProgram = bethesdaGame == nil ? UnrealEngine.shippingProgram(behind: vulkanOrRequested) : nil
+        if let unrealProgram {
+            SteamLog.event("[unreal] starter \(vulkanOrRequested.lastPathComponent) skipped: starting \(unrealProgram.lastPathComponent) directly")
+        }
+        let binary = bethesdaGame ?? unrealProgram ?? vulkanOrRequested
         FirefoxCompatibility.prepare(for: binary)
         guard Self.sessionsThisRun == 0 || !Self.oneSessionPerRun else {
             SteamLog.event("[session-once] launch held: \(Self.sessionsThisRun) session(s) already ran in this app run")
@@ -198,6 +202,15 @@ class WindowsEnvironment {
         if let steamAppID, UnrealStartupMovies.steamAppIDs.contains(steamAppID),
            !launchArguments.contains(where: { $0.lowercased().hasPrefix("-ini:engine:") }) {
             launchArguments.append(UnrealStartupMovies.iniSwitch)
+        }
+        // As the Dock start: an Unreal game with the SteamVR plugin looks for no headset.
+        if let gameFolder = steamInstallDirectory ?? (unrealProgram != nil ? vulkanOrRequested.deletingLastPathComponent() : nil),
+           FileManager.default.fileExists(atPath: gameFolder.appendingPathComponent("Engine/Binaries/ThirdParty/OpenVR").path),
+           !launchArguments.contains(where: { $0.lowercased() == "-nohmd" }) {
+            launchArguments.append("-nohmd")
+        }
+        if let lighter = UnrealEngine.performanceSwitch(program: binary, arguments: launchArguments) {
+            launchArguments.append(lighter)
         }
         let architectureTranslator = BoxTranslator()
         // As Madeira's launch: the JIT pool from StikJITHelper, exported, and the

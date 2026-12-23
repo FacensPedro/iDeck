@@ -154,6 +154,11 @@ extension SettingsView {
                 Text(tr("Games can run faster, but some crash or freeze with it. Turn it off if that happens. Applies from the next game you start."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
+            settingsSection(title: "Unreal Engine 4 / 5") {
+                toggleRow(title: tr("Performance mode"), isOn: $unrealPerformance)
+                Text(tr("Draws the 3D picture at 70% and turns off motion blur, depth of field, volumetric fog and Unreal Engine 5's Lumen lighting and virtual shadows. Scenes can look darker. Applies from the next game you start."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             // Each part of a session on its own level; a game's page still wins.
             settingsSection(title: "Resource Governor") {
                 ForEach(ResourceDomain.allCases, id: \.self) { domain in

@@ -1,4 +1,5 @@
 ## What's Changed
+- Unreal Engine 4/5: the game's starter program is skipped, games with the SteamVR plugin look for no headset, and an optional performance mode is in Settings.
 - DirectX 11 games that busy-wait for the GPU use less processor time.
 - Spyro: black dots on the ground — anti-aliasing and normal shadows are back; skin shading and heat-haze are off against the black blocks.
 - On-screen controller: fixed controls that stopped answering after leaving the game screen or the app.

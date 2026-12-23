@@ -339,6 +339,8 @@ enum Translations {
     "Switch window": ["pt": "Trocar de janela", "es": "Cambiar de ventana"],
     "Close the game": ["pt": "Fechar o jogo", "es": "Cerrar el juego"],
     "Close the game?": ["pt": "Fechar o jogo?", "es": "¿Cerrar el juego?"],
+    "Performance mode": ["pt": "Modo de desempenho", "es": "Modo de rendimiento"],
+    "Draws the 3D picture at 70% and turns off motion blur, depth of field, volumetric fog and Unreal Engine 5's Lumen lighting and virtual shadows. Scenes can look darker. Applies from the next game you start.": ["pt": "Desenha a imagem 3D a 70% e desliga o desfoque de movimento, a profundidade de campo, a neblina volumétrica e, na Unreal Engine 5, a iluminação Lumen e as sombras virtuais. As cenas podem ficar mais escuras. Vale a partir do próximo jogo que você abrir.", "es": "Dibuja la imagen 3D al 70% y desactiva el desenfoque de movimiento, la profundidad de campo, la niebla volumétrica y, en Unreal Engine 5, la iluminación Lumen y las sombras virtuales. Las escenas pueden verse más oscuras. Se aplica desde el próximo juego que abras."],
     "Fast x86/x64 translation": ["pt": "Tradução x86/x64 rápida", "es": "Traducción x86/x64 rápida"],
     "Games can run faster, but some crash or freeze with it. Turn it off if that happens. Applies from the next game you start.": ["pt": "Os jogos podem rodar mais rápido, mas alguns fecham ou travam com ela. Desligue se isso acontecer. Vale a partir do próximo jogo que você abrir.", "es": "Los juegos pueden ir más rápido, pero algunos se cierran o se congelan. Desactívala si pasa. Se aplica desde el próximo juego que abras."],
     "Language": ["pt": "Idioma", "es": "Idioma"],
