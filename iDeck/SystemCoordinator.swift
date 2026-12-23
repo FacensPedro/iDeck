@@ -456,6 +456,16 @@ class SystemCoordinator: ObservableObject {
     /// Set by launchWindowsProgram right before an installer starts; read once.
     var nextLaunchIsInstaller = false
 
+    /// Rockstar's installer, asked for in Settings and started once that sheet has closed.
+    var pendingRockstarInstaller: URL?
+
+    /// Runs Rockstar's official installer in Windows, as its player would.
+    func runRockstarInstaller(_ installer: URL) {
+        var profile = WindowsGameProfile(id: "ideck:store-rockstar", title: "Rockstar Games Launcher")
+        profile.keepChildProcessesRunning = true
+        launchWindowsExecutable(at: installer, profile: profile, installer: true)
+    }
+
     /// Launches a Steam game in its original installation directory, preserving
     /// relative DLL and asset paths instead of copying the executable elsewhere.
     /// Steam games that need no Steam client to run and fail when Valve's
@@ -608,30 +618,46 @@ enum RockstarLauncher {
     static func installIfNeeded(gameFolder: URL, drive: URL = SystemCoordinator.StoreClient.drive) async {
         let found = await Task.detached(priority: .utility) { scan(gameFolder) }.value
         guard found.isRockstar, !installed(drive: drive) else { return }
-        await install(from: found.installer, for: gameFolder.lastPathComponent, drive: drive)
+        _ = await install(from: found.installer, for: gameFolder.lastPathComponent, drive: drive)
+    }
+
+    enum InstallResult {
+        case installed
+        /// iDeck cannot open this installer: it has to run in Windows.
+        case runInstaller(URL)
+        case failed(String)
     }
 
     /// Downloads (unless `local` is the game's own copy) and copies the launcher in.
     static func install(from local: URL? = nil, for label: String = "Settings",
-                        drive: URL = SystemCoordinator.StoreClient.drive) async {
-        guard !installed(drive: drive) else { return }
+                        drive: URL = SystemCoordinator.StoreClient.drive) async -> InstallResult {
+        guard !installed(drive: drive) else { return .installed }
         let fm = FileManager.default
         let work = drive.appendingPathComponent("iDeck", isDirectory: true)
+        var installer = local
         do {
             try fm.createDirectory(at: work, withIntermediateDirectories: true)
-            var installer = local
             if installer == nil {
                 let target = work.appendingPathComponent(installerName)
-                let (temporary, response) = try await URLSession.shared.download(from: downloadURL)
-                guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-                    try? fm.removeItem(at: temporary)
-                    throw CocoaError(.fileReadUnknown)
+                if !VisualCRuntimeBootstrap.hasPE(target, machines: [0x014c, 0x8664]) {
+                    let (temporary, response) = try await URLSession.shared.download(from: downloadURL)
+                    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    guard status == 200, VisualCRuntimeBootstrap.hasPE(temporary, machines: [0x014c, 0x8664]) else {
+                        try? fm.removeItem(at: temporary)
+                        AppLog.record("[rockstar-launcher] download refused: HTTP \(status)")
+                        return .failed("HTTP \(status)")
+                    }
+                    try? fm.removeItem(at: target)
+                    try fm.moveItem(at: temporary, to: target)
                 }
-                try? fm.removeItem(at: target)
-                try fm.moveItem(at: temporary, to: target)
                 installer = target
             }
-            guard let source = installer else { return }
+        } catch {
+            AppLog.record("[rockstar-launcher] download failed: \(error.localizedDescription)")
+            return .failed(error.localizedDescription)
+        }
+        guard let source = installer else { return .failed("no installer") }
+        do {
             let staging = work.appendingPathComponent(".staging-" + UUID().uuidString, isDirectory: true)
             defer { try? fm.removeItem(at: staging) }
             let target = staging.appendingPathComponent(installFolder, isDirectory: true)
@@ -644,15 +670,26 @@ enum RockstarLauncher {
                 if count < 0 { throw CocoaError(.fileReadCorruptFile, userInfo: [NSLocalizedDescriptionKey: String(cString: message)]) }
                 try SystemCoordinator.StoreClient.merge(staging, into: drive)
             }.value
-            guard installed(drive: drive) else {
-                AppLog.record("[rockstar-launcher] files copied but Launcher.exe is missing; the game installs it itself")
-                return
-            }
-            writeRegistry()
-            AppLog.record("[rockstar-launcher] installed without Wine for \(label)")
         } catch {
-            AppLog.record("[rockstar-launcher] not installed (\(error.localizedDescription)); the game installs it itself")
+            AppLog.record("[rockstar-launcher] not copied (\(error.localizedDescription))")
+            return .runInstaller(source)
         }
+        guard installed(drive: drive) else {
+            AppLog.record("[rockstar-launcher] files copied but Launcher.exe is missing")
+            return .runInstaller(source)
+        }
+        writeRegistry()
+        AppLog.record("[rockstar-launcher] installed without Wine for \(label)")
+        return .installed
+    }
+
+    /// The icon inside the launcher or its downloaded installer: Rockstar's own.
+    static func iconData(drive: URL = SystemCoordinator.StoreClient.drive) -> Data? {
+        let programs = [installFolder + "/Launcher.exe", "iDeck/" + installerName]
+        for program in programs {
+            if let data = WindowsPEIcon.pngData(from: drive.appendingPathComponent(program)) { return data }
+        }
+        return nil
     }
 
     /// Before every start: an install that finished while a session ran could not write the

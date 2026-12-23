@@ -314,6 +314,10 @@ struct WindowsWorkspaceView: View {
                 pendingStore = nil
                 coordinator.openStoreClient(client)
             }
+            if let installer = coordinator.pendingRockstarInstaller {
+                coordinator.pendingRockstarInstaller = nil
+                coordinator.runRockstarInstaller(installer)
+            }
         }) {
             SettingsView(coordinator: coordinator, openStore: { client in
                 pendingStore = client

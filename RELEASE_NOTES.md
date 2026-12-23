@@ -1,5 +1,5 @@
 ## What's Changed
-- Rockstar Games Launcher: settings for more Rockstar games, registry repaired before each start, and an install button in Settings > Stores.
+- Rockstar Games Launcher: settings for more Rockstar games, registry repaired before each start, and its own page in Settings > Stores; the install button now runs Rockstar's installer when iDeck cannot open it.
 - Unreal Engine 4/5: the game's starter program is skipped, games with the SteamVR plugin look for no headset, and an optional performance mode is in Settings.
 - DirectX 11 games that busy-wait for the GPU use less processor time.
 - Spyro: black dots on the ground — anti-aliasing and normal shadows are back; skin shading and heat-haze are off against the black blocks.
