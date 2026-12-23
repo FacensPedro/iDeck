@@ -194,7 +194,11 @@ class WindowsEnvironment {
         // DLLs the program needs that Wine will not find, or built for another
         // architecture: logged now, added to the reason if the session ends early.
         DependencyCheck.last = nil
-        let launchArguments = parsedArguments + engineSwitch.filter { !parsedArguments.contains($0) }
+        var launchArguments = parsedArguments + engineSwitch.filter { !parsedArguments.contains($0) }
+        if let steamAppID, UnrealStartupMovies.steamAppIDs.contains(steamAppID),
+           !launchArguments.contains(where: { $0.lowercased().hasPrefix("-ini:engine:") }) {
+            launchArguments.append(UnrealStartupMovies.iniSwitch)
+        }
         let architectureTranslator = BoxTranslator()
         // As Madeira's launch: the JIT pool from StikJITHelper, exported, and the
         // debugger detached, before the wineserver and Wine start.

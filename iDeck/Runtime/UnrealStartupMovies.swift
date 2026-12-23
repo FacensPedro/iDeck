@@ -40,6 +40,21 @@ enum UnrealStartupMovies {
         "r.SceneColorFringeQuality=0", "r.MaxAnisotropy=4", "grass.DensityScale=0.5",
     ]
 
+    /// The same settings as one command-line switch, which Unreal applies over every ini file.
+    /// The Engine.ini in the user's profile is not proven to be read by this game (its
+    /// Game.ini sibling did not stop the movies), so the effects are also named at the start.
+    static var iniSwitch: String {
+        "-ini:Engine:" + renderLines.map { "\(renderSection):\($0)" }.joined(separator: ",")
+    }
+
+    /// `arguments` with the switch for the games above; the player's own "-ini:Engine:" wins.
+    static func withRenderSwitch(_ arguments: String, steamAppID: UInt32?) -> String {
+        guard let steamAppID, steamAppIDs.contains(steamAppID),
+              !arguments.lowercased().contains("-ini:engine:") else { return arguments }
+        SteamLog.event("[unreal] screen effects also turned off on the command line")
+        return arguments.isEmpty ? iniSwitch : arguments + " " + iniSwitch
+    }
+
     /// The Engine.ini text with the effects turned off; nil when every line is already there.
     static func mergedEngine(_ existing: String) -> String? {
         let present = Set(existing.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) })

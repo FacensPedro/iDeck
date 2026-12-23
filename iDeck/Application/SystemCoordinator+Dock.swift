@@ -79,7 +79,9 @@ extension SystemCoordinator {
                 if launchOption == 0 { self.skipGameLauncher(game, prefixPath: prefixPath) }
                 UnrealStartupMovies.ensure(steamAppID: game.appID, installFolder: gameFolder, prefix: MadeiraDock.prefix)
                 MadeiraDock.configure(dockGame, launchOption: launchOption,
-                                      arguments: Self.unrealWithoutHeadset(profile.arguments, gameFolder: gameFolder))
+                                      arguments: UnrealStartupMovies.withRenderSwitch(
+                                          Self.unrealWithoutHeadset(profile.arguments, gameFolder: gameFolder),
+                                          steamAppID: game.appID))
                 // Visual C++ is built into iDeck: Steam's Visual C++ installers count as run.
                 MadeiraDock.markBundledVisualCRuns(dockGame)
                 DockInstallers.prepare(dockGame, drive: drive, prefix: MadeiraDock.prefix,
