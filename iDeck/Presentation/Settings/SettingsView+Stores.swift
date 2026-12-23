@@ -110,6 +110,11 @@ extension SettingsView {
                                 asset: "StoreBadgeEA", assetKeepsColors: true)
                 }
             }
+            Section {
+                RockstarLauncherRow()
+            } footer: {
+                Text(tr("Installed by itself with a Rockstar game from Steam or Epic Games. Sign in inside the launcher when the game opens it."))
+            }
         }
         .navigationTitle(tr("Stores"))
     }
@@ -200,5 +205,40 @@ extension SettingsView {
             Text(title)
         }
         .textCase(nil)
+    }
+}
+
+/// Rockstar Games Launcher: its state, and Install for a game iDeck did not install.
+struct RockstarLauncherRow: View {
+    @State private var installed = false
+    @State private var working = false
+    @State private var failed = false
+
+    var body: some View {
+        Group {
+            if installed {
+                LabeledContent("Rockstar Games Launcher", value: tr("Installed"))
+            } else if working {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text(tr("Installing %@...", "Rockstar Games Launcher")).foregroundStyle(.secondary)
+                }
+            } else {
+                Button(tr("Install %@", "Rockstar Games Launcher")) {
+                    working = true
+                    Task {
+                        await RockstarLauncher.install()
+                        installed = RockstarLauncher.installed(drive: SystemCoordinator.StoreClient.drive)
+                        failed = !installed
+                        working = false
+                    }
+                }
+                if failed {
+                    Text(tr("Could not download the installer. Check the connection and try again."))
+                        .font(.footnote).foregroundStyle(.orange)
+                }
+            }
+        }
+        .onAppear { installed = RockstarLauncher.installed(drive: SystemCoordinator.StoreClient.drive) }
     }
 }

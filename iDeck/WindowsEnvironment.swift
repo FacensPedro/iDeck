@@ -119,6 +119,7 @@ class WindowsEnvironment {
             BethesdaINI.ensure(game: game, prefix: MadeiraDock.prefix)
         }
         UnrealStartupMovies.ensure(steamAppID: steamAppID, installFolder: steamInstallDirectory, prefix: MadeiraDock.prefix)
+        RockstarLauncher.prepareLaunch()
         let unrealProgram = bethesdaGame == nil ? UnrealEngine.shippingProgram(behind: vulkanOrRequested) : nil
         if let unrealProgram {
             SteamLog.event("[unreal] starter \(vulkanOrRequested.lastPathComponent) skipped: starting \(unrealProgram.lastPathComponent) directly")

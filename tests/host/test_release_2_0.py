@@ -29,7 +29,7 @@ class Release20Tests(unittest.TestCase):
 
     def test_stores_in_separate_sections(self):
         page = read("SettingsView.swift").split("var accountsPage")[1].split("private var ubisoftPage")[0]
-        self.assertEqual(page.count("Section"), 5)
+        self.assertEqual(page.count("Section"), 6)  # five stores and the Rockstar launcher
 
     def test_i386_farm_key_ignores_the_components_script(self):
         workflow = (ROOT / ".github/workflows/ios.yml").read_text()

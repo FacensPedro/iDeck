@@ -577,7 +577,8 @@ enum RockstarLauncher {
     static let installerName = "Rockstar-Games-Launcher.exe"
     /// Programs only Rockstar's games ship (their own launchers).
     static let gameMarkers: Set<String> = ["playgtav.exe", "playrdr2.exe", "playgtaiv.exe", "launchgtaiv.exe",
-                                           "playmaxpayne3.exe", "playlanoire.exe", "rockstar-games-launcher.exe"]
+                                           "playmaxpayne3.exe", "playlanoire.exe", "playrdr.exe",
+                                           "gta5_enhanced.exe", "rockstar-games-launcher.exe"]
 
     static func installed(drive: URL) -> Bool {
         FileManager.default.fileExists(atPath: drive.appendingPathComponent(installFolder).appendingPathComponent("Launcher.exe").path)
@@ -607,11 +608,18 @@ enum RockstarLauncher {
     static func installIfNeeded(gameFolder: URL, drive: URL = SystemCoordinator.StoreClient.drive) async {
         let found = await Task.detached(priority: .utility) { scan(gameFolder) }.value
         guard found.isRockstar, !installed(drive: drive) else { return }
+        await install(from: found.installer, for: gameFolder.lastPathComponent, drive: drive)
+    }
+
+    /// Downloads (unless `local` is the game's own copy) and copies the launcher in.
+    static func install(from local: URL? = nil, for label: String = "Settings",
+                        drive: URL = SystemCoordinator.StoreClient.drive) async {
+        guard !installed(drive: drive) else { return }
         let fm = FileManager.default
         let work = drive.appendingPathComponent("iDeck", isDirectory: true)
         do {
             try fm.createDirectory(at: work, withIntermediateDirectories: true)
-            var installer = found.installer
+            var installer = local
             if installer == nil {
                 let target = work.appendingPathComponent(installerName)
                 let (temporary, response) = try await URLSession.shared.download(from: downloadURL)
@@ -641,10 +649,16 @@ enum RockstarLauncher {
                 return
             }
             writeRegistry()
-            AppLog.record("[rockstar-launcher] installed without Wine for \(gameFolder.lastPathComponent)")
+            AppLog.record("[rockstar-launcher] installed without Wine for \(label)")
         } catch {
             AppLog.record("[rockstar-launcher] not installed (\(error.localizedDescription)); the game installs it itself")
         }
+    }
+
+    /// Before every start: an install that finished while a session ran could not write the
+    /// registry, and Rockstar's games then did not find the launcher.
+    static func prepareLaunch(drive: URL = SystemCoordinator.StoreClient.drive) {
+        if installed(drive: drive) { writeRegistry() }
     }
 
     /// Where Rockstar's games look for the launcher. Written while no session runs.
@@ -656,7 +670,7 @@ enum RockstarLauncher {
         }
         do {
             let changed = try EARegistry.write(values, prefix: prefix)
-            AppLog.record("[rockstar-launcher] \(changed) registry line(s) written")
+            if changed > 0 { AppLog.record("[rockstar-launcher] \(changed) registry line(s) written") }
         } catch {
             AppLog.record("[rockstar-launcher] registry not written: \(error.localizedDescription)")
         }
