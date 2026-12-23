@@ -30,14 +30,23 @@ enum UnrealStartupMovies {
     static let renderSection = "[SystemSettings]"
     static let renderLines = [
         "r.TiledDeferredShading=0", "r.BloomQuality=0", "r.EyeAdaptationQuality=0",
-        "r.PostProcessAAQuality=0", "r.AmbientOcclusionLevels=0", "r.SSR.Quality=0",
+        "r.AmbientOcclusionLevels=0", "r.SSR.Quality=0",
         "r.DistanceFieldAO=0", "r.DistanceFieldShadowing=0", "r.ContactShadows=0",
         "r.VolumetricFog=0", "r.LightShaftQuality=0", "r.HZBOcclusion=0",
         // Speed: the busy scenes are limited by the GPU (14 to 24 fps with it nearly full),
         // so the 3D picture is drawn at 70% and stretched, with lighter shadows and grass.
-        "r.ScreenPercentage=70", "r.ShadowQuality=1", "r.Shadow.MaxResolution=512",
-        "r.Shadow.CSM.MaxCascades=1", "r.MotionBlurQuality=0", "r.DepthOfFieldQuality=0",
+        "r.ScreenPercentage=70", "r.MotionBlurQuality=0", "r.DepthOfFieldQuality=0",
         "r.SceneColorFringeQuality=0", "r.MaxAnisotropy=4", "grass.DensityScale=0.5",
+        // Black blocks stayed around characters with all of the above off: skin shading and
+        // heat-haze are the passes drawn around them that were still on.
+        "r.SSS.Scale=0", "r.DisableDistortion=1", "r.RefractionQuality=0",
+    ]
+
+    /// Lines written by earlier builds that are taken out again. With the anti-aliasing off the
+    /// game's dithering showed as black dots, and the low shadow settings could do the same.
+    static let retiredLines: Set<String> = [
+        "r.PostProcessAAQuality=0", "r.ShadowQuality=1", "r.Shadow.MaxResolution=512",
+        "r.Shadow.CSM.MaxCascades=1",
     ]
 
     /// The same settings as one command-line switch, which Unreal applies over every ini file.
@@ -55,12 +64,16 @@ enum UnrealStartupMovies {
         return arguments.isEmpty ? iniSwitch : arguments + " " + iniSwitch
     }
 
-    /// The Engine.ini text with the effects turned off; nil when every line is already there.
+    /// The Engine.ini text with the effects turned off and the retired lines taken out; nil
+    /// when there is nothing to change.
     static func mergedEngine(_ existing: String) -> String? {
-        let present = Set(existing.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) })
+        let all = existing.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let kept = all.filter { !retiredLines.contains($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        let present = Set(kept.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
         let missing = renderLines.filter { !present.contains($0) }
-        if missing.isEmpty { return nil }
-        var text = existing
+        if missing.isEmpty && kept.count == all.count { return nil }
+        var text = kept.joined(separator: "\n")
+        if missing.isEmpty { return text }
         if !text.isEmpty && !text.hasSuffix("\n") { text += "\n" }
         if !text.isEmpty { text += "\n" }
         return text + ([renderSection] + missing).joined(separator: "\n") + "\n"

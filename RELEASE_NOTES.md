@@ -1,4 +1,5 @@
 ## What's Changed
+- Spyro: black dots on the ground — anti-aliasing and normal shadows are back; skin shading and heat-haze are off against the black blocks.
 - On-screen controller: fixed controls that stopped answering after leaving the game screen or the app.
 - Spyro: depth of field, motion blur and other effects are also turned off at game start, against the black blocks around characters.
 - 68 more Windows DLLs for 64-bit games and launchers (web control, printing, speech, database, device classes).
