@@ -53,8 +53,5 @@
 - More Windows audio DLLs and drivers in the x64 runtime, the Media Foundation video processor (msvproc.dll), Video for Windows, the DirectShow ASF and DVD filters and DXVA2, older XInput and DirectInput versions for controllers, and DirectPlay, dxdiagn and Direct3D retained-mode DLLs for older games.
 - PowerShell 7: progress bar, Cancel, update button, and no telemetry.
 
-### Removed
-- Original Xbox and Xbox 360 emulation, PlayStation 1-3 support and Hedgehog JIT.
-
 ### Version
 - Updated the application version to 0.1.0 (build 140).

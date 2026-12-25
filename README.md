@@ -4,17 +4,63 @@
 
 > **Status:** Under active development. A successful build does not guarantee that a Windows game will launch or run correctly. Windows execution requires a Madeira-native build; interface-only builds cannot run Windows applications.
 
-## Features
+## How it works
 
-- **Game libraries:** Steam, GOG, Epic Games and EA integration, with game management and downloads.
-- **Windows compatibility:** Madeira Core with FEX, Wine ARM64EC, WineServer and optional WoW64 support for 32-bit applications.
-- **Graphics:** DXMT, WineMetal and Direct3D 12 integration, with graphics options including MetalFX and experimental alternative renderers.
-- **Game controls:** Game controller and touch-input support.
-- **Runtime setup:** Wine prefixes, Madeira Dock, Wine Mono, Wine Gecko and Visual C++ dependency preparation.
-- **JIT:** StikDebug or the built-in StikJIT (with on-device pairing on iOS 27), for devices and configurations that support it.
-- **Diagnostics:** Wine logs, runtime status and troubleshooting information.
+iDeck runs Windows programs on the device itself: there is no streaming and no remote PC. It is not a virtual machine running a full copy of Windows; it translates what a game asks for.
 
-Feature availability depends on the build configuration, installed runtime components and device compatibility.
+| Layer | What it does |
+| --- | --- |
+| **FEX** | Translates the game's x86 / x64 processor code to ARM. |
+| **Wine (ARM64EC) and WineServer** | Provide the Windows APIs and DLLs the game calls. |
+| **WoW64** | Runs 32-bit Windows programs. |
+| **DXMT, Madeira D3D12, vkd3d-proton** | Translate Direct3D to Apple's Metal. |
+| **Madeira Dock** | Runs the Steam client for Steam games that need it. |
+| **JIT (StikDebug or built-in StikJIT)** | Lets iOS run the translated code. |
+
+A session goes like this:
+
+1. You sign in to a store and install a game into iDeck's Windows folder (drive `C:`), or onto an external drive.
+2. Before the game starts, iDeck prepares what it needs: the Wine environment, Visual C++ and DirectX files, and settings for known games.
+3. JIT is enabled, Wine starts and the game draws through Metal.
+4. You play with a game controller, the on-screen controller, touch, or keyboard keys.
+
+After a Windows session, iDeck may have to reopen before it can start the next one.
+
+## Compatibility
+
+### Stores
+
+| Store | In iDeck |
+| --- | --- |
+| Steam | Sign-in, library, download, play and Steam Cloud saves |
+| GOG | Sign-in, library, download and play |
+| Epic Games | Sign-in, library, download, play and cloud saves |
+| EA app | Sign-in, library, download and play |
+| Ubisoft Connect | Sign-in, library, download and play without opening the Ubisoft launcher |
+| Rockstar Games | The Rockstar Games Launcher, for Rockstar games; it is not a store page with a library |
+
+Installing your own `.exe` or `.msi` programs is not offered.
+
+### Programs and graphics
+
+| Area | Support |
+| --- | --- |
+| 64-bit games | Yes |
+| 32-bit games | Yes, in builds with WoW64 |
+| DirectX 9, 10 and 11 | Through DXMT |
+| DirectX 12 | Through Madeira D3D12, or vkd3d-proton per game when included; more limited than DirectX 11 |
+| Vulkan and OpenGL | Per-game options; limited |
+| Unreal Engine 4 / 5 | Starts games directly and has an optional performance mode; demanding UE5 games may not run |
+| Audio and video | XAudio, XACT, DirectShow and Media Foundation modules |
+| Controls | Game controllers, on-screen controller, touch and keyboard keys |
+
+### What does not work
+
+- Games that need Easy Anti-Cheat, another kernel anti-cheat or the Enigma Protector DRM.
+- Any game is experimental: it may not start, may show graphics errors or may run slowly. Listing a feature here does not mean every game that uses it works.
+- Performance depends on the device's chip and memory, and on heat.
+
+iDeck does not bypass iOS security restrictions or game protections.
 
 ## Requirements
 
@@ -54,12 +100,6 @@ bash scripts/build_ipa.sh
 ```
 
 Native builds require the Madeira dependencies and supported build configuration. See [Native build documentation](docs/IDECK_MADEIRA_NATIVE_BUILD.md) and [Precompiled runtime](docs/MADEIRA_PREBUILT_RUNTIME.md).
-
-## Compatibility and limitations
-
-iDeck uses Madeira's FEX and Wine components to provide Windows compatibility on Apple hardware. DXMT and the Direct3D 12 integration translate supported graphics workloads for Metal. WoW64 supports 32-bit Windows applications when its required components are included in the IPA.
-
-Game compatibility varies. JIT availability, Wine dependencies, DRM, launchers, graphics features, memory limits and iOS restrictions can prevent a game from starting or rendering correctly. iDeck does not bypass iOS security restrictions or guarantee compatibility with individual games.
 
 ## Troubleshooting
 
