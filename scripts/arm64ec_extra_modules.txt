@@ -15,6 +15,74 @@ dlls/msrle32/arm64ec-windows/msrle32.dll
 dlls/evr/arm64ec-windows/evr.dll
 dlls/mfmediaengine/arm64ec-windows/mfmediaengine.dll
 dlls/mfplay/arm64ec-windows/mfplay.dll
+# The video processor transform (colour conversion and scaling between a video source and the
+# renderer; a Media Foundation game that plays a video looks for msvproc.dll) and sensor groups
+dlls/msvproc/arm64ec-windows/msvproc.dll
+dlls/mfsensorgroup/arm64ec-windows/mfsensorgroup.dll
+# More video: Video for Windows (AVI playback and capture, the codec chooser), the YUV codec, the
+# DirectShow ASF and DVD filters, and DirectX Video Acceleration (a game's video player asks for it)
+dlls/msvfw32/arm64ec-windows/msvfw32.dll
+dlls/avifil32/arm64ec-windows/avifil32.dll
+dlls/avicap32/arm64ec-windows/avicap32.dll
+dlls/msyuv/arm64ec-windows/msyuv.dll
+dlls/qasf/arm64ec-windows/qasf.dll
+dlls/qdvd/arm64ec-windows/qdvd.dll
+dlls/dxva2/arm64ec-windows/dxva2.dll
+# Controllers: the older XInput versions and the first DirectInput that games load by name, and the
+# game controllers control panel
+dlls/xinput1_1/arm64ec-windows/xinput1_1.dll
+dlls/xinput1_2/arm64ec-windows/xinput1_2.dll
+dlls/dinput/arm64ec-windows/dinput.dll
+dlls/joy.cpl/arm64ec-windows/joy.cpl
+# Sound: DirectMusic (games' music and sound-effect engines load it by name), the DMOs and
+# ACM codecs for WAV/MP3/ADPCM/G.711/GSM audio, and the MCI and MIDI mappers
+dlls/dmusic/arm64ec-windows/dmusic.dll
+dlls/dmime/arm64ec-windows/dmime.dll
+dlls/dmband/arm64ec-windows/dmband.dll
+dlls/dmcompos/arm64ec-windows/dmcompos.dll
+dlls/dmloader/arm64ec-windows/dmloader.dll
+dlls/dmscript/arm64ec-windows/dmscript.dll
+dlls/dmstyle/arm64ec-windows/dmstyle.dll
+dlls/dmsynth/arm64ec-windows/dmsynth.dll
+dlls/dswave/arm64ec-windows/dswave.dll
+dlls/dsdmo/arm64ec-windows/dsdmo.dll
+dlls/msdmo/arm64ec-windows/msdmo.dll
+dlls/mp3dmod/arm64ec-windows/mp3dmod.dll
+dlls/wmadmod/arm64ec-windows/wmadmod.dll
+dlls/msadp32.acm/arm64ec-windows/msadp32.acm
+dlls/imaadp32.acm/arm64ec-windows/imaadp32.acm
+dlls/msg711.acm/arm64ec-windows/msg711.acm
+dlls/msgsm32.acm/arm64ec-windows/msgsm32.acm
+dlls/midimap/arm64ec-windows/midimap.dll
+dlls/mciwave/arm64ec-windows/mciwave.dll
+dlls/mciseq/arm64ec-windows/mciseq.dll
+# More sound: the MP3 ACM codec, the CD-audio and AVI MCI drivers, the ACM and WDM audio drivers,
+# kernel-streaming proxies (DirectShow audio capture/render), DirectPlay Voice, and Windows Media's
+# audio readers (games' voice chat, music players and cutscene audio load them by name)
+dlls/l3codeca.acm/arm64ec-windows/l3codeca.acm
+dlls/mcicda/arm64ec-windows/mcicda.dll
+dlls/mciavi32/arm64ec-windows/mciavi32.dll
+dlls/msacm32.drv/arm64ec-windows/msacm32.drv
+dlls/wdmaud.drv/arm64ec-windows/wdmaud.drv
+dlls/ksuser/arm64ec-windows/ksuser.dll
+dlls/ksproxy.ax/arm64ec-windows/ksproxy.ax
+dlls/dpvoice/arm64ec-windows/dpvoice.dll
+dlls/wmasf/arm64ec-windows/wmasf.dll
+dlls/wmvcore/arm64ec-windows/wmvcore.dll
+dlls/wmp/arm64ec-windows/wmp.dll
+dlls/mfreadwrite/arm64ec-windows/mfreadwrite.dll
+dlls/mfsrcsnk/arm64ec-windows/mfsrcsnk.dll
+# DirectPlay (old multiplayer and lobby code), DirectX diagnostics (games and launchers read dxdiag's
+# data through dxdiagn.dll), and the old Direct3D retained mode and .x file readers
+dlls/dplayx/arm64ec-windows/dplayx.dll
+dlls/dpwsockx/arm64ec-windows/dpwsockx.dll
+dlls/dpnet/arm64ec-windows/dpnet.dll
+dlls/dpnaddr/arm64ec-windows/dpnaddr.dll
+dlls/dpnhpast/arm64ec-windows/dpnhpast.dll
+dlls/dpnlobby/arm64ec-windows/dpnlobby.dll
+dlls/dxdiagn/arm64ec-windows/dxdiagn.dll
+dlls/d3drm/arm64ec-windows/d3drm.dll
+dlls/d3dxof/arm64ec-windows/d3dxof.dll
 # Installers: INF installs (urlmon delay-loads advpack) and the programs they start
 dlls/advpack/arm64ec-windows/advpack.dll
 programs/msiexec/arm64ec-windows/msiexec.exe
@@ -27,3 +95,115 @@ dlls/inetcomm/arm64ec-windows/inetcomm.dll
 dlls/dxtrans/arm64ec-windows/dxtrans.dll
 # LDAP client (RPCS3 imports it; the x86 farm has it)
 dlls/wldap32/arm64ec-windows/wldap32.dll
+# Windows APIs games, launchers and installers ask for that the x64 farm lacked: media
+# decoders and converters, signature and crypto providers, task scheduler, scripting and
+# shell helpers. (mfmp4srcsnk is left out: it needs winedmo, which iOS does not have.)
+dlls/colorcnv/arm64ec-windows/colorcnv.dll
+dlls/resampledmo/arm64ec-windows/resampledmo.dll
+dlls/msmpeg2vdec/arm64ec-windows/msmpeg2vdec.dll
+dlls/msauddecmft/arm64ec-windows/msauddecmft.dll
+dlls/wmvdecod/arm64ec-windows/wmvdecod.dll
+dlls/mferror/arm64ec-windows/mferror.dll
+dlls/windowscodecsext/arm64ec-windows/windowscodecsext.dll
+dlls/dssenh/arm64ec-windows/dssenh.dll
+dlls/softpub/arm64ec-windows/softpub.dll
+dlls/cryptdll/arm64ec-windows/cryptdll.dll
+dlls/initpki/arm64ec-windows/initpki.dll
+dlls/mssip32/arm64ec-windows/mssip32.dll
+dlls/msisip/arm64ec-windows/msisip.dll
+dlls/mssign32/arm64ec-windows/mssign32.dll
+dlls/cryptdlg/arm64ec-windows/cryptdlg.dll
+dlls/taskschd/arm64ec-windows/taskschd.dll
+dlls/mstask/arm64ec-windows/mstask.dll
+dlls/msdelta/arm64ec-windows/msdelta.dll
+dlls/atlthunk/arm64ec-windows/atlthunk.dll
+dlls/comcat/arm64ec-windows/comcat.dll
+dlls/browseui/arm64ec-windows/browseui.dll
+dlls/ntdsapi/arm64ec-windows/ntdsapi.dll
+dlls/vssapi/arm64ec-windows/vssapi.dll
+dlls/virtdisk/arm64ec-windows/virtdisk.dll
+dlls/tapi32/arm64ec-windows/tapi32.dll
+dlls/snmpapi/arm64ec-windows/snmpapi.dll
+dlls/lz32/arm64ec-windows/lz32.dll
+dlls/fltlib/arm64ec-windows/fltlib.dll
+dlls/dx8vb/arm64ec-windows/dx8vb.dll
+dlls/dsuiext/arm64ec-windows/dsuiext.dll
+dlls/wshom.ocx/arm64ec-windows/wshom.ocx
+dlls/msscript.ocx/arm64ec-windows/msscript.ocx
+dlls/scrobj/arm64ec-windows/scrobj.dll
+dlls/itss/arm64ec-windows/itss.dll
+dlls/hhctrl.ocx/arm64ec-windows/hhctrl.ocx
+dlls/sti/arm64ec-windows/sti.dll
+dlls/x3daudio1_7/arm64ec-windows/x3daudio1_7.dll
+dlls/xapofx1_5/arm64ec-windows/xapofx1_5.dll
+# The rest of the x86 farm's Windows APIs that need no native library: the embedded Internet
+# Explorer control, directory and database access, printing, speech, Windows Update and
+# transfer queries, smart card and signature providers, and WinRT device and media classes.
+dlls/actxprxy/arm64ec-windows/actxprxy.dll
+dlls/atmlib/arm64ec-windows/atmlib.dll
+dlls/chakra/arm64ec-windows/chakra.dll
+dlls/cldapi/arm64ec-windows/cldapi.dll
+dlls/clusapi/arm64ec-windows/clusapi.dll
+dlls/comsvcs/arm64ec-windows/comsvcs.dll
+dlls/cryptext/arm64ec-windows/cryptext.dll
+dlls/cryptxml/arm64ec-windows/cryptxml.dll
+dlls/dataexchange/arm64ec-windows/dataexchange.dll
+dlls/davclnt/arm64ec-windows/davclnt.dll
+dlls/dhcpcsvc6/arm64ec-windows/dhcpcsvc6.dll
+dlls/difxapi/arm64ec-windows/difxapi.dll
+dlls/dsquery/arm64ec-windows/dsquery.dll
+dlls/activeds/arm64ec-windows/activeds.dll
+dlls/adsldp/arm64ec-windows/adsldp.dll
+dlls/adsldpc/arm64ec-windows/adsldpc.dll
+dlls/graphicscapture/arm64ec-windows/graphicscapture.dll
+dlls/mshtml/arm64ec-windows/mshtml.dll
+dlls/ieframe/arm64ec-windows/ieframe.dll
+dlls/ieproxy/arm64ec-windows/ieproxy.dll
+dlls/inseng/arm64ec-windows/inseng.dll
+dlls/iprop/arm64ec-windows/iprop.dll
+dlls/itircl/arm64ec-windows/itircl.dll
+dlls/mapistub/arm64ec-windows/mapistub.dll
+dlls/mprapi/arm64ec-windows/mprapi.dll
+dlls/mscat32/arm64ec-windows/mscat32.dll
+dlls/msctfmonitor/arm64ec-windows/msctfmonitor.dll
+dlls/msimtf/arm64ec-windows/msimtf.dll
+dlls/msado15/arm64ec-windows/msado15.dll
+dlls/oledb32/arm64ec-windows/oledb32.dll
+dlls/newdev/arm64ec-windows/newdev.dll
+dlls/printui/arm64ec-windows/printui.dll
+dlls/prntvpt/arm64ec-windows/prntvpt.dll
+dlls/spoolss/arm64ec-windows/spoolss.dll
+dlls/xpsprint/arm64ec-windows/xpsprint.dll
+dlls/xpssvcs/arm64ec-windows/xpssvcs.dll
+dlls/opcservices/arm64ec-windows/opcservices.dll
+dlls/pidgen/arm64ec-windows/pidgen.dll
+dlls/qmgr/arm64ec-windows/qmgr.dll
+dlls/qmgrprxy/arm64ec-windows/qmgrprxy.dll
+dlls/resutils/arm64ec-windows/resutils.dll
+dlls/rsabase/arm64ec-windows/rsabase.dll
+dlls/rtutils/arm64ec-windows/rtutils.dll
+dlls/samlib/arm64ec-windows/samlib.dll
+dlls/sapi/arm64ec-windows/sapi.dll
+dlls/sccbase/arm64ec-windows/sccbase.dll
+dlls/security/arm64ec-windows/security.dll
+dlls/slbcsp/arm64ec-windows/slbcsp.dll
+dlls/srvcli/arm64ec-windows/srvcli.dll
+dlls/uiribbon/arm64ec-windows/uiribbon.dll
+dlls/updspapi/arm64ec-windows/updspapi.dll
+dlls/wdscore/arm64ec-windows/wdscore.dll
+dlls/wimgapi/arm64ec-windows/wimgapi.dll
+dlls/winbio/arm64ec-windows/winbio.dll
+dlls/wmphoto/arm64ec-windows/wmphoto.dll
+dlls/wofutil/arm64ec-windows/wofutil.dll
+dlls/wsdapi/arm64ec-windows/wsdapi.dll
+dlls/wsnmp32/arm64ec-windows/wsnmp32.dll
+dlls/wuapi/arm64ec-windows/wuapi.dll
+dlls/xolehlp/arm64ec-windows/xolehlp.dll
+dlls/gamingtcui/arm64ec-windows/gamingtcui.dll
+dlls/appxdeploymentclient/arm64ec-windows/appxdeploymentclient.dll
+dlls/windows.media.speech/arm64ec-windows/windows.media.speech.dll
+dlls/windows.devices.bluetooth/arm64ec-windows/windows.devices.bluetooth.dll
+dlls/windows.devices.usb/arm64ec-windows/windows.devices.usb.dll
+dlls/windows.media.playback.mediaplayer/arm64ec-windows/windows.media.playback.mediaplayer.dll
+dlls/windows.security.authentication.onlineid/arm64ec-windows/windows.security.authentication.onlineid.dll
+dlls/windows.ui.xaml/arm64ec-windows/windows.ui.xaml.dll

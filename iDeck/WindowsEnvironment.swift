@@ -23,9 +23,9 @@ class WindowsEnvironment {
     }
 
     /// Wine's log channels for every session (see configureWine).
-    static let wineDebugChannels = "err+all,err-ole,err-winediag,fixme-all,warn-all,trace+process,trace+loaddll"
+    static let wineDebugChannels = "err+all,err-virtual,err-ole,err-winediag,fixme-all,warn-all,trace+process,trace+loaddll"
     /// WoW64 default: keep error and process diagnostics, but avoid one log event per PE DLL load.
-    static let wow64WineDebugChannels = "err+all,err-ole,err-winediag,fixme-all,warn-all,trace+process"
+    static let wow64WineDebugChannels = "err+all,err-virtual,err-ole,err-winediag,fixme-all,warn-all,trace+process"
 
     
     
@@ -118,7 +118,13 @@ class WindowsEnvironment {
             Self.keepSteamFromReopeningLauncher(game: game, appID: steamAppID)
             BethesdaINI.ensure(game: game, prefix: MadeiraDock.prefix)
         }
-        let binary = bethesdaGame ?? vulkanOrRequested
+        UnrealStartupMovies.ensure(steamAppID: steamAppID, installFolder: steamInstallDirectory, prefix: MadeiraDock.prefix)
+        RockstarLauncher.prepareLaunch()
+        let unrealProgram = bethesdaGame == nil ? UnrealEngine.shippingProgram(behind: vulkanOrRequested) : nil
+        if let unrealProgram {
+            SteamLog.event("[unreal] starter \(vulkanOrRequested.lastPathComponent) skipped: starting \(unrealProgram.lastPathComponent) directly")
+        }
+        let binary = bethesdaGame ?? unrealProgram ?? vulkanOrRequested
         FirefoxCompatibility.prepare(for: binary)
         guard Self.sessionsThisRun == 0 || !Self.oneSessionPerRun else {
             SteamLog.event("[session-once] launch held: \(Self.sessionsThisRun) session(s) already ran in this app run")
@@ -193,7 +199,20 @@ class WindowsEnvironment {
         // DLLs the program needs that Wine will not find, or built for another
         // architecture: logged now, added to the reason if the session ends early.
         DependencyCheck.last = nil
-        let launchArguments = parsedArguments + engineSwitch.filter { !parsedArguments.contains($0) }
+        var launchArguments = parsedArguments + engineSwitch.filter { !parsedArguments.contains($0) }
+        if let steamAppID, UnrealStartupMovies.steamAppIDs.contains(steamAppID),
+           !launchArguments.contains(where: { $0.lowercased().hasPrefix("-ini:engine:") }) {
+            launchArguments.append(UnrealStartupMovies.iniSwitch)
+        }
+        // As the Dock start: an Unreal game with the SteamVR plugin looks for no headset.
+        if let gameFolder = steamInstallDirectory ?? (unrealProgram != nil ? vulkanOrRequested.deletingLastPathComponent() : nil),
+           FileManager.default.fileExists(atPath: gameFolder.appendingPathComponent("Engine/Binaries/ThirdParty/OpenVR").path),
+           !launchArguments.contains(where: { $0.lowercased() == "-nohmd" }) {
+            launchArguments.append("-nohmd")
+        }
+        if let lighter = UnrealEngine.performanceSwitch(program: binary, arguments: launchArguments) {
+            launchArguments.append(lighter)
+        }
         let architectureTranslator = BoxTranslator()
         // As Madeira's launch: the JIT pool from StikJITHelper, exported, and the
         // debugger detached, before the wineserver and Wine start.
@@ -207,6 +226,8 @@ class WindowsEnvironment {
           // 3.4: Microsoft's XACT for a game whose recommendation asks for it (Bully).
           if let program = AutoDLLManager.nativeXACTProgram {
               SteamLog.event("[xact] " + AutoDLLManager.provideNativeXACT(program: program, prefix: MadeiraDock.prefix))
+          } else {
+              AutoDLLManager.clearNativeXACT()
           }
           // As Madeira's Dock launch (ContentView): measure the game's own fixed-base
           // exe first, so the pool is placed above it. iDeck never did, so a 64-bit

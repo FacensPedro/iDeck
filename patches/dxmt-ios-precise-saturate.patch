@@ -1,0 +1,65 @@
+diff --git a/src/airconv/nt/dxbc_converter_base.hpp b/src/airconv/nt/dxbc_converter_base.hpp
+index 641f0c8..4c7b6e3 100644
+--- a/src/airconv/nt/dxbc_converter_base.hpp
++++ b/src/airconv/nt/dxbc_converter_base.hpp
+@@ -10,6 +10,7 @@
+ #include "air_builder.hpp"
+ #include "tl/generator.hpp"
+ #include "ftl.hpp"
++#include <cstdlib>
+ 
+ namespace dxmt::dxbc {
+ 
+@@ -183,13 +184,27 @@ public:
+   void StoreOperandHull(const DstOperandOutput &DstOp, llvm::Value *Value);
+   void StoreOperandHull(const DstOperandIndexableOutput &DstOp, llvm::Value *Value);
+ 
++  /* iDeck: the _sat modifier. D3D11 gives 0 for a NaN; "air.fast_saturate" lets it
++   * through, and a NaN that reaches the render target is a black block on screen. The
++   * precise max/min (as ml1382 uses for min/max) return the number. DXMT_PRECISE_SATURATE=0
++   * restores the fast one. */
++  llvm::Value *
++  Saturated(llvm::Value *Value) {
++    using llvm::air::AIRBuilder;
++    const char *fast = getenv("DXMT_PRECISE_SATURATE");
++    if (fast && fast[0] == '0')
++      return air.CreateFPUnOp(AIRBuilder::saturate, Value);
++    auto Low = air.CreateFPBinOp(AIRBuilder::fmax, Value, llvm::ConstantFP::get(Value->getType(), 0.0), false);
++    return air.CreateFPBinOp(AIRBuilder::fmin, Low, llvm::ConstantFP::get(Value->getType(), 1.0), false);
++  }
++
+   void
+   StoreOperand(const DstOperand &DstOp, llvm::Value *Value, bool Saturate = false) {
+     std::visit(
+         [=, this](auto &DstOp) {
+           auto Value_ = Value;
+           if (DstOp._.write_type == OperandDataType::Float && Saturate)
+-            Value_ = air.CreateFPUnOp(llvm::air::AIRBuilder::saturate, Value);
++            Value_ = Saturated(Value);
+           this->StoreOperand(DstOp, Value_);
+         },
+         DstOp
+@@ -202,7 +217,7 @@ public:
+         [=, this](auto &DstOp) {
+           auto Value_ = ValueVec4;
+           if (DstOp._.write_type == OperandDataType::Float && Saturate)
+-            Value_ = air.CreateFPUnOp(llvm::air::AIRBuilder::saturate, ValueVec4);
++            Value_ = Saturated(ValueVec4);
+           this->StoreOperand(DstOp, this->MaskSwizzle(Value_, DstOp._.mask));
+         },
+         DstOp
+diff --git a/src/dxmt/dxmt_shader_cache.cpp b/src/dxmt/dxmt_shader_cache.cpp
+index 7bc516c..cb0bd95 100644
+--- a/src/dxmt/dxmt_shader_cache.cpp
++++ b/src/dxmt/dxmt_shader_cache.cpp
+@@ -62,7 +62,9 @@ ShaderCache::ShaderCache(WMTMetalVersion metal_version) {
+   std::string path = GetDXMTShaderCacheDirectory();
+   /* madeira ml1382: shaders built with DXMT_PRECISE_MINMAX=0 (fast min/max) get their own file */
+   path += str::format("shaders_", (unsigned int)metal_version,
+-                      env::getEnvVar("DXMT_PRECISE_MINMAX") == "0" ? "_fastminmax" : "", ".db");
++                      env::getEnvVar("DXMT_PRECISE_MINMAX") == "0" ? "_fastminmax" : "",
++                      /* iDeck: shaders cached before the precise saturate are built again */
++                      env::getEnvVar("DXMT_PRECISE_SATURATE") == "0" ? "" : "_sat", ".db");
+   scache_writer_ = WMT::CacheWriter::alloc_init(path.c_str(), kDXMTShaderCacheVersion);
+   scache_reader_ = WMT::CacheReader::alloc_init(path.c_str(), kDXMTShaderCacheVersion);
+   cache_path_ = path;

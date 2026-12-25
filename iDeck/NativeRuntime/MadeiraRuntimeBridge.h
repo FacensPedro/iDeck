@@ -55,6 +55,8 @@ bool ideck_wineprocess_available(void);
 bool ideck_wineprocess_running(void);
 bool ideck_wineprocess_thread_finished(void);
 bool ideck_wineprocess_request_close(void);
+// Presses the virtual keys together (the first goes down first), holds them briefly, releases them in reverse.
+bool ideck_wineprocess_press_keys(const int *keys, int count);
 // Only complete after both Wine's guest thread and its wineserver have exited.
 bool ideck_runtime_complete_session(void);
 bool ideck_wineprocess_last_exit_code(int32_t *code);

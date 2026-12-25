@@ -148,6 +148,13 @@ class SteamSession {
                     } catch SteamError.connectionTimeout {
                         SteamLog.trace("Timeout on attempt \(attempt) — will try different server")
                         lastError = SteamError.connectionTimeout
+                    } catch SteamError.logonDenied(let code) where SteamError.signInExpiredCodes.contains(code) && renewed && attempt < 3 {
+                        // A second refusal right after the renewal is often a CM that still
+                        // holds the account's last session: wait longer and try another server
+                        // before telling the person the sign-in is gone.
+                        lastError = SteamError.logonDenied(code)
+                        SteamLog.event("[steam-session] logon refused again (EResult \(code)): waiting, then another server")
+                        try? await Task.sleep(nanoseconds: 4_000_000_000)
                     } catch SteamError.logonDenied(let code) where SteamError.signInExpiredCodes.contains(code) && !renewed {
                         // 3.3.1: "no longer valid" was said at the first refusal. Valve's client in
                         // a game session renews the account's token, and a CM can refuse for a

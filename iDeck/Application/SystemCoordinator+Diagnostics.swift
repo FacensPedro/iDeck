@@ -6,6 +6,34 @@ import UIKit
 import Darwin
 
 extension SystemCoordinator {
+    /// The runtime names each Steam game's log under Documents/logs with a hard link to
+    /// madeira-log.txt. iDeck appends every session to that one file, so each name showed
+    /// every session and the Files app listed the same log four times. Before a launch,
+    /// a log that has its own name in logs/ is left there alone and madeira-log.txt starts
+    /// empty; names in logs/ that are the same file are reduced to one.
+    static func separateSessionLogs(_ url: URL) {
+        guard !ideck_wineprocess_running(), !ideck_wineserver_running() else { return }
+        let fm = FileManager.default
+        func inode(_ file: URL) -> UInt64? {
+            (try? fm.attributesOfItem(atPath: file.path)[.systemFileNumber] as? NSNumber)?.uint64Value
+        }
+        let folder = url.deletingLastPathComponent().appendingPathComponent("logs", isDirectory: true)
+        // The game's own program (…-Shipping) is preferred over its launcher stub.
+        let names = ((try? fm.contentsOfDirectory(atPath: folder.path)) ?? [])
+            .filter { $0.hasSuffix(".txt") }
+            .sorted { a, b in
+                let first = a.contains("Shipping"), second = b.contains("Shipping")
+                return first == second ? a > b : first
+            }
+        var kept = Set<UInt64>()
+        for name in names {
+            let file = folder.appendingPathComponent(name)
+            guard let number = inode(file) else { continue }
+            if !kept.insert(number).inserted { try? fm.removeItem(at: file) }
+        }
+        if let current = inode(url), kept.contains(current) { try? fm.removeItem(at: url) }
+    }
+
     static func rotateWineLogIfLarge(_ url: URL) {
         guard !ideck_wineprocess_running(), !ideck_wineserver_running(),
               let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value,
@@ -90,6 +118,7 @@ extension SystemCoordinator {
             wineLogStartOffset = nil
             return
         }
+        Self.separateSessionLogs(url)
         Self.rotateWineLogIfLarge(url)
         let path = url.path
         let attributes = try? FileManager.default.attributesOfItem(atPath: path)

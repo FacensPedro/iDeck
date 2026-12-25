@@ -167,6 +167,17 @@ extension AutoDLLManager {
     /// XACT 3.1 and the XAudio2 it plays through (32-bit; XACT 3.1's games are).
     static let nativeXACTModules = ["xactengine3_1", "xaudio2_1"]
 
+    /// Where Microsoft's XACT DLLs wait for the next Wine start (Documents/xact32).
+    static var nativeXACTFolder: URL {
+        (FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())).appendingPathComponent("xact32", isDirectory: true)
+    }
+
+    /// A game that does not ask for Microsoft's XACT gets Wine's: the folder is emptied.
+    static func clearNativeXACT() {
+        try? FileManager.default.removeItem(at: nativeXACTFolder)
+    }
+
     /// Puts Microsoft's XACT 3.1 and XAudio2 2.1, from the cached DirectX runtime, in the
     /// prefix's 32-bit system folder, where their COM classes point, and makes Wine
     /// prefer them for `program` only (AppDefaults; every other program keeps Wine's).
@@ -188,20 +199,33 @@ extension AutoDLLManager {
             return "\(program): Microsoft's DirectX runtime is still downloading; Wine's XACT is used this time"
         }
         let fm = FileManager.default
-        let system = prefix.appendingPathComponent("drive_c/windows/syswow64", isDirectory: true)
+        // Not in syswow64 itself: Madeira links Wine's builtins over that folder at every
+        // session start. The folder below is linked over them afterwards (iDeck's patch of
+        // WineProcessBridge.m, ideck-vcruntime-wow64.patch).
+        let system = nativeXACTFolder
+        try? fm.removeItem(at: system)
+        try? fm.createDirectory(at: system, withIntermediateDirectories: true)
         var placed: [String] = []
+        var why: [String] = []
         for module in nativeXACTModules {
             let source = cacheFolder(directX, machine: 0x014C).appendingPathComponent(module + ".dll")
             let target = system.appendingPathComponent(module + ".dll")
-            guard isValidDLL(source, machine: 0x014C) else { continue }
+            guard fm.fileExists(atPath: source.path) else { why.append("\(module): not in the cache"); continue }
+            guard isValidDLL(source, machine: 0x014C) else { why.append("\(module): cached file is not a valid x86 DLL"); continue }
             if let a = try? Data(contentsOf: source), let b = try? Data(contentsOf: target), a == b {
                 placed.append(module)
                 continue
             }
             try? fm.removeItem(at: target)
-            if (try? fm.copyItem(at: source, to: target)) != nil { placed.append(module) }
+            do {
+                try fm.copyItem(at: source, to: target)
+                placed.append(module)
+            } catch {
+                why.append("\(module): copy failed (\(error.localizedDescription))")
+            }
         }
-        guard !placed.isEmpty else { return "\(program): Microsoft's XACT is not in the DirectX runtime cache" }
+        if !why.isEmpty { AppLog.record("[xact] \(program): " + why.joined(separator: "; ")) }
+        guard !placed.isEmpty else { return "\(program): Microsoft's XACT could not be placed (" + (why.first ?? "no module") + ")" }
         guard wine_process_is_running() == 0, wineserver_is_running() == 0 else {
             return "\(program): Microsoft's XACT placed, but a Windows session is running; Wine prefers it from the next start"
         }

@@ -175,9 +175,9 @@
       "examples": [
         "iDeck/GameSessionView.swift",
         "iDeck/NativeRuntime/WineMono.swift",
-        "iDeck/SystemCoordinator.swift"
+        "iDeck/PowerShellRuntime.swift"
       ],
-      "files": 4,
+      "files": 5,
       "framework": "Combine",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -230,7 +230,7 @@
         "iDeck/Application/SystemCoordinator+Dock.swift",
         "iDeck/Application/SystemCoordinator+JIT.swift"
       ],
-      "files": 39,
+      "files": 40,
       "framework": "Darwin",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -289,7 +289,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 70,
+      "api_symbols": 69,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -510,9 +510,9 @@
       "examples": [
         "iDeck/ExternalDrives.swift",
         "iDeck/MainView.swift",
-        "iDeck/Presentation/Settings/ConsoleBIOSSettingsView.swift"
+        "iDeck/Presentation/Settings/JITSetup.swift"
       ],
-      "files": 6,
+      "files": 5,
       "framework": "UniformTypeIdentifiers",
       "group": "Files & storage",
       "linked_by_madeira": false,
@@ -657,7 +657,7 @@
         "iDeck/NativeRuntime/Bridges/BenchmarkBridge.mm",
         "iDeck/NativeRuntime/Bridges/NativeRuntimeDiagnostics.mm"
       ],
-      "files": 7,
+      "files": 6,
       "framework": "Metal",
       "group": "Graphics",
       "linked_by_madeira": true,
@@ -737,10 +737,9 @@
       "audit_note": "",
       "examples": [
         "iDeck/NativeRuntime/WindowsRendererView.swift",
-        "iDeck/Runtime/Consoles/ConsoleLaunch.swift",
         "iDeck/SystemCoordinator.swift"
       ],
-      "files": 3,
+      "files": 2,
       "framework": "QuartzCore",
       "group": "Graphics",
       "linked_by_madeira": true,
@@ -763,7 +762,7 @@
         "iDeck/BugReportView.swift",
         "iDeck/EASignIn.swift"
       ],
-      "files": 57,
+      "files": 56,
       "framework": "SwiftUI",
       "group": "Interface",
       "linked_by_madeira": false,
@@ -780,7 +779,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 25,
+      "api_symbols": 18,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -788,7 +787,7 @@
         "iDeck/Application/SystemCoordinator+JIT.swift",
         "iDeck/Application/SystemCoordinator+Launch.swift"
       ],
-      "files": 40,
+      "files": 39,
       "framework": "UIKit",
       "group": "Interface",
       "linked_by_madeira": false,
@@ -799,7 +798,7 @@
         "UIApplication",
         "UIImage",
         "UIView",
-        "UIWindow"
+        "UIDevice"
       ],
       "used": true,
       "used_via": "iDeck"
@@ -944,7 +943,7 @@
         "iDeck/EpicAPI.swift",
         "iDeck/EpicDownloader.swift"
       ],
-      "files": 15,
+      "files": 16,
       "framework": "CryptoKit",
       "group": "Security",
       "linked_by_madeira": false,

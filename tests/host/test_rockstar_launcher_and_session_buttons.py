@@ -20,6 +20,13 @@ class RockstarLauncherTests(unittest.TestCase):
         self.assertIn('name: "InstallFolder"', body)
         self.assertIn('static let installFolder = "Program Files/Rockstar Games/Launcher"', body)
 
+    def test_registry_repaired_and_other_games_get_launcher_settings(self):
+        for name in ("Application/SystemCoordinator+Dock.swift", "WindowsEnvironment.swift"):
+            self.assertIn("RockstarLauncher.prepareLaunch()", (ROOT / "iDeck" / name).read_text())
+        recs = (ROOT / "iDeck" / "GameRecommendations.swift").read_text()
+        self.assertIn('id: "rockstar-launcher"', recs)
+        self.assertIn("if steamAppID.map(rockstarAppIDs.contains) == true { return rockstar }", recs)
+
     def test_not_a_store(self):
         start = COORD.index("enum StoreClient: String, CaseIterable {")
         self.assertNotIn("rockstar", COORD[start:start + 120].lower())

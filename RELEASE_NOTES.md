@@ -1,98 +1,57 @@
 ## What's Changed
-### 32-bit games
-- A 32-bit program gets its own exceptions again. In a 32-bit process the ARM64EC ntdll handed an exception to WoW64 only through an x64 thunk, which needs the x64 emulator that such a process does not load, so the step was skipped: the 32-bit translator never turned the fault into the program's exception, and a program that handles its own faults died instead (Sonic Adventure 2 on a null read, c0000005; Ubisoft Connect, needed by Assassin's Creed IV Black Flag, on its own breakpoint, c000001d). ntdll now calls WoW64 directly with the ARM64 context, as Wine does on an ARM64 host, and passes the program's exception to its 32-bit dispatcher. MADEIRA_WOW_DIRECT_EXCEPTIONS=0 turns it off; the Wine log shows [wow-direct] for each exception passed.
-
-### Consoles
-- Xbox: covers come first from xemu's own list (the covers xemu.app shows), by the title ID in the game's default.xbe; Xbox games added before are looked up again. A cover that is the whole case scan (back, spine and front) shows its front on the tile, not the back and the spine.
-- Xbox 360: covers are the ones XeniOS shows (x360db's box art, by the game's title ID, or by name without one); games added before are looked up again.
-- Xbox 360: games run exclusively through Xenia (XeniaCore.framework, built from the XeniOS fork for iOS), embedded in iDeck and using its native Metal renderer and ARM64 translator. Windows Xenia under Wine is no longer used as a fallback. Xenia shares iDeck's process-level JIT permission: if JIT is already active, it starts directly; otherwise iDeck requests JIT with the method chosen in Settings before launching. When the game exits, iDeck returns to the library.
-- Xbox: games run natively inside iDeck, without Wine, on the emulation core of DukeX (xemu for iOS, GPL-2.0; its license and source are named in the IPA). None of DukeX's interface is used; a button on the game's screen leaves the game. One original Xbox game per start of iDeck: to play another, close iDeck and open it again.
-- JIT menu, as Madeira's: Settings › JIT & Debugging picks Automatic, StikDebug or Built-in StikJIT, and JIT setup holds the pairing, LocalDevVPN and each method's checks. The initial setup offers each way in with its steps. iDeck does not change methods by itself after a failure; Hedgehog returns to iDeck once its debugger is attached.
-- On iOS 27, Built-in StikJIT can pair the device from iDeck itself, without a computer (Settings › Privacy & Security › Developer Mode › Pair with iDeck), using the pairing library ported from Madeira (Rust, idevice).
-- Xbox and Xbox 360 games show their name only: the file name's region, languages and dump tags ("(USA, Europe) (En,Fr,De,Es,It)") are left out.
-- A .zip or .7z iDeck unpacks (a game or system files) is kept: 3.3 deleted it once its contents were in place.
-- A game being imported is a tile on the Installed page with its name (without .zip or .7z) and the unpacking's percentage, read from the .7z and .zip unpackers as they write. If iDeck is closed during the import, the game is still there when it opens again and its import starts over. A .zip holding one disc image is unpacked once, not twice.
-- Settings › Consoles › BIOS, Xbox: the boot ROM is called MCPX and the hard disk image HDD.
-- Importing a game no longer turns off Settings › Consoles › BIOS › Install BIOS.
-- Uninstalling a console game no longer closes iDeck: the game leaves the list at once and its files are deleted in the background.
-- Nothing is written on a console game's cover any more: no title over a picture that did not load, no console name on the plain tile; the name stays under the tile.
-- Settings › Consoles › BIOS: no line after an install (the rows say what is installed), only a failure.
-- When a console game's session ends, the emulator's own log (xenia.log and the others) goes into iDeck's log, so Bugs & logs says why an emulator stopped ("Unhandled Exception in Xenia" names no cause on screen).
-
-### .zip files
-- Names from Windows' zips (DOS code page 437, accented letters) are read as such; two entries whose names came out alike no longer fail the whole archive; and a failure says which file and why (incomplete or split .zip, data that does not inflate, storage full, encryption or Deflate64) instead of "The .zip file is damaged" for all of them. A file iCloud Drive (or another provider) has not finished downloading is downloaded first; a .zip unpacked in the temporary folder no longer fails on every file as an "unsafe path"; a .7z or RAR with a .zip name is recognised by its first bytes (a .7z is unpacked as one, a RAR says so); and a .zip without its central directory (a download cut short) is unpacked from its entries' own headers, as far as they go.
-
-### Store games
-- Games with Capcom's Enigma Protector DRM cannot be installed, as with Easy Anti-Cheat games: Resident Evil (1996), Resident Evil 2 (1998), Resident Evil 3: Nemesis, Resident Evil 5, Dino Crisis and Dino Crisis 2, Monster Hunter Rise, Monster Hunter Stories and Stories 2: Wings of Ruin, Ghost Trick: Phantom Detective, Dead Rising Deluxe Remaster, Onimusha: Warlords and Onimusha 2: Samurai's Destiny, Street Fighter 30th Anniversary Collection, the Mega Man Zero/ZX, Battle Network Vol. 1 and Vol. 2 and Star Force Legacy Collections, Apollo Justice: Ace Attorney Trilogy, Ace Attorney Investigations Collection, MARVEL vs. CAPCOM Fighting Collection: Arcade Classics, Capcom Arcade Stadium and Capcom Arcade 2nd Stadium, Capcom Fighting Collection 2, STRIDER and Breath of Fire IV. They are matched on their whole title, so other games of the same series stay installable; the plain names Resident Evil, Resident Evil 2 and Resident Evil 3 are blocked only on GOG, where the classics are sold, since Steam uses them for the 2002 remaster and the remakes. Steam games listed by Steam's "Enigma Protector" curator are blocked too: iDeck reads that list from Steam once a week, so a game added there is blocked without an iDeck update.
-
-### Steam
-- Steam's copy of an EA game that iDeck cannot give its EA session (not signed in to EA in iDeck, or the EA account does not have the game because it is not linked to Steam) says so and how to fix it before starting, instead of Windows' "There is no Windows program configured to open this type of file" (Burnout Paradise Remastered). A Steam copy linked to the EA account is now found: iDeck looked for it only among the games bought in EA's own store, while EA lists a Steam purchase under its Steam storefront (with its own offer per edition), so a linked Burnout Paradise Remastered was still reported as missing from the EA account.
-- "Your Steam sign-in is no longer valid" no longer comes at Steam's first refusal: iDeck asks Steam for a renewed sign-in (as Valve's client does; its game sessions renew the account's token) and tries once more on another server, keeping the renewed token. The message stays only when Steam refuses the sign-in itself.
-
-### Recommended settings
-- A game built for AVX/AVX2 gets AVX translation from its first start: iDeck reads the game's program once (a compiler that targets AVX leaves VZEROUPPER after every function using the 256-bit registers) instead of waiting for the game to stop on an illegal instruction and turning it on at the next start. Steam games started through Valve's client are read by the largest program in their folder.
-- A game started through Steam's own client (Madeira Dock) gets its recommended settings again: the launch passed only the game's folder, and the settings were looked up by folder only with an App ID, so every such game ran with the standard ones. Bully: Scholarship Edition stayed on its loading screen without its DirectDraw setting (no OpenGL); Assassin's Creed IV Black Flag and the others were affected too.
-- Bully: Scholarship Edition has sound: it plays everything through XACT 3.1, and Wine's own XACT gave it only silence. Its recommended settings now put Microsoft's XACT 3.1 and XAudio2 2.1, from the DirectX runtime iDeck already downloads from Microsoft, in the prefix and have Wine use them for Bully.exe only. The DirectX runtime's DLLs are unpacked again (the unpacker refused a list of more than 64 names, and the runtime's is 91, so none were unpacked and every game that needed one went without it).
-
+- DirectX 11 shaders: a possible cause of black blocks around characters (Spyro) is fixed.
+- Rockstar Games Launcher: settings for more Rockstar games, registry repaired before each start, and its own page in Settings > Stores; the install button now runs Rockstar's installer when iDeck cannot open it.
+- Unreal Engine 4/5: the game's starter program is skipped, games with the SteamVR plugin look for no headset, and an optional performance mode is in Settings.
+- DirectX 11 games that busy-wait for the GPU use less processor time.
+- Spyro: black dots on the ground — anti-aliasing and normal shadows are back; skin shading and heat-haze are off against the black blocks.
+- On-screen controller: fixed controls that stopped answering after leaving the game screen or the app.
+- Spyro: depth of field, motion blur and other effects are also turned off at game start, against the black blocks around characters.
+- 68 more Windows DLLs for 64-bit games and launchers (web control, printing, speech, database, device classes).
+- Game logs are no longer listed several times: one log per session.
+- Spyro: the 3D picture is drawn at 70% with lighter shadows, for a better frame rate.
+- Less Wine logging during games.
 ### Library
-- Every game starts with its helper processes kept running (a launcher, the game it starts, a program it waits for), as installers already did; the game's "Keep helper processes running" switch is gone.
-- The library has a plain black background on every page: the selected game's cover no longer sits behind it.
-- The library is one tab, with Home (the installed games) and Library (the stores) chosen at the middle of its top; it opens on Home. Home groups games by Windows, Xbox and Xbox 360: a category shows once it has a game (the first Xbox game adds Xbox), and each can be minimized.
-- Updates is a tab of the sidebar instead of a page in Settings.
+- Home lists the installed games; the Steam, GOG, Epic and EA symbols sit under it in the sidebar. The top Home/Library switch, the store tiles and the + tile are gone.
+- Windows programs are no longer installed from a .exe or .msi file.
+- Updates is a tab of the sidebar.
+- The Delete downloaded files button is the same size as Install.
 
-### Consoles (0.4.0)
-- Xbox 360: Xenia uses iDeck's own on-screen controller (the same one Windows games get) instead of XeniOS's overlay, when the core carries the hook (patches/xenia/xenia-ideck-pad.patch; the core must be republished) and no hardware controller is connected.
-- Xbox 360 covers load for games imported from an archive.
-- Xbox: the pipeline cache is a file (it was a directory, which failed with "Is a directory"), launch reservations are freed before the core starts, and the core's output is logged while it runs, with snapshots at 20 and 75 seconds.
-- The quit button of Xenia and DukeX closes iDeck, since these cores own the process and cannot hand it back.
-- Xbox: the core detaches the debugger once its JIT region is prepared, as DukeX's own app does; keeping it attached sent every code copy through the debugger and left the game on the Xbox logo.
+### Steam and games
+- A Steam game started while iDeck must reopen first (after another Windows session) starts by itself in the new iDeck, without pressing Play again.
+- Resuming a paused Steam install no longer checks every downloaded file again.
+- If every saved Steam server refuses the connection (-1011), iDeck fetches Steam's current list and tries again.
+- A second Steam sign-in refusal right after the renewal now waits and tries another server before saying the sign-in is no longer valid.
+- Bully: Scholarship Edition gets working sound (XACT 3.1) and its DirectX runtime is fetched while it installs.
+- EA games: when EA refuses the licence (the game says too many computers used the account recently), iDeck logs EA's reason and says so, instead of blaming the game's registry.
+- Burnout Paradise Remastered: full code checks are turned on for its in-place code decryption.
+- Sonic Adventure 2: its launcher crashes on a write into translated code; full code checks now turn on for the game even when the crash only ends the launcher.
+- Closing a game that ignores Alt+F4 (Spyro Reignited Trilogy): each retry holds the keys longer, and the close log says whether the game or wineserver is still running.
+- Unreal Engine 4 games that bundle OpenVR start with -nohmd: Spyro Reignited Trilogy crashed inside openvr_api.dll right after its intro video.
+- Spyro Reignited Trilogy: the Game.ini that skips its start-up movies was only written for games started without Steam's client; it is now written for the Steam client start as well.
+- Spyro Reignited Trilogy: its intro videos (drawn four times with a grey band) are moved into a folder beside them, so the game skips them; moving them back restores them.
+- Spyro Reignited Trilogy: some screen effects (bloom, ambient occlusion, tiled lighting and others) are turned off to try to remove the black blocks over the picture.
+- The bug report lists the games that failed more than once and the usual cause (the game, the runtime, the store or iDeck).
+- One performance panel (FPS, CPU, memory, frame time) at the top right of the game, switched on or off at once from Settings or the game's menu.
+- On-screen controller: lighter presses, a dark base under every control, and L3/R3 as a quick tap on the sticks.
+- On-screen controller: the D-pad arrows and A/B/X/Y each have their own round base instead of one shared circle.
+- On-screen controller: the three buttons under it now switch window (Alt+Tab), close the game (with a confirmation) and open the settings; the top-left menu button is hidden while the controller is shown.
+- On-screen controller: quick taps on the D-pad, A/B/X/Y, LB/RB and LT/RT now reach the game.
+- Madeira switches are set per game (Minecraft Dungeons, Black Ops III, Overwatch 2, Unity, 32-bit and Steam games); three experimental ones (AMD instructions, thread lock, shared-memory wait) are in Settings.
+- 64-bit games get more Windows DLLs: video and audio decoders, crypto and signature providers, task scheduler, scripting and shell helpers.
+- Settings, Experimental: an optional fast x86/x64 translation (off by default); it can speed games up and can make some crash.
+- Key bar over the game (Alt+Tab, Alt+Enter, Win, Insert), switched on in Settings.
+- Spyro Reignited Trilogy: its start-up movies are skipped, because the intro video stopped the game on the Activision logo.
+- The "no game frame" warning waits longer for Steam games and does not return once a frame was drawn.
 
-### Archives (0.4.0)
-- .rar archives are unpacked with UnRAR (in parallel when the archive is not solid), like .zip and .7z.
-- Big .zip entries (16 MB and over) are inflated while the previous block is being written, which makes unpacking faster.
+### Controls and menu
+- The touch screen and the on-screen controller are never on together; the controller's Guide button is a house.
+- The on-screen controller answers touches again: each control's touch area is measured in the controller's own space instead of the screen's, so a mismatch can no longer make every touch fall through to the game.
+- The in-game menu is a card; Edit Controls moves, resizes and sets the opacity of each on-screen control.
 
-### In-game menu (0.4.0)
-- The in-game menu is a card like XeniOS's pause menu.
-- Edit Controls: each on-screen control can be moved, resized and given its own opacity.
-- A Steam game's achievements are shown in the menu.
-- Performance overlay (Settings › Graphics & Performance): FPS, GPU time and memory over the game, using Metal's HUD, for Windows games and the cores.
-
-### Fallout: New Vegas (0.4.0)
-- xNVSE is installed after the game is installed from Steam, and the game starts with it through nvse_steam_loader.dll.
-
-### Diagnostics
-- The DLL check before a start no longer names AMD's Mantle (mantle64.dll, mantleaxl64.dll), which games load only when present, or wldap32.dll, which the runtime carries, as the cause of a crash.
-- Bugs & logs: the bug report comes first, in one row with its preview button; each log has its own row with round Preview and Copy buttons; Clear logs stands apart and now also deletes the emulators' logs (Xenia and the others) and every game's session log (the logs folder in Files).
-- When a Windows program dies in translated code, iDeck reads the program's bytes at that address from its file on disk and writes them to its log ([guest-code]): the Wine log said "x86 @rip UNREADABLE", and the instruction the 32-bit runtime did not handle (Ubisoft Connect's upc.exe, always at the same place) stayed unknown.
-- A program of a session that dies in translated code while the game keeps going (Ubisoft Connect's upc.exe under Assassin's Creed IV Black Flag) gets its [guest-code] bytes too, not only a launch that failed; and the 32-bit runtime logs each exception it does not hand to the 32-bit program, and why ([wow-rtcs]). upc.exe stops on a breakpoint instruction (int3) that reaches the system as an illegal instruction instead of reaching the program, and these lines show where it is lost.
-- When iOS closes iDeck while it is in the background with the game paused, the next start says so and does not count it as the game's crash (it said "iDeck stopped while the game ran").
-- EA's activation log in iDeck's log leaves out the page's style rules, comments and table header, so only its rows show.
-
-### Builds
-- A pull request builds the same native IPA as main (FEX, Wine, DXMT and Direct3D 12 included, under the same approval), so the IPA can be tried before the merge.
-
-### WoW64 and JIT
-- WoW64 is part of every native build; x64-only packages are no longer supported.
-- The default JIT method is Automatic: StikDebug when it is installed, otherwise the built-in StikJIT.
-- The diagnostic report shows the state of the native runtime.
-
-### Removed
-- PlayStation, PlayStation 2 and PlayStation 3 support was removed.
-- Hedgehog support was removed: JIT is enabled through StikDebug or the built-in StikJIT, and a saved Hedgehog choice becomes Automatic.
+### Setup, sound and PowerShell
+- Shorter first-run setup with a welcome page and one line per step.
+- More Windows audio DLLs and drivers in the x64 runtime, the Media Foundation video processor (msvproc.dll), Video for Windows, the DirectShow ASF and DVD filters and DXVA2, older XInput and DirectInput versions for controllers, and DirectPlay, dxdiagn and Direct3D retained-mode DLLs for older games.
+- PowerShell 7: progress bar, Cancel, update button, and no telemetry.
 
 ### Version
-- Updated the application version to 0.4.0 (build 138).
-
-
-### Steam, Wine and launch lifecycle
-- Steam now uses a stable, installation-local machine identity instead of deriving its client identity from the device's changeable display name. This keeps the same iDeck installation recognizable across launches.
-- Each Wine prefix now stores a persistent iDeck identity in `.ideck-prefix-id`; the normalized prefix path and identity are recorded in the runtime log for diagnostics.
-- Session cleanup now waits for the Wine worker, wineserver and native runtime cleanup to finish before discarding the active session identity. A launcher process exiting by itself no longer causes an active guest session to be treated as finished.
-- EA's `DisplayName field missing from registry` activation dialog is reported as an EA product activation/registry-metadata problem. iDeck does not fabricate product ownership, entitlement or licence registry values.
-- The no-first-frame diagnostic now distinguishes a running Wine worker from graphics presentation readiness and records whether the native display is linked and the frame-present counter is available.
-
-### Dependency scanning
-- PE import parsing now deduplicates imported DLL names with a set, avoiding repeated linear searches while parsing x86 and x64/ARM64EC executables.
-- Dependency traversal uses an indexed queue instead of repeatedly removing the first array element.
-- Game-folder DLL resolution caches case-insensitive directory indexes during each scan, and system DLL names are indexed once rather than checking every system folder for every import.
-- Host regression tests cover the indexed dependency scanner, persistent Steam/prefix identities, session cleanup ordering and EA activation diagnostics.
+- Updated the application version to 0.1.0 (build 140).

@@ -624,6 +624,27 @@ enum GameRecommendations {
         env.MADEIRA_SPAWN_BLOCK = CrashReportClient;UnityCrashHandler;BsSndRpt;CrashSender;CrashReporter;BugSplat;vc_redist;vcredist
         """
 
+    /// Rockstar's other games and the Rockstar Games Launcher itself: the launcher lines of
+    /// the Red Dead Redemption 2 and GTA V Enhanced lists (small graphics rings for the two
+    /// web-based programs, the Rockstar Service through the service manager, the programs
+    /// that keep a Steam session alive), without what belongs to those two games alone.
+    /// Not device-tested on these games.
+    static let rockstar = GameRecommendation(
+        id: "rockstar-launcher", title: "Rockstar Games Launcher games", version: 1,
+        config: """
+        # iDeck's settings for Rockstar Games Launcher and Rockstar's games.
+        # Reset to Recommended, at the bottom of the game's settings, brings them back.
+        env.DXMT_SMALL_RINGS = Launcher.exe;SocialClubHelper.exe
+        env.MADEIRA_EXECREQ_LEAVE = 1
+        env.MADEIRA_WAIT_CHILDREN = 1
+        env.MADEIRA_DOCK_GAME_SCM = 1
+        env.MADEIRA_DOCK_KEEP_ALIVE = Launcher.exe;GTAIV.exe;GTA5.exe;RDR.exe;LANoire.exe;MaxPayne3.exe
+        env.MADEIRA_EC_HOOK_TRACE = 0
+        env.MADEIRA_X64_IMAGE_NOCOPY = 1
+        env.MADEIRA_FREE_DELAY_MS = 2000
+        env.MADEIRA_SPAWN_BLOCK = RockstarErrorHandler;CrashReportClient;CrashReporter;vc_redist;vcredist
+        """)
+
     static let standard = GameRecommendation(
         id: "standard", title: "games without a list of their own", version: 4,
         config: """
@@ -682,7 +703,27 @@ enum GameRecommendations {
         """,
         nativeXACTProgram: "Bully.exe")
 
-    static let all = [bully, rdr2Steam, rdr2Other, gta5EnhancedSteam, gta5EnhancedOther, ghostOfTsushima, godOfWar, horizonZeroDawn,
+    /// Burnout Paradise Remastered (1238080, 32-bit), 2026-12-14: the program keeps its code
+    /// encrypted in a 120 MB section and writes the decrypted code into pages FEX already
+    /// translated from. With FEX's page-protection checks the write faulted on a page the
+    /// runtime had made read-only, the fault reached the game as an access violation
+    /// (0xC0000005, BurnoutPR.exe+0x2b9d4ff) and it never drew a frame. FEX's full code
+    /// checks compare the code itself and do not protect the pages.
+    static let burnoutParadiseRemastered = GameRecommendation(
+        id: "burnout-paradise-remastered", title: "Burnout Paradise Remastered", version: 1,
+        config: """
+        # Madeira's recommended settings for Burnout Paradise Remastered.
+        # Reset to Recommended, at the bottom of the game's settings, brings them back.
+        env.FEX_SMCCHECKS = full
+        env.MADEIRA_EC_HOOK_TRACE = 0
+        \(sharedRuntime)
+        """)
+
+    /// A library Steam game whose recommendation gets Microsoft's XACT: its install starts
+    /// the DirectX runtime's download, so the first launch does not wait for it (about 20 s).
+    static func wantsNativeXACT(steamAppID: Int) -> Bool { steamAppID == bullyAppID }
+
+    static let all = [rockstar, bully, burnoutParadiseRemastered, rdr2Steam, rdr2Other, gta5EnhancedSteam, gta5EnhancedOther, ghostOfTsushima, godOfWar, horizonZeroDawn,
                       darkSoulsRemastered, darkSoulsIII, dragonAgeInquisition, falloutNewVegas, fallout3, blackOps2, blackFlag, crashBandicootNSane, bioshock, standard]
 
     // MARK: Recognising a game
@@ -696,8 +737,13 @@ enum GameRecommendations {
     static let crashBandicootNSaneAppID = 731490
     static let blackFlagAppID = 242050
     static let bullyAppID = 12200
+    static let burnoutParadiseRemasteredAppID = 1238080
     /// BioShock, BioShock Remastered, BioShock 2, BioShock 2 Remastered.
     static let bioshockAppIDs: Set<Int> = [7670, 409710, 8850, 409720]
+
+    /// GTA IV, Max Payne 3, L.A. Noire, Red Dead Redemption, GTA V and the GTA trilogy
+    /// (III, Vice City, San Andreas), which all start the Rockstar Games Launcher.
+    static let rockstarAppIDs: Set<Int> = [12210, 204100, 110800, 2668510, 271590, 1546970, 1546990, 1547000]
 
     /// The recommendation for a game, or nil.
     /// - windowsPath: a program ("C:\Games\GoW\GoW.exe"), or a library Steam
@@ -727,9 +773,11 @@ enum GameRecommendations {
             if blackOps2AppIDs.contains(steamAppID ?? 0) || installFolder == "call of duty black ops ii" { return blackOps2 }
             if steamAppID == crashBandicootNSaneAppID || installFolder == "crash bandicoot - n sane trilogy" { return crashBandicootNSane }
             if steamAppID == bullyAppID || installFolder == "bully scholarship edition" { return bully }
+            if steamAppID == burnoutParadiseRemasteredAppID || installFolder == "burnoutpr" { return burnoutParadiseRemastered }
             if steamAppID == blackFlagAppID || installFolder == "assassin's creed iv black flag" { return blackFlag }
             if bioshockAppIDs.contains(steamAppID ?? 0) || ["bioshock", "bioshock remastered", "bioshock 2",
                 "bioshock 2 remastered"].contains(installFolder ?? "") { return bioshock }
+            if steamAppID.map(rockstarAppIDs.contains) == true { return rockstar }
             return nil
         }
         // A program, wherever it was installed: only the game's own programs, so a
@@ -740,7 +788,7 @@ enum GameRecommendations {
             // GTA V Enhanced (the legacy edition has PlayGTAV.exe too, beside GTA5.exe):
             // inside a Steam library the Steam copy, anywhere else the list for outside Steam.
             let folder = path.lastIndex(of: "\\").map { String(path[..<$0]) } ?? ""
-            guard fileExists(folder + "\\GTA5_Enhanced.exe") else { return nil }
+            guard fileExists(folder + "\\GTA5_Enhanced.exe") else { return rockstar }
             return inSteam ? gta5EnhancedSteam : gta5EnhancedOther
         case "rdr2.exe", "playrdr2.exe":
             return inSteam ? rdr2Steam : rdr2Other
@@ -768,8 +816,16 @@ enum GameRecommendations {
             return blackFlag
         case "bully.exe":
             return bully
+        case "burnoutpr.exe":
+            return burnoutParadiseRemastered
         case "bioshock.exe", "bioshockhd.exe", "bioshock2.exe", "bioshock2hd.exe":
             return bioshock
+        case "playgtaiv.exe", "launchgtaiv.exe", "gtaiv.exe", "playmaxpayne3.exe", "maxpayne3.exe",
+             "playlanoire.exe", "lanoire.exe", "playrdr.exe":
+            return rockstar
+        case "launcher.exe":
+            // Only the Rockstar Games Launcher's own: many programs have this name.
+            return path.lowercased().hasSuffix("\\rockstar games\\launcher\\launcher.exe") ? rockstar : nil
         default:
             return nil
         }

@@ -220,10 +220,22 @@ extension WindowsEnvironment {
         // config (GameRecommendations, env.WINEDEBUG) still overrides this.
         // err:ole and err:winediag repeat harmless probing on every COM call and
         // Bugs & logs already ignores them: they are not written at all.
+        // err:virtual writes a line for every memory protection change: in Spyro about four
+        // lines in ten of the whole log.
         // trace:process and trace:loaddll stay: Bugs & logs lists the programs a
         // session started (SessionProgramsTrace) and an EA game's activation from them.
         setenv("WINEDEBUG", Self.wineDebugChannels, 1)
         setenv("WINEARCH", "win64", 1)
+        // PowerShell 7 is optional; when installed, Wine resolves pwsh.exe through this path.
+        setenv("WINEPATH", "C:\\Program Files\\PowerShell\\7", 1)
+        // No telemetry and no update check from PowerShell or .NET inside the prefix: a game's
+        // script should not wait on the network, and the pinned version is the one tested.
+        setenv("POWERSHELL_TELEMETRY_OPTOUT", "1", 1)
+        setenv("POWERSHELL_UPDATECHECK", "Off", 1)
+        setenv("DOTNET_CLI_TELEMETRY_OPTOUT", "1", 1)
+        setenv("DOTNET_NOLOGO", "1", 1)
+        // Fewer background threads for the .NET garbage collector under the translator.
+        setenv("DOTNET_gcConcurrent", "0", 1)
         setenv("STEAM_COMPAT_CLIENT_INSTALL_PATH", prefix + "/drive_c/Program Files (x86)/Steam", 1)
         
         _ = audioManager.configureAudioSession()

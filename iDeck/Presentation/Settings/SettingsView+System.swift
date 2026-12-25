@@ -99,7 +99,12 @@ extension SettingsView {
         Form {
             settingsSection(title: tr("Controller")) {
                 // 3.1: no controller API choice; iDeck picks it from the controller itself.
-                Toggle(tr("Virtual controller"), isOn: $virtualXboxController)
+                Toggle(tr("Virtual controller"), isOn: Binding(
+                    get: { virtualXboxController },
+                    set: { virtualXboxController = $0; if $0 { touchMouseEnabled = false } }))
+                Toggle(tr("Touch screen"), isOn: Binding(
+                    get: { touchMouseEnabled },
+                    set: { touchMouseEnabled = $0; if $0 { virtualXboxController = false } }))
                 LabeledContent(tr("Connected controller")) {
                     Text(inputManager.isControllerConnected ? inputManager.controllerName : tr("Not connected"))
                         .foregroundStyle(inputManager.isControllerConnected ? .green : .secondary)
@@ -121,10 +126,9 @@ extension SettingsView {
         Form {
             // The everyday choices only; renderers, memory and sync are under Advanced.
             settingsSection(title: tr("Graphics & Performance")) {
-                // 3.4: FPS, GPU time, frame interval and memory over the game.
-                toggleRow(title: tr("Performance overlay (FPS, GPU)"), isOn: $performanceHUD)
-                Text(tr("Shown over the next game you start: Windows games and the Xbox and Xbox 360 cores."))
-                    .font(.footnote).foregroundStyle(.secondary)
+                // FPS, CPU, memory and frame time at the top right of the running game, at once.
+                toggleRow(title: tr("Performance panel"), isOn: $performanceHUD)
+                toggleRow(title: tr("Key bar (Alt+Tab, Alt+Enter, Win, Insert)"), isOn: $keyBarEnabled)
                 // 3.1: always listed. Only a display faster than 60 Hz (ProMotion, 120 Hz)
                 // can choose it; on the others it stays off and locked.
                 let promotion = UIScreen.main.maximumFramesPerSecond > 60
@@ -138,6 +142,22 @@ extension SettingsView {
                 }
                 toggleRow(title: tr("Pause games in the background"), isOn: $pauseGamesInBackground)
                 toggleRow(title: "iDeck Virtual Swap", isOn: $virtualSwap)
+            }
+            // Switches for crashes only some games have; each is off until a game needs it.
+            settingsSection(title: tr("Experimental")) {
+                toggleRow(title: tr("Run AMD instructions (CLZERO, MONITORX, MWAITX)"), isOn: $madeiraAMDInstructions)
+                toggleRow(title: tr("Lock memory setup when threads start and end"), isOn: $madeiraThreadLock)
+                toggleRow(title: tr("Wait while a file is being mapped"), isOn: $madeiraSectionDefer)
+                Text(tr("For a game that crashes with an illegal instruction, one that starts and stops many threads at once, or one that loses data in shared memory. Applies from the next game you start."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                toggleRow(title: tr("Fast x86/x64 translation"), isOn: $madeiraFastTranslation)
+                Text(tr("Games can run faster, but some crash or freeze with it. Turn it off if that happens. Applies from the next game you start."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            settingsSection(title: "Unreal Engine 4 / 5") {
+                toggleRow(title: tr("Performance mode"), isOn: $unrealPerformance)
+                Text(tr("Draws the 3D picture at 70% and turns off motion blur, depth of field, volumetric fog and Unreal Engine 5's Lumen lighting and virtual shadows. Scenes can look darker. Applies from the next game you start."))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             // Each part of a session on its own level; a game's page still wins.
             settingsSection(title: "Resource Governor") {
@@ -226,8 +246,48 @@ extension SettingsView {
                         .foregroundStyle(.orange)
                 }
             }
+            settingsSection(title: tr("PowerShell 7")) {
+                LabeledContent(tr("Version"), value: powershell.installed ? PowerShellRuntimePin.version
+                               : (powershell.outdated ? tr("Older version installed") : tr("Not installed")))
+                Text(tr("PowerShell 7 provides the modern .NET runtime used by Windows tools and scripts. It is separate from Wine Mono and is installed only when requested."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Button {
+                    if powershell.installed {
+                        powershell.remove(in: MadeiraDock.prefix)
+                    } else {
+                        powershell.install(in: MadeiraDock.prefix)
+                    }
+                } label: {
+                    Label(powershell.installed ? tr("Remove PowerShell")
+                          : (powershell.outdated ? tr("Update PowerShell") : tr("Install PowerShell")),
+                          systemImage: powershell.installed ? "trash" : "arrow.down.circle")
+                }
+                .disabled(powershell.busy || wine_process_is_running() != 0 || wineserver_is_running() != 0)
+                if powershell.busy {
+                    VStack(alignment: .leading, spacing: 6) {
+                        if let fraction = powershell.downloadFraction {
+                            ProgressView(value: fraction)
+                        } else {
+                            ProgressView().controlSize(.small)
+                        }
+                        HStack {
+                            Text(powershell.status).font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Button(tr("Cancel")) { powershell.cancel() }.font(.caption)
+                        }
+                    }
+                }
+                if let error = powershell.error {
+                    Text(error).font(.footnote).foregroundStyle(.orange)
+                }
+                Text(tr("The x64 distribution is installed in C:\\Program Files\\PowerShell\\7. Windows processes can resolve pwsh.exe through Wine's WINEPATH."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             memoryPlusSection
         }
+        .task { powershell.refresh(in: MadeiraDock.prefix) }
         .navigationTitle(tr("Windows runtime"))
     }
 

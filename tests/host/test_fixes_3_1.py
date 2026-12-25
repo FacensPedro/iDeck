@@ -59,7 +59,7 @@ class BethesdaDirectLaunch(unittest.TestCase):
                      '"skyrimselauncher.exe": "SkyrimSE.exe"', '"oblivionlauncher.exe": "Oblivion.exe"',
                      '"falloutlauncher.exe": "Fallout3.exe"', '"skyrimlauncher.exe": "TESV.exe"'):
             self.assertIn(pair, env)
-        self.assertIn("let binary = bethesdaGame ?? vulkanOrRequested", env)
+        self.assertIn("let binary = bethesdaGame ?? unrealProgram ?? vulkanOrRequested", env)
 
 
 class FailedSessionWineLog(unittest.TestCase):

@@ -199,6 +199,9 @@ python3 "$ROOT/scripts/apply_madeira_wmi_trace.py" "$DEST"
 # The app can tear down an exited 32-bit program's 4 GB window right after the session.
 python3 "$ROOT/scripts/apply_madeira_wow_reclaim.py" "$DEST"
 
+# One log name per session for a Steam game (logs/ held a link per program).
+python3 "$ROOT/scripts/apply_madeira_session_log.py" "$DEST"
+
 # Wine Staging patch sets and GE-Proton fixes for Windows-side DLLs (patches/wine-compat).
 python3 "$ROOT/scripts/apply_madeira_wine_compat.py" "$DEST"
 

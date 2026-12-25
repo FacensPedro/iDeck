@@ -30,7 +30,7 @@ extension SystemCoordinator {
             // alone does not authorize safely entering jit26_prepare_region.
             if !debuggerAttached {
                 self.wineJITAttemptedDuringAttachment = false
-            } else if detected && !wineReady && !self.nativeCoreOwnsDebugger &&
+            } else if detected && !wineReady &&
                       !self.wineJITPreparationInFlight &&
                       !self.wineJITAttemptedDuringAttachment {
                 // iDeck opened by StikDebug: prepare Wine's pool now, while the
@@ -106,53 +106,6 @@ extension SystemCoordinator {
         launchGeneration &+= 1
         pendingJITLaunch = nil
         jitResume = nil
-    }
-
-    /// Native console cores such as Xenia share iDeck's process. They do not use
-    /// Wine/FEX, so Madeira's Wine pool is not allocated for them. Until a core has
-    /// prepared its own code memory it needs the debugger still attached:
-    /// CS_DEBUGGED, or Wine's pool being ready, is not enough (the game never
-    /// started after iDeck had detached StikDebug).
-    @discardableResult
-    func ensureJITForNativeRuntimeLaunch(_ launch: @escaping () -> Void) -> Bool {
-        guard !isClosingWindowsSession else {
-            setWindowsStatus("Waiting for the previous Windows session to finish…")
-            return false
-        }
-        guard !ideck_wineprocess_running() else {
-            setWindowsStatus("Close the current Windows session before starting a console core.")
-            return false
-        }
-        nativeCoreOwnsDebugger = true
-        if Self.nativeCoreCanStart() {
-            AppLog.record("[jit] native runtime launch accepted: debugger attached")
-            return true
-        }
-        AppLog.record("[jit] native runtime launch waits for the debugger")
-        setWindowsStatus("The console core needs the debugger attached. Opening \(JITMethod.current.title)...")
-        jitRequestStartedAt = nil
-        requestStikDebugJIT()
-        resumeNativeLaunch(launch, generation: launchGeneration, deadline: Date().addingTimeInterval(120))
-        return false
-    }
-
-    static func nativeCoreCanStart() -> Bool {
-        JailbreakEnvironment.providesJIT || (ideck_process_has_jit_permission() && isDebuggerAttached())
-    }
-
-    private func resumeNativeLaunch(_ launch: @escaping () -> Void, generation: Int, deadline: Date) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            guard let self, generation == self.launchGeneration else { return }
-            if UIApplication.shared.applicationState == .active, Self.nativeCoreCanStart() {
-                AppLog.record("[jit] debugger attached: starting the console core")
-                launch()
-            } else if Date() < deadline {
-                self.resumeNativeLaunch(launch, generation: generation, deadline: deadline)
-            } else {
-                AppLog.record("[jit] console core launch dropped: no debugger attached within 120 s")
-                self.setWindowsStatus("The debugger did not attach. Enable JIT with \(JITMethod.current.title) and start the game again.")
-            }
-        }
     }
 
     /// Madeira's readiness: StikJITHelper.ready (CS_DEBUGGED and a live

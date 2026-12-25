@@ -15,8 +15,15 @@ struct SettingsView: View {
     @AppStorage("controllerRightSensitivity") var controllerRightSensitivity = 1.0
     @AppStorage("controllerDeadzone") var controllerDeadzone = 0.10
     @AppStorage(VirtualXboxController.enabledKey) var virtualXboxController = false
+    @AppStorage("touchMouseEnabled") var touchMouseEnabled = true
     @AppStorage(VirtualSwap.enabledKey) var virtualSwap = true
     @AppStorage(GraphicsConfig.performanceHUDKey) var performanceHUD = false
+    @AppStorage(KeyBar.enabledKey) var keyBarEnabled = false
+    @AppStorage(MadeiraOptions.amdInstructionsStorageKey) var madeiraAMDInstructions = false
+    @AppStorage(MadeiraOptions.threadLockStorageKey) var madeiraThreadLock = false
+    @AppStorage(MadeiraOptions.sectionDeferStorageKey) var madeiraSectionDefer = false
+    @AppStorage(MadeiraOptions.fastTranslationStorageKey) var madeiraFastTranslation = false
+    @AppStorage(UnrealEngine.performanceStorageKey) var unrealPerformance = false
     @State var autoDLLNotice: String?
     @AppStorage("wineJITPoolMiB") var wineJITPoolMiB = 560
     @AppStorage(BackgroundDownloads.continuedKey) var continueDownloadsInBackground = true
@@ -36,6 +43,7 @@ struct SettingsView: View {
     @ObservedObject var eaLibrary = EALibrary.shared
     @State var isEASignInPresented = false
     @ObservedObject var externalDrives = ExternalDrives.shared
+    @ObservedObject var powershell = PowerShellRuntime.shared
     @State var isGOGSignInPresented = false
     @State var isEpicSignInPresented = false
     @State var isJITSetupPresented = false
@@ -52,12 +60,6 @@ struct SettingsView: View {
                     NavigationLink { accountsPage } label: {
                         SettingsRow(icon: "square.grid.2x2.fill", color: .blue,
                                     title: tr("Stores"))
-                    }
-                }
-
-                Section(tr("Consoles")) {
-                    NavigationLink { ConsoleBIOSSettingsView() } label: {
-                        SettingsRow(icon: "cpu", color: .green, title: "BIOS")
                     }
                 }
 

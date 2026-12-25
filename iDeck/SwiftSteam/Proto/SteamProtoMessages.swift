@@ -83,12 +83,6 @@ struct ProtobufEncoder {
         writeVarint(UInt64(bitPattern: Int64(value)))
     }
 
-    mutating func writeInt64(fieldNumber: UInt32, value: Int64) {
-        guard value != 0 else { return }
-        writeTag(fieldNumber: fieldNumber, wireType: .varint)
-        writeVarint(UInt64(bitPattern: value))
-    }
-
     mutating func writeBool(fieldNumber: UInt32, value: Bool) {
         guard value else { return }
         writeTag(fieldNumber: fieldNumber, wireType: .varint)

@@ -2,6 +2,7 @@
 // Split from SettingsView.swift (iDeck 3.0 architecture).
 
 import SwiftUI
+import UIKit
 
 extension SettingsView {
     private var steamPage: some View {
@@ -110,8 +111,20 @@ extension SettingsView {
                                 asset: "StoreBadgeEA", assetKeepsColors: true)
                 }
             }
+            Section {
+                NavigationLink { rockstarPage } label: {
+                    RockstarStoreRow()
+                }
+            }
         }
         .navigationTitle(tr("Stores"))
+    }
+
+    private var rockstarPage: some View {
+        RockstarLauncherPage { installer in
+            coordinator.pendingRockstarInstaller = installer
+            dismissSettings()
+        }
     }
 
     private var ubisoftPage: some View {
@@ -200,5 +213,106 @@ extension SettingsView {
             Text(title)
         }
         .textCase(nil)
+    }
+}
+
+/// Rockstar's logo: the icon in the launcher or its installer once one is on the device,
+/// before that the one Rockstar's website serves, and a plain letter when neither loads.
+struct RockstarBadge: View {
+    let size: CGFloat
+    @State private var icon: UIImage?
+
+    var body: some View {
+        Group {
+            if let icon {
+                Image(uiImage: icon).resizable().scaledToFit()
+            } else {
+                AsyncImage(url: URL(string: "https://www.rockstargames.com/favicon.ico")) { image in
+                    image.resizable().scaledToFit()
+                } placeholder: {
+                    Image(systemName: "r.square.fill").resizable().scaledToFit()
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .task {
+            let data = await Task.detached(priority: .utility) { RockstarLauncher.iconData() }.value
+            if let data { icon = UIImage(data: data) }
+        }
+    }
+}
+
+/// The Rockstar line on the Stores page, laid out as the other stores' lines.
+struct RockstarStoreRow: View {
+    @State private var installed = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            RockstarBadge(size: 28)
+            Text("Rockstar Games")
+            Spacer(minLength: 8)
+            Text(installed ? tr("Installed") : tr("Not installed"))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .onAppear { installed = RockstarLauncher.installed(drive: SystemCoordinator.StoreClient.drive) }
+    }
+}
+
+/// Rockstar Games Launcher: its state, and Install for a game iDeck did not install.
+struct RockstarLauncherPage: View {
+    let runInstaller: (URL) -> Void
+    @State private var installed = false
+    @State private var working = false
+    @State private var failure: String?
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Rockstar Games Launcher", value: installed ? tr("Installed") : tr("Not installed"))
+            } header: {
+                HStack(spacing: 10) {
+                    RockstarBadge(size: 36)
+                    Text("Rockstar Games")
+                }
+                .textCase(nil)
+            } footer: {
+                Text(tr("Installed by itself with a Rockstar game from Steam or Epic Games. Sign in inside the launcher when the game opens it."))
+            }
+            if !installed {
+                Section {
+                    if working {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text(tr("Installing %@...", "Rockstar Games Launcher")).foregroundStyle(.secondary)
+                        }
+                    } else {
+                        Button(tr("Install")) { install() }
+                        if let failure {
+                            Text(tr("The installer could not be downloaded: %@", failure))
+                                .font(.footnote).foregroundStyle(.orange)
+                        }
+                    }
+                } footer: {
+                    Text(tr("Rockstar's installer may open in Windows: follow its steps to the end."))
+                }
+            }
+        }
+        .navigationTitle("Rockstar Games")
+        .onAppear { installed = RockstarLauncher.installed(drive: SystemCoordinator.StoreClient.drive) }
+    }
+
+    private func install() {
+        working = true
+        failure = nil
+        Task {
+            let result = await RockstarLauncher.install()
+            working = false
+            switch result {
+            case .installed: installed = true
+            case .runInstaller(let installer): runInstaller(installer)
+            case .failed(let reason): failure = reason
+            }
+        }
     }
 }

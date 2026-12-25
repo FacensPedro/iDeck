@@ -148,8 +148,9 @@ struct SteamProgramDetailsView: View {
                                 }
                             } label: {
                                 Label(tr("Delete downloaded files"), systemImage: "trash")
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 12)
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(maxWidth: 220)
+                                    .padding(.vertical, 8)
                             }
                             .buttonStyle(.bordered)
                         }
