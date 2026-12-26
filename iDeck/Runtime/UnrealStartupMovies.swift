@@ -40,6 +40,9 @@ enum UnrealStartupMovies {
         // Black blocks stayed around characters with all of the above off: skin shading and
         // heat-haze are the passes drawn around them that were still on.
         "r.SSS.Scale=0", "r.DisableDistortion=1", "r.RefractionQuality=0",
+        // Black dots on the ground: the pattern of a surface whose depth-only pass and
+        // colour pass disagree. Without the depth-only pass there is nothing to disagree with.
+        "r.EarlyZPass=0", "r.EarlyZPassMovable=0",
     ]
 
     /// Lines written by earlier builds that are taken out again. With the anti-aliasing off the
