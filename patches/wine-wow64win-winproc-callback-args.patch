@@ -1,8 +1,8 @@
 diff --git a/dlls/wow64win/user.c b/dlls/wow64win/user.c
-index f9d19b0249..6cefc7b2fd 100644
+index 1728a0cd..0823c590 100644
 --- a/dlls/wow64win/user.c
 +++ b/dlls/wow64win/user.c
-@@ -954,6 +954,7 @@ static NTSTATUS WINAPI wow64_NtUserCallWinProc( void *arg, ULONG size )
+@@ -985,6 +985,7 @@
  {
      struct win_proc_params *params = arg;
      struct win_proc_params32 *params32 = arg;
@@ -10,7 +10,7 @@ index f9d19b0249..6cefc7b2fd 100644
      size_t lparam_size = 0, offset32 = sizeof(*params32);
      LRESULT result = 0;
      void *ret_ptr;
-@@ -971,13 +972,21 @@ static NTSTATUS WINAPI wow64_NtUserCallWinProc( void *arg, ULONG size )
+@@ -1002,13 +1003,21 @@
                                               size - offset64 );
      }
  
@@ -34,7 +34,7 @@ index f9d19b0249..6cefc7b2fd 100644
          result = *(LONG *)ret_ptr;
          ret_len = packed_result_32to64( params32->msg, params32->wparam, (LONG *)ret_ptr + 1,
                                          ret_len - sizeof(LONG), result_ptr + 1 );
-@@ -1121,6 +1130,8 @@ static NTSTATUS WINAPI wow64_NtUserCallWindowsHook( void *arg, ULONG size )
+@@ -1152,6 +1161,8 @@
      UINT module_len, size32, offset;
      void *ret_ptr;
      LRESULT *result_ptr = arg;
@@ -43,7 +43,7 @@ index f9d19b0249..6cefc7b2fd 100644
      ULONG ret_len, ret_size = 0;
      NTSTATUS status;
  
-@@ -1150,8 +1161,14 @@ static NTSTATUS WINAPI wow64_NtUserCallWindowsHook( void *arg, ULONG size )
+@@ -1181,8 +1192,14 @@
                                        size - offset, (char *)arg + size32 );
      }
  

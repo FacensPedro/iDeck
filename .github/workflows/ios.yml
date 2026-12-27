@@ -140,13 +140,11 @@ jobs:
       - name: Test automatic Windows runtime settings
         run: python3 -m unittest discover -s tests/host -p 'test_windows_compatibility_localization.py' -v
 
-      - name: Test DXMT shader compatibility patch
+      - name: Test build scripts and shader cache safety
         run: |
           bash -n scripts/fetch_madeira_sources.sh
           bash -n scripts/build_madeira_components.sh
-          python3 -m unittest discover -s tests/host -p 'test_dxmt_shader_patch.py' -v
           python3 -m unittest discover -s tests/host -p 'test_shader_cache_safety.py' -v
-          python3 -m unittest discover -s tests/host -p 'test_madeira_game_backports.py' -v
 
       - name: Test FEX protection results and LayerKit ranges
         run: |

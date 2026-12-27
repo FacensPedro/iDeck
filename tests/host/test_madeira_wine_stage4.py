@@ -45,7 +45,7 @@ class MadeiraWineStage4Tests(unittest.TestCase):
             issues, receipt = module.verify(self.root, "a" * 40)
         self.assertEqual(issues, [])
         self.assertEqual(receipt["stage"], 4)
-        self.assertEqual(receipt["wine_version"], "Wine version 11.4")
+        self.assertEqual(receipt["wine_version"], "Wine version 11.22")
         self.assertEqual(len(receipt["artifact_hashes"]), len(module.ARTIFACTS))
         self.assertTrue(receipt["validated"])
         self.assertIn("Wine PE process starts on an iPad", receipt["not_validated"])
@@ -54,7 +54,7 @@ class MadeiraWineStage4Tests(unittest.TestCase):
         (self.root / "wine/VERSION").write_text("Wine version 11.5\n")
         with patch.object(module.compiled, "verify", return_value=[]):
             issues, receipt = module.verify(self.root, "b" * 40)
-        self.assertTrue(any("Wine version 11.4" in issue for issue in issues))
+        self.assertTrue(any("Wine version 11.22" in issue for issue in issues))
         self.assertFalse(receipt["validated"])
 
     def test_non_arm64ec_wine_configure_is_rejected(self):

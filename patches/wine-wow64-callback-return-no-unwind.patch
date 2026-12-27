@@ -1,8 +1,8 @@
 diff --git a/dlls/ntdll/signal_arm64ec.c b/dlls/ntdll/signal_arm64ec.c
-index f82eb68..f11a64e 100644
+index e665450a..c3f79ab2 100644
 --- a/dlls/ntdll/signal_arm64ec.c
 +++ b/dlls/ntdll/signal_arm64ec.c
-@@ -4345,6 +4345,12 @@ int __attribute__((naked)) NTDLL__setjmpex( _JUMP_BUFFER *buf, void *frame )
+@@ -9213,6 +9213,12 @@
           "stp x19, x20, [x0, #0x30]\n\t"   /* jmp_buf->R12,R13 */
           "stp x21, x22, [x0, #0x40]\n\t"   /* jmp_buf->R14,R15 */
           "str x30,      [x0, #0x50]\n\t"   /* jmp_buf->Rip */
@@ -15,7 +15,7 @@ index f82eb68..f11a64e 100644
           "stp d8, d9,   [x0, #0x80]\n\t"   /* jmp_buf->Xmm8,Xmm9 */
           "stp d10, d11, [x0, #0xa0]\n\t"   /* jmp_buf->Xmm10,Xmm11 */
           "stp d12, d13, [x0, #0xc0]\n\t"   /* jmp_buf->Xmm12,Xmm13 */
-@@ -5039,6 +5045,35 @@ void __attribute((naked)) RtlRaiseException( EXCEPTION_RECORD *rec )
+@@ -9966,6 +9972,35 @@
  }
  
  
@@ -51,7 +51,7 @@ index f82eb68..f11a64e 100644
  /*******************************************************************
   *		longjmp (NTDLL.@)
   */
-@@ -5066,6 +5101,35 @@ void __cdecl NTDLL_longjmp( _JUMP_BUFFER *buf, int retval )
+@@ -9993,6 +10028,35 @@
      rec.ExceptionAddress = NULL;
      rec.NumberParameters = 1;
      rec.ExceptionInformation[0] = (DWORD_PTR)buf;

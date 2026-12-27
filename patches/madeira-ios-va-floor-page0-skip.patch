@@ -1,8 +1,8 @@
 diff --git a/build/ntdll-unix/signal_arm64_ios.c b/build/ntdll-unix/signal_arm64_ios.c
-index cc4aac6..a5bb7af 100644
+index 9d4fc626..5a27bc5c 100644
 --- a/build/ntdll-unix/signal_arm64_ios.c
 +++ b/build/ntdll-unix/signal_arm64_ios.c
-@@ -15466,7 +15466,15 @@ void init_syscall_frame( LPTHREAD_START_ROUTINE entry, void *arg, BOOL suspend,
+@@ -19174,7 +19174,15 @@
       * address → undispatchable BUS → NtTerminateProcess. Observed killing
       * Thumper's worker-thread spawn at ~2:30 (thread 0054, splash wall). */
      static int ios_page0_attempted = 0;
@@ -20,10 +20,10 @@ index cc4aac6..a5bb7af 100644
      } else {
          ios_page0_attempted = 1;
 diff --git a/build/ntdll-unix/virtual_ios.c b/build/ntdll-unix/virtual_ios.c
-index def1962..5550c88 100644
+index 210c4abc..1d3331e2 100644
 --- a/build/ntdll-unix/virtual_ios.c
 +++ b/build/ntdll-unix/virtual_ios.c
-@@ -20252,6 +20252,33 @@ static NTSTATUS map_view( struct file_view **view_ret, void *base, size_t size,
+@@ -26875,6 +26875,33 @@
              start = (void *)ios_usable_va_floor;
  
  #ifdef WINE_IOS

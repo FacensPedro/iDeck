@@ -1,8 +1,8 @@
 diff --git a/madeira-d3d12/src/pe/madeira_d3d12.c b/madeira-d3d12/src/pe/madeira_d3d12.c
-index bd8746a..5a1bee8 100644
+index 93a39f10..e6e15363 100644
 --- a/madeira-d3d12/src/pe/madeira_d3d12.c
 +++ b/madeira-d3d12/src/pe/madeira_d3d12.c
-@@ -18023,6 +18023,23 @@ static int mad_cs_dump_on(void) {
+@@ -21566,6 +21566,23 @@
      return on > 0;
  }
  
@@ -26,7 +26,7 @@ index bd8746a..5a1bee8 100644
  static HRESULT device_CreateComputePipelineState_impl(ID3D12Device *This,
          const D3D12_COMPUTE_PIPELINE_STATE_DESC *desc, REFIID riid, void **out);
  static HRESULT STDMETHODCALLTYPE device_CreateComputePipelineState(ID3D12Device *This,
-@@ -18043,8 +18060,13 @@ static HRESULT device_CreateComputePipelineState_impl(ID3D12Device *This,
+@@ -21593,8 +21610,13 @@
      struct mad_lzkey lzc;   /* madeira-bcd pso-lazy-libs */
      int lz_on;
      HRESULT hr;

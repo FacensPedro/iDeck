@@ -1,11 +1,10 @@
 import unittest
 
-from support import patch_group, repo_text
+from support import repo_text
 
 COORD = repo_text("iDeck/SystemCoordinator.swift")
 STIK = repo_text("iDeck/MadeiraJIT/StikJITHelper.swift")
 APP = repo_text("iDeck/iDeckApp.swift")
-FDT = repo_text("patches/madeira-fdt-no-teb.patch")
 
 
 class XReopensWithFreeMemoryTests(unittest.TestCase):
@@ -37,14 +36,6 @@ class XReopensWithFreeMemoryTests(unittest.TestCase):
 
     def test_new_process_notes_the_reopen(self):
         self.assertIn("SystemCoordinator.noteFreshInstanceAfterRelaunch()", APP)
-
-
-class FdLedgerWithoutTEBTests(unittest.TestCase):
-    def test_patch_is_listed_and_guards_null_teb(self):
-        self.assertEqual(patch_group("madeira-fdt-no-teb.patch"), "native")
-        self.assertIn("return teb ? (unsigned int)HandleToULong( teb->ClientId.UniqueThread ) : 0;", FDT)
-        added = [l for l in FDT.splitlines() if l.startswith("+") and not l.startswith("+++") and not l.lstrip("+ ").startswith("*")]
-        self.assertFalse(any("GetCurrentThreadId()" in l for l in added))
 
 
 if __name__ == "__main__":

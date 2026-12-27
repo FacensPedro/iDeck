@@ -1,6 +1,8 @@
+diff --git a/build/ntdll-unix/virtual_ios.c b/build/ntdll-unix/virtual_ios.c
+index 1d3331e2..09f59ebd 100644
 --- a/build/ntdll-unix/virtual_ios.c
 +++ b/build/ntdll-unix/virtual_ios.c
-@@ -13587,7 +13587,9 @@
+@@ -16876,7 +16876,9 @@
      if (mach_vm_region( mach_task_self(), &rbase, &rsize, VM_REGION_BASIC_INFO_64,
                          (vm_region_info_t)&info, &cnt, &obj ) != KERN_SUCCESS)
          return 0;
@@ -11,7 +13,7 @@
          return 0;         /* addr is in a free hole: mmap failed for some other reason
                               (iOS refuses certain addresses), so stepping is correct */
      if (top_down)
-@@ -22773,9 +22775,34 @@
+@@ -31076,9 +31078,34 @@
              if (kr != KERN_SUCCESS) break;
              got[n++] = a; if (a < lo) lo = a; if (a + (256ULL << 20) > hi) hi = a + (256ULL << 20);
          }

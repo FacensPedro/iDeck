@@ -7,12 +7,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-REVISION = "c2c1b03a9e36ef986c980b9eae3c14d05a372db1"
+REVISION = "f19336c12d44a7b64ec0af8f75cab0bdab47aa26"
 PUBLIC_MODULES = {
-    "FEX": "https://github.com/willfaust/FEX.git",
-    "wine": "https://github.com/willfaust/wine.git",
-    "dxmt": "https://github.com/willfaust/dxmt.git",
-    "madeira-dock": "https://github.com/willfaust/madeira-dock.git",
+    "FEX": "https://github.com/camhoc/FEX.git",
+    "wine": "https://github.com/camhoc/wine.git",
+    "dxmt": "https://github.com/camhoc/dxmt.git",
+    "madeira-dock": "https://github.com/camhoc/madeira-dock.git",
 }
 RPMALLOC = "https://github.com/willfaust/rpmalloc.git"
 STATUS_PATTERN = re.compile(r"^([ +\-U])([0-9a-f]{40})\s+(.+?)(?:\s+\(.+\))?$")

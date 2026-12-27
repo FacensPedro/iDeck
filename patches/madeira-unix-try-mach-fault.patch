@@ -1,8 +1,8 @@
 diff --git a/build/ntdll-unix/signal_arm64_ios.c b/build/ntdll-unix/signal_arm64_ios.c
-index cc4aac6..359ecd5 100644
+index 8724203f..d5bd94e2 100644
 --- a/build/ntdll-unix/signal_arm64_ios.c
 +++ b/build/ntdll-unix/signal_arm64_ios.c
-@@ -8638,6 +8638,59 @@ static int ios_mach_deliver_guest_exception_inner( thread_t thread, arm_thread_s
+@@ -10970,6 +10970,59 @@
       * transient-retry debounce and the redelivery terminal below. */
      int is_align = 0;
  

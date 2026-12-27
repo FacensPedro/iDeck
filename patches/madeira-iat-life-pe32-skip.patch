@@ -1,8 +1,8 @@
 diff --git a/wine/dlls/ntdll/loader.c b/wine/dlls/ntdll/loader.c
-index 77531ae4e4..50a211822d 100644
+index b0e11503..4706128b 100644
 --- a/wine/dlls/ntdll/loader.c
 +++ b/wine/dlls/ntdll/loader.c
-@@ -4335,6 +4335,14 @@ static void iat_life_sweep( const char *when )
+@@ -5126,6 +5126,14 @@
          ULONG size;
  
          if (!mod->DllBase) continue;

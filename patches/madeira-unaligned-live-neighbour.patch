@@ -1,8 +1,8 @@
 diff --git a/build/ntdll-unix/signal_arm64_ios.c b/build/ntdll-unix/signal_arm64_ios.c
-index 22265b6..336a77d 100644
+index d5bd94e2..9d4fc626 100644
 --- a/build/ntdll-unix/signal_arm64_ios.c
 +++ b/build/ntdll-unix/signal_arm64_ios.c
-@@ -3905,7 +3905,90 @@ static void *ios_mach_exception_thread( void *arg )
+@@ -5322,7 +5322,90 @@
                          }
                      }
  

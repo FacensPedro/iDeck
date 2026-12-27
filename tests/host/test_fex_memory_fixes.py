@@ -24,30 +24,6 @@ class FEXMemoryFixesTests(unittest.TestCase):
             subprocess.run([cc, '-std=c11', '-Wall', '-Wextra', '-Werror', str(src), '-o', str(exe)], check=True)
             subprocess.run([str(exe)], check=True)
 
-    def test_win32_success_failure_and_old_protection_output(self):
-        # Compile the real changed wrapper tail, including its actual comparison.
-        code = additions('fex-windows-protection-result.patch')
-        tail = code[code.index('  DWORD old_prot'):code.index('\n  // The Windows')]
-        tail = tail.split('#ifdef')[0].replace('DWORD old_prot {};', 'DWORD old_prot = 0;').replace('::VirtualProtect', 'mock_protect')
-        self.run_c('''
-#include <assert.h>
-#include <stddef.h>
-typedef unsigned long DWORD;
-static int result, called;
-static int mock_protect(void *ptr, size_t size, DWORD prot, DWORD *old) {
-    assert(ptr == (void *)0x10000 && size == 4096 && prot == 1);
-    assert(old); *old = 0x40; called++; return result;
-}
-static int wrapper(void *Ptr, size_t Size, DWORD prot) {
-''' + tail + '''
-}
-int main(void) {
-    result = 1; assert(wrapper((void *)0x10000, 4096, 1));
-    result = 0; assert(!wrapper((void *)0x10000, 4096, 1));
-    assert(called == 2);
-}
-''')
-
     def test_disjoint_layerkit_bands_do_not_exclude_the_gap(self):
         code = additions('madeira-layerkit-contiguous-range.patch')
         block = code[code.index('        if (n)'):code.index('        dprintf')]

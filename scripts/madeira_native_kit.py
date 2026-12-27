@@ -12,8 +12,8 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
-REVISION = os.environ.get("IDECK_MADEIRA_REV", "c2c1b03a9e36ef986c980b9eae3c14d05a372db1")
-WINE_VERSION = "11.4"
+REVISION = os.environ.get("IDECK_MADEIRA_REV", "f19336c12d44a7b64ec0af8f75cab0bdab47aa26")
+WINE_VERSION = "11.22"
 D3D12_FRONTEND = "arm64ec-windows/madeira_d3d12.dll"
 D3D12_LOADER = "arm64ec-windows/d3d12.dll"
 D3D12_CORE = "arm64ec-windows/d3d12core.dll"
@@ -38,7 +38,6 @@ EARLY_JIT_PATCH_SHA256 = hashlib.sha256(
     (ROOT / "patches/madeira-unaligned-live-neighbour.patch").read_bytes() +
     (ROOT / "patches/madeira-arm64-importer-native-bind.patch").read_bytes() +
     (ROOT / "patches/madeira-arm64-importer-syscall-bind.patch").read_bytes() +
-    (ROOT / "patches/wine-opengl-winios.patch").read_bytes() +
     (ROOT / "patches/madeira-arm64-getprocaddress-native.patch").read_bytes() +
     (ROOT / "patches/madeira-jit-alias-lifecycle.patch").read_bytes() +
     (ROOT / "scripts/apply_madeira_relink_cache.py").read_bytes() +
@@ -296,7 +295,7 @@ def build_kit(output: Path, madeira: Path, bridge: Path, wow64: bool, mono: bool
         raise KitError(f"Madeira revision differs: expected {REVISION}, got {rev}")
     wine_version_file = madeira / "wine/VERSION"
     if not wine_version_file.is_file() or wine_version_file.read_text(encoding="utf-8").strip() != "Wine version " + WINE_VERSION:
-        raise KitError("Madeira native kit requires the pinned Wine 11.4 ARM64EC/iOS source")
+        raise KitError("Madeira native kit requires the pinned Wine 11.22 ARM64EC/iOS source")
     native_ntdll = madeira / "app/Madeira/libntdll_unix.a"
     if not has_arm64ec_mach_return(native_ntdll):
         raise KitError("ARM64EC Mach return opcode missing from compiled Wine ntdll Unix archive")
@@ -365,7 +364,7 @@ def inspect(archive: Path, wow64: bool, mono: bool, graphics: str = "d3d12"):
         if graphics not in ("d3d11", "d3d12") or metadata.get("graphics", "d3d12") != graphics:
             raise KitError("Native kit graphics backend mismatch")
         if metadata.get("wine_version") != WINE_VERSION:
-            raise KitError("Wine 11.4 version mismatch; rebuild the Madeira native kit")
+            raise KitError("Wine 11.22 version mismatch; rebuild the Madeira native kit")
         expected_backend = "madeira-d3d12" if graphics == "d3d12" else "disabled"
         if metadata.get("d3d12_backend") != expected_backend:
             raise KitError("Native graphics backend metadata mismatch; rebuild the Madeira native kit")

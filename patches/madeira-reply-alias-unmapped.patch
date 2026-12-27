@@ -1,8 +1,8 @@
 diff --git a/build/ntdll-unix/server_ios.c b/build/ntdll-unix/server_ios.c
-index c1a2038..abea3fc 100644
+index 12ecbe70..391f6532 100644
 --- a/build/ntdll-unix/server_ios.c
 +++ b/build/ntdll-unix/server_ios.c
-@@ -702,7 +702,10 @@ static BOOL ios_read_reply_paged( uintptr_t dst, size_t size, BOOL *fault )
+@@ -906,7 +906,10 @@
  
          if (n > size) n = size;
          if (!read_reply_data( bounce, n )) return FALSE;
@@ -14,7 +14,7 @@ index c1a2038..abea3fc 100644
          {
              memcpy( (void *)rw, bounce, n );
              ios_jit_anon_alias_note_write( dst );
-@@ -725,7 +728,8 @@ static BOOL ios_read_reply_guest( void *buffer, size_t size, int req, BOOL *faul
+@@ -931,7 +934,8 @@
  
      for (page = dst & ~(uintptr_t)(IOS_REPLY_PAGE - 1); page < end; page += IOS_REPLY_PAGE)
      {

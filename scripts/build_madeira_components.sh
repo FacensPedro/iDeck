@@ -45,8 +45,8 @@ for component in FEX wine dxmt; do
 done
 
 [[ -s "$MD/wine/VERSION" ]] &&
-[[ "$(tr -d '\r\n' < "$MD/wine/VERSION")" == "Wine version 11.4" ]] || {
-  echo "ERROR: Madeira's pinned Wine 11.4 iOS/ARM64EC fork is required." >&2
+[[ "$(tr -d '\r\n' < "$MD/wine/VERSION")" == "Wine version 11.22" ]] || {
+  echo "ERROR: Madeira's pinned Wine 11.22 iOS/ARM64EC fork is required." >&2
   exit 2
 }
 
@@ -207,7 +207,7 @@ if [[ "$REBUILD" == "1" ]]; then
   # Steam installscript.vdf runs through the genuine Wine command interpreter.
   # The upstream aarch64-windows/cmd.exe is ARM64, not an x64/ARM64EC
   # executable usable by iDeck's Windows launcher. Build it from the pinned
-  # Wine 11.4 ARM64EC tree rather than shipping a placeholder or the wrong ABI.
+  # Wine 11.22 ARM64EC tree rather than shipping a placeholder or the wrong ABI.
   cmd_target="programs/cmd/arm64ec-windows/cmd.exe"
   PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:$PATH" \
     make -C "$MD/wine/build-arm64ec" -j"$(sysctl -n hw.ncpu)" "$cmd_target"
@@ -407,7 +407,7 @@ if [[ "$REBUILD" == "1" ]]; then
 
   if [[ "$STOP_AFTER" == "dxmt" ]]; then
     python3 "$ROOT/scripts/verify_madeira_component_outputs.py" --root "$MD" --stage dxmt
-    python3 "$ROOT/scripts/verify_madeira_dxmt_stage5.py" --root "$MD" --revision "${IDECK_MADEIRA_REV:-c2c1b03a9e36ef986c980b9eae3c14d05a372db1}"
+    python3 "$ROOT/scripts/verify_madeira_dxmt_stage5.py" --root "$MD" --revision "${IDECK_MADEIRA_REV:-f19336c12d44a7b64ec0af8f75cab0bdab47aa26}"
     echo "PASS: full iOS DXMT and ARM64/ARM64EC D3D11 frontends compiled; D3D12, WoW64 and packaging not attempted."
     exit 0
   fi

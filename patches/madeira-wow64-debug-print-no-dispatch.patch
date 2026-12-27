@@ -1,7 +1,8 @@
 diff --git a/build/ntdll-unix/thread_ios.c b/build/ntdll-unix/thread_ios.c
+index 5a757ae7..80f7b314 100644
 --- a/build/ntdll-unix/thread_ios.c
 +++ b/build/ntdll-unix/thread_ios.c
-@@ -2344,6 +2344,22 @@
+@@ -2946,6 +2946,22 @@
                        rec->ExceptionAddress );
          return STATUS_SUCCESS;
      }
@@ -21,6 +22,6 @@ diff --git a/build/ntdll-unix/thread_ios.c b/build/ntdll-unix/thread_ios.c
 +                      rec->ExceptionAddress );
 +        return STATUS_SUCCESS;
 +    }
-     status = send_debug_event( rec, context, first_chance, !(is_win64 || is_wow64() || is_old_wow64()) );
+     status = send_debug_event( data, rec, context, first_chance );
  
      if (status == DBG_CONTINUE || status == DBG_EXCEPTION_HANDLED)

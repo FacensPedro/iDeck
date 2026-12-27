@@ -1,8 +1,8 @@
 diff --git a/dlls/ntdll/loader.c b/dlls/ntdll/loader.c
-index f9f412be3d..1e13b4fde5 100644
+index 2e5b202f..684574e2 100644
 --- a/dlls/ntdll/loader.c
 +++ b/dlls/ntdll/loader.c
-@@ -5502,6 +5502,8 @@ static void build_wow64_main_module(void)
+@@ -6631,6 +6631,8 @@
  static void (WINAPI *pWow64LdrpInitialize)( CONTEXT *ctx );
  
  void (WINAPI *pWow64PrepareForException)( EXCEPTION_RECORD *rec, CONTEXT *context ) = NULL;
@@ -11,7 +11,7 @@ index f9f412be3d..1e13b4fde5 100644
  
  static void init_wow64( CONTEXT *context )
  {
-@@ -5526,6 +5528,7 @@ static void init_wow64( CONTEXT *context )
+@@ -6656,6 +6658,7 @@
  
          GET_PTR( Wow64LdrpInitialize );
          GET_PTR( Wow64PrepareForException );
@@ -20,10 +20,10 @@ index f9f412be3d..1e13b4fde5 100644
          imports_fixup_done = TRUE;
      }
 diff --git a/dlls/ntdll/ntdll_misc.h b/dlls/ntdll/ntdll_misc.h
-index 5199cc9db1..48877c0df6 100644
+index c98a21b3..0cdb8e0f 100644
 --- a/dlls/ntdll/ntdll_misc.h
 +++ b/dlls/ntdll/ntdll_misc.h
-@@ -74,6 +74,7 @@ extern void WINAPI KiUserApcDispatcher(CONTEXT*,ULONG_PTR,ULONG_PTR,ULONG_PTR,PN
+@@ -74,6 +74,7 @@
  extern void WINAPI KiUserCallbackDispatcher(ULONG,void*,ULONG);
  extern void WINAPI KiUserCallbackDispatcherReturn(void);
  extern void (WINAPI *pWow64PrepareForException)( EXCEPTION_RECORD *rec, CONTEXT *context );
@@ -32,12 +32,12 @@ index 5199cc9db1..48877c0df6 100644
  /* debug helpers */
  extern LPCSTR debugstr_us( const UNICODE_STRING *str );
 diff --git a/dlls/ntdll/signal_arm64ec.c b/dlls/ntdll/signal_arm64ec.c
-index 9ed09f7e4d..0536791e7b 100644
+index f9c408d5..395d3353 100644
 --- a/dlls/ntdll/signal_arm64ec.c
 +++ b/dlls/ntdll/signal_arm64ec.c
-@@ -3569,9 +3569,76 @@ static void dispatch_syscall( ARM64_NT_CONTEXT *context )
+@@ -8284,12 +8284,79 @@
+     ERR( "[fault-mod] exception, called from%s\n", list );
  }
- 
  
 +/* iDeck 3.4: wow64.dll and the 32-bit FEX are native ARM64 (not ARM64EC) modules. Their
 + * functions are called with a plain branch, as signal_arm64.c's KiUserExceptionDispatcher
@@ -105,10 +105,13 @@ index 9ed09f7e4d..0536791e7b 100644
 +}
 +
 +
- static void * __attribute__((used)) prepare_exception_arm64ec( EXCEPTION_RECORD *rec, ARM64EC_NT_CONTEXT *context, ARM64_NT_CONTEXT *arm_ctx )
+ static void * __attribute__((used)) prepare_exception_arm64ec( EXCEPTION_RECORD *rec, struct xcontext *context, ARM64_NT_CONTEXT *arm_ctx )
  {
+     LONG xr_index;   /* madeira [crashmailer-dump] */
+ 
      if (rec->ExceptionCode == STATUS_EMULATION_SYSCALL) dispatch_syscall( arm_ctx );
+     if (rec->ExceptionCode == STATUS_ACCESS_VIOLATION) ccall_peek_fixup( rec, arm_ctx );
 +    ios_wow_direct_exception( rec, arm_ctx );
-     context_arm_to_x64( context, arm_ctx );
-     /* iOS-Madeira task#34 probe: FEX's LogMan output is invisible on iOS (its
-      * write(2) resolves to the PE CRT's WriteFile → unplumbed std handle),
+     xr_index = ios_xr_record( rec, arm_ctx->Sp );   /* madeira-bcd [exc-ring], before note_av so the arm is not counted */
+     if (rec->ExceptionCode == STATUS_ACCESS_VIOLATION) ios_sp_note_av( rec, arm_ctx->Sp );   /* madeira-bcd [subpage-sweep] */
+     init_xcontext( context, arm_ctx );

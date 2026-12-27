@@ -92,12 +92,12 @@ class MadeiraGraphicsAndLuaJITBackportTests(unittest.TestCase):
         self.assertIn("apply_madeira_luajit_backport.py", fetch)
 
     def test_vulkan_opengl_come_from_the_pinned_madeira(self):
-        # Since Madeira c2c1b03 the WGL/Vulkan drivers are upstream sources it
+        # Since Madeira c2c1b03 (pinned: 0.3.6) the WGL/Vulkan drivers are upstream sources it
         # compiles itself; iDeck no longer carries unused copies of them.
         for relative in ("build/vulkan-ios/backend.c", "build/win32u-unix/vulkan_ios.c",
                          "build/win32u-unix/vulkan_surface_ios.c", "build/win32u-unix/opengl_ios.c"):
             self.assertFalse((ROOT / relative).exists(), relative)
-        self.assertIn("c2c1b03a9e36ef986c980b9eae3c14d05a372db1",
+        self.assertIn("f19336c12d44a7b64ec0af8f75cab0bdab47aa26",
                       (ROOT / "scripts/fetch_madeira_sources.sh").read_text())
 
     def test_toolchain_cache_restores_after_pinned_checkout_and_isolated_prs(self):

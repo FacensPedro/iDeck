@@ -1,8 +1,8 @@
 diff --git a/dlls/wow64win/wow64win_private.h b/dlls/wow64win/wow64win_private.h
-index 6bf1074..e04b436 100644
+index 4831b053..328c4082 100644
 --- a/dlls/wow64win/wow64win_private.h
 +++ b/dlls/wow64win/wow64win_private.h
-@@ -74,16 +74,23 @@ static inline ULONG_PTR wow64win_guest_base(void)
+@@ -74,16 +74,23 @@
      return cached;
  }
  

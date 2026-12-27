@@ -1,8 +1,8 @@
 diff --git a/src/d3d11/d3d11_context_imm.cpp b/src/d3d11/d3d11_context_imm.cpp
-index 0635a0d..ae3fa8f 100644
+index f278298..cf98130 100644
 --- a/src/d3d11/d3d11_context_imm.cpp
 +++ b/src/d3d11/d3d11_context_imm.cpp
-@@ -500,6 +500,16 @@ public:
+@@ -729,6 +729,16 @@
             ? g_perf.polls_event
             : g_perf.polls_other)
            .fetch_add(1, std::memory_order_relaxed);
@@ -16,13 +16,13 @@ index 0635a0d..ae3fa8f 100644
 +      else if (++idle_event_polls_ % 512 == 0)
 +        ::Sleep(1);
 +    }
-     if (hr == S_FALSE && (GetDataFlags & D3D11_ASYNC_GETDATA_DONOTFLUSH) == 0) {
-       cmd_queue.CurrentFrameStatistics().event_stall++;
-       Flush();
-@@ -647,6 +657,7 @@ private:
-   bool ignore_map_flag_no_wait_;
-   uint64_t staging_rename_budget_;
+     if (hr == S_FALSE && (GetDataFlags & D3D11_ASYNC_GETDATA_DONOTFLUSH) == 0 &&
+         (!d3d11GetDataParkEnabled() || query_target_seq == 0 ||
+          query_target_seq >= cmd_queue.CurrentSeqId())) {   /* dxmt-getdata-park-1 */
+@@ -960,6 +970,7 @@
    uint64_t staging_rename_refusals_ = 0;
+   uint64_t last_event_chunk_seq_ = 0;   /* dxmt-getdata-park-1 */
+   Com<MTLD3D11DeviceContextState, false> state_object_;
 +  uint32_t idle_event_polls_ = 0; /* iDeck: GetData polls in a row with no answer */
  };
  

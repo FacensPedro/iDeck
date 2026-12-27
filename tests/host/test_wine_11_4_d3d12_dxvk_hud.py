@@ -26,9 +26,9 @@ class Wine114NativeD3D12AndAutomaticDXVKHUDTests(unittest.TestCase):
 
     def test_wine_11_4_is_pinned_to_the_ios_arm64ec_fork(self):
         self.assertIn('https://github.com/willfaust/Madeira.git', FETCH)
-        self.assertIn('"Wine version 11.4"', FETCH)
-        self.assertIn('"Wine version 11.4"', COMPONENTS)
-        self.assertIn('WINE_VERSION = "11.4"', KIT)
+        self.assertIn('"Wine version 11.22"', FETCH)
+        self.assertIn('"Wine version 11.22"', COMPONENTS)
+        self.assertIn('WINE_VERSION = "11.22"', KIT)
         self.assertIn('"wine_version": WINE_VERSION', KIT)
         self.assertIn('metadata.get("wine_version") != WINE_VERSION', KIT)
         self.assertNotIn('git clone https://github.com/wine-mirror/wine', FETCH)

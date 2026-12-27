@@ -273,7 +273,7 @@ class MadeiraNativeKitTests(unittest.TestCase):
             archive.writestr("metadata.json", json.dumps(meta))
             for name, data in entries.items():
                 archive.writestr(name, data)
-        with self.assertRaisesRegex(kit.KitError, "Wine 11.4 version mismatch"):
+        with self.assertRaisesRegex(kit.KitError, "Wine 11.22 version mismatch"):
             kit.inspect(path, False, False)
 
     def test_rejects_revision_mismatch(self):

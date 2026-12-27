@@ -1,11 +1,11 @@
 diff --git a/build/ntdll-unix/virtual_ios.c b/build/ntdll-unix/virtual_ios.c
-index def1962..209a093 100644
+index b2dd6884..974d6a59 100644
 --- a/build/ntdll-unix/virtual_ios.c
 +++ b/build/ntdll-unix/virtual_ios.c
-@@ -24399,6 +24399,13 @@ static unsigned int virtual_map_section( HANDLE handle, PVOID *addr_ptr, ULONG_P
+@@ -33435,6 +33435,13 @@
      }
  #endif
-     res = map_view( &view, base, size, alloc_type, vprot, limit_low, limit_high, 0 );
+     res = map_view_ex( &view, base, size, alloc_type, vprot, limit_low, limit_high, 0, ios_section_defer_prot() );
 +    /* iDeck 3.3.1: a fixed base beyond the address space comes back from map_view as
 +     * STATUS_WORKING_SET_LIMIT_RANGE, a SUCCESS-class status with no view made. The caller
 +     * then took the requested address as mapped: Xenia, whose guest memory must sit at a
@@ -14,5 +14,5 @@ index def1962..209a093 100644
 +     * (c000000d, "Nested Exception" in its Emulator thread). Windows refuses such a base. */
 +    if (res == STATUS_WORKING_SET_LIMIT_RANGE) res = STATUS_CONFLICTING_ADDRESSES;
      if (res) goto done;
- 
-     TRACE( "handle=%p size=%lx offset=%s\n", handle, size, wine_dbgstr_longlong(offset.QuadPart) );
+ #ifdef WINE_IOS
+     /* section-view-grow: only once the address range is ours; size is the page-rounded one */

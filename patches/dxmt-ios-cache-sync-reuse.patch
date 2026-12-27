@@ -1,8 +1,8 @@
 diff --git a/src/d3d11/d3d11_device.cpp b/src/d3d11/d3d11_device.cpp
-index 3cb10ab..e59cb92 100644
+index 85dfb0c..d13e492 100644
 --- a/src/d3d11/d3d11_device.cpp
 +++ b/src/d3d11/d3d11_device.cpp
-@@ -1407,7 +1407,10 @@ public:
+@@ -1595,7 +1595,10 @@
    }
  
    HRESULT STDMETHODCALLTYPE SetMaximumFrameLatency(UINT MaxLatency) override {
@@ -23,7 +23,7 @@ index 0341e51..a2e695a 100644
  #include "Metal.hpp"
  #include "d3d11_private.h"
  #include "d3d11_pipeline.hpp"
-@@ -97,7 +98,10 @@ public:
+@@ -97,7 +98,10 @@
      info.immutable_vertex_buffers = (1 << 16) | (1 << 29) | (1 << 30);
      info.immutable_fragment_buffers = (1 << 29) | (1 << 30);
  
@@ -34,7 +34,7 @@ index 0341e51..a2e695a 100644
  
      if (state_ == nullptr) {
        ERR("Failed to create PSO: ", err.description().getUTF8String());
-@@ -173,7 +177,10 @@ public:
+@@ -173,7 +177,10 @@
      info.tgsize_is_multiple_of_sgwidth = tgsize_is_multiple_of_sgwidth;
      info.immutable_buffers = (1 << 29) | (1 << 30);
  
@@ -46,10 +46,10 @@ index 0341e51..a2e695a 100644
      if (!state_) {
        ERR("Failed to create compute PSO: ", err.description().getUTF8String());
 diff --git a/src/d3d11/d3d11_pipeline_cache.cpp b/src/d3d11/d3d11_pipeline_cache.cpp
-index 014ccfa..a65c1ff 100644
+index f057283..365d733 100644
 --- a/src/d3d11/d3d11_pipeline_cache.cpp
 +++ b/src/d3d11/d3d11_pipeline_cache.cpp
-@@ -249,9 +249,12 @@ class PipelineCache : public MTLD3D11PipelineCacheBase {
+@@ -259,9 +259,12 @@
        return {};
      };
      virtual void update_cached_variant(Sha1Digest &variant_digest, WMT::DispatchData data) final {
@@ -66,15 +66,18 @@ index 014ccfa..a65c1ff 100644
    };
  
 diff --git a/src/d3d11/d3d11_pipeline_gs.cpp b/src/d3d11/d3d11_pipeline_gs.cpp
-index d121e74..2fd3a59 100644
+index ea11194..dd012a0 100644
 --- a/src/d3d11/d3d11_pipeline_gs.cpp
 +++ b/src/d3d11/d3d11_pipeline_gs.cpp
-@@ -1,3 +1,4 @@
+@@ -16,6 +16,7 @@
+  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
+  */
+ 
 +#include "dxmt_pipeline_archive.hpp"
  #include "Metal.hpp"
  #include "airconv_public.h"
  #include "d3d11_device.hpp"
-@@ -130,7 +131,10 @@ public:
+@@ -150,7 +151,10 @@
          return this;
        }
      }
@@ -86,10 +89,10 @@ index d121e74..2fd3a59 100644
      if (state_mesh_ == nullptr) {
        /* ml754: say WHICH stage needed the mesh pipeline.
 diff --git a/src/d3d9/d3d9_device.cpp b/src/d3d9/d3d9_device.cpp
-index afd8c4d..6b7c501 100644
+index 9189d84..4a8eb2c 100644
 --- a/src/d3d9/d3d9_device.cpp
 +++ b/src/d3d9/d3d9_device.cpp
-@@ -12793,7 +12793,7 @@ MTLD3D9Device::SetMaximumFrameLatency(UINT MaxLatency) {
+@@ -13074,7 +13074,7 @@
    D9DeviceLock lock = LockDevice();
    if (MaxLatency > 30)
      return D3DERR_INVALIDCALL;
@@ -99,7 +102,7 @@ index afd8c4d..6b7c501 100644
    // min(m_frameLatency, BackBufferCount + 1u) per frame, mirroring DXVK
    // d3d9_swapchain.cpp GetActualFrameLatency. Pushing the raw
 diff --git a/src/d3d9/d3d9_device.hpp b/src/d3d9/d3d9_device.hpp
-index 1fdd62a..ccb0c32 100644
+index 1f57617..cf3177a 100644
 --- a/src/d3d9/d3d9_device.hpp
 +++ b/src/d3d9/d3d9_device.hpp
 @@ -34,6 +34,8 @@
@@ -111,7 +114,7 @@ index 1fdd62a..ccb0c32 100644
  namespace dxmt {
  
  // Forward declarations.
-@@ -1605,7 +1607,7 @@ private:
+@@ -1611,7 +1613,7 @@
    // d3d9_device.cpp). Read-only round-trip; Metal
    // doesn't expose the equivalent waitable knob, but apps that poll
    // GetMaximumFrameLatency expect their last Set value back.
@@ -121,10 +124,10 @@ index 1fdd62a..ccb0c32 100644
    // See bcTexturesSupported(). Set once in the constructor body, never again.
    bool m_bcSupported = true;
 diff --git a/src/d3d9/d3d9_shader.cpp b/src/d3d9/d3d9_shader.cpp
-index ff97c91..33d01c9 100644
+index 1ec0823..2c84a61 100644
 --- a/src/d3d9/d3d9_shader.cpp
 +++ b/src/d3d9/d3d9_shader.cpp
-@@ -352,8 +352,10 @@ d9_cache_store(const std::pair<Sha1Digest, Sha1Digest> &key, uint64_t native_ptr
+@@ -357,8 +357,10 @@
    if (!writer)
      return;
    auto data = WMT::MakeDispatchData(native_ptr, size);
@@ -137,10 +140,10 @@ index ff97c91..33d01c9 100644
  
  static WMT::Reference<WMT::Function>
 diff --git a/src/dxmt/dxmt_command_queue.cpp b/src/dxmt/dxmt_command_queue.cpp
-index 210ca6a..410262e 100644
+index 44cd88e..9a6a95f 100644
 --- a/src/dxmt/dxmt_command_queue.cpp
 +++ b/src/dxmt/dxmt_command_queue.cpp
-@@ -294,13 +294,11 @@ CommandQueue::WaitCPUFenceBounded(uint64_t seq, uint64_t timeout_ns) {
+@@ -346,13 +346,21 @@
    // the PE build, so the encode / finish threads (both TIME_CRITICAL) get the
    // core the poller would otherwise have burned. The clock is read once per
    // yield, because reading it is the expensive part of this loop.
@@ -150,19 +153,27 @@ index 210ca6a..410262e 100644
    const auto deadline = clock::now() + std::chrono::nanoseconds(timeout_ns);
 -  do {
 -    this_thread::yield();
--    if (cpu_coherent.signaledValue() >= seq)
--      return true;
++  for (;;) {
+     if (cpu_coherent.signaledValue() >= seq)
+       return true;
 -  } while (clock::now() < deadline);
 -  return cpu_coherent.signaledValue() >= seq;
-+  return cpu_coherent.wait_until<clock>(seq, deadline);
++    auto now = clock::now();
++    if (now >= deadline)
++      return false;
++    if (futex::have_timed_address_wait())
++      cpu_coherent.waitFor(seq, (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(deadline - now).count());
++    else
++      this_thread::yield();
++  }
  }
  
  void
 diff --git a/src/dxmt/dxmt_command_queue.hpp b/src/dxmt/dxmt_command_queue.hpp
-index 3a0a0bf..f5112f6 100644
+index 186d39a..b45b315 100644
 --- a/src/dxmt/dxmt_command_queue.hpp
 +++ b/src/dxmt/dxmt_command_queue.hpp
-@@ -1,6 +1,7 @@
+@@ -20,6 +20,7 @@
  #pragma once
  
  #include "Metal.hpp"
@@ -170,7 +181,7 @@ index 3a0a0bf..f5112f6 100644
  #include "dxmt_allocation.hpp"
  #include "dxmt_capture.hpp"
  #include "dxmt_command.hpp"
-@@ -218,7 +219,11 @@ private:
+@@ -238,7 +239,11 @@
    std::array<CommandChunk, kCommandChunkCount> chunks;
    uint64_t encoder_seq = 1;
    uint64_t frame_count = 0;
@@ -183,20 +194,20 @@ index 3a0a0bf..f5112f6 100644
  
    dxmt::thread encodeThread;
    dxmt::thread finishThread;
-@@ -330,6 +335,8 @@ public:
- 
-   uint32_t GetMaxLatency() { return max_latency_; }
+@@ -358,6 +363,8 @@
+       max_latency_ = value;
+   };
  
 +  static uint32_t DefaultMaxLatency() { return env::defaultMaxFrameLatency(); }
 +
-   void SetMaxLatency(uint32_t value) { max_latency_ = value; };
- 
    // Highest frame seq whose present chunk has retired, signaled on the frame
+   // latency fence. d3d9's D3DPRESENT_DONOTWAIT probe peeks this to decide
+   // whether the end-of-Present frame-latency throttle would block, and returns
 diff --git a/src/dxmt/dxmt_dynamic.cpp b/src/dxmt/dxmt_dynamic.cpp
-index a8e0e1d..c594058 100644
+index 0b22ebe..4c744ec 100644
 --- a/src/dxmt/dxmt_dynamic.cpp
 +++ b/src/dxmt/dxmt_dynamic.cpp
-@@ -111,7 +111,9 @@ DynamicBuffer::allocate(uint64_t coherent_seq_id, bool *out_minted_fresh) {
+@@ -148,7 +148,9 @@
       * dropping from the front while the front is GPU-complete never touches a fenced
       * entry; O(dropped), no walk. */
      uint64_t freed = 0, freed_n = 0;
@@ -207,16 +218,19 @@ index a8e0e1d..c594058 100644
        const QueueEntry &f = fifo.front();
        freed += f.allocation.ptr() ? f.allocation->census_bytes_ : 0;
        freed_n++;
-@@ -160,7 +162,9 @@ DynamicBuffer::allocate(uint64_t coherent_seq_id, bool *out_minted_fresh) {
+@@ -197,9 +199,12 @@
       *
       * A blanket depth cap would be a use-after-free: an entry whose
       * will_free_at still exceeds coherent_seq_id can be in GPU use right now. */
--    enum { DYN_KEEP_ELIGIBLE = 64 };
-+    /* iDeck: the 64-entry working reserve is dropped while iOS reports memory
++    /* iDeck: the working reserve is dropped while iOS reports memory
 +     * pressure; only GPU-complete entries are ever released, as before. */
-+    const uint64_t DYN_KEEP_ELIGIBLE = env::iosMemoryPressure() ? 0 : 64;
-     if (en > DYN_KEEP_ELIGIBLE) {
-       uint64_t drop = en - DYN_KEEP_ELIGIBLE, freed = 0, freed_n = 0;
+     enum { DYN_KEEP_ELIGIBLE = 64 };
+     const uint64_t keep_eligible =
+-        keep_cap && keep_cap < DYN_KEEP_ELIGIBLE ? keep_cap : DYN_KEEP_ELIGIBLE;   /* dyn-keep-mb */
++        env::iosMemoryPressure() ? 0
++        : keep_cap && keep_cap < DYN_KEEP_ELIGIBLE ? keep_cap : DYN_KEEP_ELIGIBLE;   /* dyn-keep-mb */
+     if (en > keep_eligible) {
+       uint64_t drop = en - keep_eligible, freed = 0, freed_n = 0;
        while (drop && !fifo.empty()) {
 diff --git a/src/dxmt/dxmt_pipeline_archive.cpp b/src/dxmt/dxmt_pipeline_archive.cpp
 new file mode 100644
@@ -348,11 +362,11 @@ index 0000000..38e6ff6
 +
 +} // namespace dxmt
 diff --git a/src/dxmt/dxmt_shader_cache.cpp b/src/dxmt/dxmt_shader_cache.cpp
-index 5387c62..7bc516c 100644
+index d350751..d8b9c1e 100644
 --- a/src/dxmt/dxmt_shader_cache.cpp
 +++ b/src/dxmt/dxmt_shader_cache.cpp
-@@ -65,6 +65,8 @@ ShaderCache::ShaderCache(WMTMetalVersion metal_version) {
-                       env::getEnvVar("DXMT_PRECISE_MINMAX") == "0" ? "_fastminmax" : "", ".db");
+@@ -67,6 +67,8 @@
+                       env::getEnvVar("MADEIRA_DXMT_SHADER_FIXES") == "0" ? "" : "_fix1", ".db");
    scache_writer_ = WMT::CacheWriter::alloc_init(path.c_str(), kDXMTShaderCacheVersion);
    scache_reader_ = WMT::CacheReader::alloc_init(path.c_str(), kDXMTShaderCacheVersion);
 +  cache_path_ = path;
@@ -362,7 +376,7 @@ index 5387c62..7bc516c 100644
  } // namespace dxmt
 \ No newline at end of file
 diff --git a/src/dxmt/dxmt_shader_cache.hpp b/src/dxmt/dxmt_shader_cache.hpp
-index 21192b7..87c0056 100644
+index dd59052..9bc6a31 100644
 --- a/src/dxmt/dxmt_shader_cache.hpp
 +++ b/src/dxmt/dxmt_shader_cache.hpp
 @@ -1,4 +1,8 @@
@@ -374,7 +388,7 @@ index 21192b7..87c0056 100644
  #include "Metal.hpp"
  #include "thread.hpp"
  #include <string>
-@@ -18,6 +22,8 @@ public:
+@@ -19,6 +23,8 @@
      [[nodiscard]] LockProtected(dxmt::mutex &mutex, T object) : object(object), mutex_(&mutex) {
        mutex_->lock();
      }
@@ -383,7 +397,7 @@ index 21192b7..87c0056 100644
      [[nodiscard]] LockProtected() : object({}), mutex_(nullptr) {}
      ~LockProtected() {
        if (mutex_) {
-@@ -54,9 +60,24 @@ public:
+@@ -55,9 +61,24 @@
  
    LockProtected<WMT::CacheReader>
    getReader() {
@@ -409,7 +423,7 @@ index 21192b7..87c0056 100644
    }
  
    ShaderCache(WMTMetalVersion metal_version);
-@@ -68,6 +89,10 @@ private:
+@@ -69,6 +90,10 @@
  
    WMT::Reference<WMT::CacheReader> scache_reader_;
    dxmt::mutex scache_reader_mutex_;
@@ -422,56 +436,17 @@ index 21192b7..87c0056 100644
  } // namespace dxmt
 \ No newline at end of file
 diff --git a/src/dxmt/meson.build b/src/dxmt/meson.build
-index 6e32aa5..8205bf3 100644
+index 7beec11..e11f939 100644
 --- a/src/dxmt/meson.build
 +++ b/src/dxmt/meson.build
-@@ -19,6 +19,7 @@ dxmt_src = [
-   'dxmt_mem_census.cpp',
-   'dxmt_bcn.cpp',
-   'dxmt_shader_cache.cpp',
+@@ -25,6 +25,7 @@
+   'dxmt_counter.cpp',
+   'dxmt_fence.cpp',
+   'dxmt_keyed_mutex.cpp',
 +  'dxmt_pipeline_archive.cpp',
  ]
  
  dxmt_shaders = [
-diff --git a/src/util/util_cpu_fence.hpp b/src/util/util_cpu_fence.hpp
-index 267a3d4..604402d 100644
---- a/src/util/util_cpu_fence.hpp
-+++ b/src/util/util_cpu_fence.hpp
-@@ -1,5 +1,7 @@
- #pragma once
- #include "util_futex.hpp"
-+#include <chrono>
-+#include <thread>
- #include <atomic>
- #include <cstdint>
- 
-@@ -32,6 +34,26 @@ public:
-     dxmt::atomic_notify_all(value_);
-   }
- 
-+  /* iDeck: wait until \c value is signaled or \c timeout_ns passes, parked in
-+   * the kernel (RtlWaitOnAddress) rather than yielding in a loop. Returns
-+   * whether the value was reached. */
-+  template <typename Clock>
-+  bool wait_until(uint64_t value, typename Clock::time_point deadline) {
-+    for (;;) {
-+      uint64_t current = value_.load(std::memory_order_acquire);
-+      if (current >= value)
-+        return true;
-+      auto now = Clock::now();
-+      if (now >= deadline)
-+        return false;
-+      uint64_t left = (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(deadline - now).count();
-+      if (futex::backend() == WaitBackend::AddressWait)
-+        futex::address_wait_for(&value_, &current, sizeof(current), left);
-+      else
-+        std::this_thread::yield();
-+    }
-+  }
-+
-   uint64_t signaledValue() {
-     return value_.load(std::memory_order_acquire);
-   }
 diff --git a/src/util/util_env.hpp b/src/util/util_env.hpp
 index aabe7b4..d026677 100644
 --- a/src/util/util_env.hpp
@@ -487,7 +462,7 @@ index aabe7b4..d026677 100644
  namespace dxmt::env {
  
  #ifdef _WIN32
-@@ -86,4 +90,35 @@ bool createDirectory(const std::string &path);
+@@ -86,4 +90,35 @@
  
  std::string getUnixPath(const std::string &path);
  
@@ -523,54 +498,8 @@ index aabe7b4..d026677 100644
 +}
 +
  } // namespace dxmt::env
-diff --git a/src/util/util_futex.cpp b/src/util/util_futex.cpp
-index ea8858f..e217205 100644
---- a/src/util/util_futex.cpp
-+++ b/src/util/util_futex.cpp
-@@ -92,6 +92,13 @@ address_wait(const void *addr, const void *compare, size_t size) {
-   RtlWaitOnAddress(addr, compare, (SIZE_T)size, nullptr);
- }
- 
-+void
-+address_wait_for(const void *addr, const void *compare, size_t size, uint64_t timeout_ns) {
-+  LARGE_INTEGER timeout;
-+  timeout.QuadPart = -(LONGLONG)((timeout_ns + 99) / 100);   /* relative, 100 ns units */
-+  RtlWaitOnAddress(addr, compare, (SIZE_T)size, &timeout);
-+}
-+
- void
- address_wake_one(const void *addr) {
-   RtlWakeAddressSingle(addr);
-@@ -112,6 +119,8 @@ address_wake_all(const void *addr) {
- void
- address_wait(const void *, const void *, size_t) {}
- void
-+address_wait_for(const void *, const void *, size_t, uint64_t) {}
-+void
- address_wake_one(const void *) {}
- void
- address_wake_all(const void *) {}
-diff --git a/src/util/util_futex.hpp b/src/util/util_futex.hpp
-index 5df1a3b..8e4659b 100644
---- a/src/util/util_futex.hpp
-+++ b/src/util/util_futex.hpp
-@@ -133,6 +133,14 @@ WaitBackend backend();
-  */
- void address_wait(const void *addr, const void *compare, size_t size);
- 
-+/**
-+ * \brief address_wait with a deadline: parks for at most \c timeout_ns.
-+ *
-+ * iDeck: lets a bounded poller sleep in the kernel instead of yielding in a
-+ * loop. May return early or spuriously; the caller re-checks.
-+ */
-+void address_wait_for(const void *addr, const void *compare, size_t size, uint64_t timeout_ns);
-+
- void address_wake_one(const void *addr);
- void address_wake_all(const void *addr);
- 
 diff --git a/src/winemetal/unix/cache.c b/src/winemetal/unix/cache.c
-index 02fc844..a0742e4 100644
+index 6e6b29f..7d5b59c 100644
 --- a/src/winemetal/unix/cache.c
 +++ b/src/winemetal/unix/cache.c
 @@ -1,3 +1,6 @@
@@ -580,7 +509,7 @@ index 02fc844..a0742e4 100644
  #import <Foundation/Foundation.h>
  #include <TargetConditionals.h>
  #include "sqlite3.h"
-@@ -92,6 +95,14 @@ resolve_cache_dir(NSString *path, bool path_is_file) {
+@@ -92,6 +95,14 @@
    return path;
  }
  
@@ -595,7 +524,7 @@ index 02fc844..a0742e4 100644
  @implementation CacheReader
  
  - (instancetype)initWithPath:(NSString *)path version:(uint64_t)version {
-@@ -190,6 +201,19 @@ resolve_cache_dir(NSString *path, bool path_is_file) {
+@@ -190,6 +201,19 @@
      sqlite3_exec(_db, "PRAGMA journal_mode=WAL;", NULL, NULL, NULL);
      sqlite3_exec(_db, "PRAGMA synchronous=NORMAL;", NULL, NULL, NULL);
  
@@ -675,10 +604,10 @@ index 0000000..26eca56
 +  return SQLITE_OK;
 +}
 diff --git a/src/winemetal/unix/winemetal_unix.c b/src/winemetal/unix/winemetal_unix.c
-index 3f7974e..323f299 100644
+index e66a196..1175595 100644
 --- a/src/winemetal/unix/winemetal_unix.c
 +++ b/src/winemetal/unix/winemetal_unix.c
-@@ -5519,14 +5519,26 @@ _WMTGetOSVersion(void *obj) {
+@@ -7522,14 +7522,26 @@
    return STATUS_SUCCESS;
  }
  
@@ -696,7 +625,7 @@ index 3f7974e..323f299 100644
 +}
 +
  static NTSTATUS
- _MTLDevice_newBinaryArchive(void *obj) {
+ CREATES(_MTLDevice_newBinaryArchive)(void *obj) {
    struct unixcall_mtldevice_newbinaryarchive *params = obj;
    NSString *path_str = NULL;
    NSURL *url = NULL;
@@ -707,7 +636,7 @@ index 3f7974e..323f299 100644
      url = [[NSURL alloc] initFileURLWithPath:path_str];
      desc.url = url;
    }
-@@ -5544,7 +5556,11 @@ _MTLDevice_newBinaryArchive(void *obj) {
+@@ -7547,7 +7559,11 @@
  static NTSTATUS
  _MTLBinaryArchive_serialize(void *obj) {
    struct unixcall_mtlbinaryarchive_serialize *params = obj;

@@ -1,8 +1,8 @@
 diff --git a/build/ntdll-unix/server_ios.c b/build/ntdll-unix/server_ios.c
-index c1a2038..be80d1a 100644
+index 2d036afe..22dd5fb1 100644
 --- a/build/ntdll-unix/server_ios.c
 +++ b/build/ntdll-unix/server_ios.c
-@@ -5965,15 +5965,17 @@ void server_init_process_done(void)
+@@ -8182,15 +8182,17 @@
              uint64_t watchdog_teb_addr = (uint64_t)(uintptr_t)NtCurrentTeb();
  
              void (^sample_thread)(int secs) = ^(int secs) {
@@ -26,10 +26,10 @@ index c1a2038..be80d1a 100644
                  arm_thread_state64_t state;
                  mach_msg_type_number_t state_count = ARM_THREAD_STATE64_COUNT;
 diff --git a/build/ntdll-unix/virtual_ios.c b/build/ntdll-unix/virtual_ios.c
-index def1962..7e23bd2 100644
+index 974d6a59..462adc9a 100644
 --- a/build/ntdll-unix/virtual_ios.c
 +++ b/build/ntdll-unix/virtual_ios.c
-@@ -14369,6 +14369,42 @@ static void ios_vh_dump( const void *addr )
+@@ -17889,6 +17889,42 @@
   *
   * Deletes a view. virtual_mutex must be held by caller.
   */
@@ -72,11 +72,11 @@ index def1962..7e23bd2 100644
  static void delete_view( struct file_view *view ) /* [in] View */
  {
      ios_vh_note( 'd', view );   /* madeira-bcd: view history */
-@@ -14378,6 +14414,7 @@ static void delete_view( struct file_view *view ) /* [in] View */
-     if ((view->protect & SEC_IMAGE) && ios_jit_image_retire_enabled())
+@@ -17899,6 +17935,7 @@
          ios_jit_retire_image( view->base, view->size );
      if (view->protect & SEC_IMAGE) ios_jit_note_image_unmapped( view->base, view->size );
+     if ((view->protect & VPROT_X64DATA) && ios_x64_nocopy_dataimp_enabled()) ios_x64_nocopy_forget( (uintptr_t)view->base );
 +    if (view->protect & SEC_IMAGE) ios_jit_purge_image_aliases( view->base, view->size );
      ios_swap_release_range( view->base, view->size, 0 );   /* ml1077 */
-     if (!(view->protect & VPROT_SYSTEM)) unmap_area( view->base, view->size );
-     if (ios_retire_trace_armed) ios_retire_mark( "D1u\n" );   /* unmap_area done */
+     ios_steer_forget( view->base );   /* [steer-owner] */
+     if (!(view->protect & VPROT_SYSTEM) && ios_alias_release_enabled())

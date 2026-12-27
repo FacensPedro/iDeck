@@ -12,7 +12,7 @@ def read(path):
 
 class MadeiraOpenGLVulkanRuntimeTests(unittest.TestCase):
     def test_madeira_pin_carries_gl_and_vulkan_sources(self):
-        rev = "c2c1b03a9e36ef986c980b9eae3c14d05a372db1"
+        rev = "f19336c12d44a7b64ec0af8f75cab0bdab47aa26"
         for path in ("scripts/fetch_madeira_sources.sh", "scripts/verify_madeira_sources.py",
                      "scripts/madeira_native_kit.py"):
             self.assertIn(rev, read(path), path)

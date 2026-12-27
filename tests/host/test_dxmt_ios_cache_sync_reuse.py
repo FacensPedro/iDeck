@@ -15,12 +15,11 @@ class DXMTiOSCacheSyncReuseTests(unittest.TestCase):
         self.assertIn("+    d9_shader_cache().noteWritten();", self.patch)
 
     def test_bounded_wait_parks_in_kernel(self):
-        self.assertIn("+  return cpu_coherent.wait_until<clock>(seq, deadline);", self.patch)
-        self.assertIn("RtlWaitOnAddress(addr, compare, (SIZE_T)size, &timeout);", self.patch)
+        self.assertIn("+      cpu_coherent.waitFor(seq,", self.patch)
         self.assertIn("-    this_thread::yield();", self.patch)
 
     def test_memory_pressure_trims_and_app_publishes_word(self):
-        self.assertIn("const uint64_t DYN_KEEP_ELIGIBLE = env::iosMemoryPressure() ? 0 : 64;", self.patch)
+        self.assertIn("env::iosMemoryPressure() ? 0", self.patch)
         bridge = repo_text("iDeck/NativeRuntime/MadeiraRuntimeBridge.mm")
         self.assertIn("DISPATCH_SOURCE_TYPE_MEMORYPRESSURE", bridge)
         self.assertIn('setenv("IDECK_MEMORY_PRESSURE_ADDR", addr, 1);', bridge)

@@ -8,8 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FETCH = (ROOT / "scripts/fetch_madeira_sources.sh").read_text()
 # Detected by their content in the fetch script instead of a reverse check.
-CONTENT_DETECTED = {"madeira-ntdll-pe-only.patch", "madeira-wineserver-from-source.patch",
-                    "dxmt-metal27-tessellation-atomic.patch", "ideck-vcruntime-wow64.patch"}
+CONTENT_DETECTED = {"ideck-vcruntime-wow64.patch"}
 
 
 def module():

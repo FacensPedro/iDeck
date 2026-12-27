@@ -1,7 +1,10 @@
 diff --git a/server/signal.c b/server/signal.c
+index 0b38e238..29bd2189 100644
 --- a/server/signal.c
 +++ b/server/signal.c
-@@ -225,4 +225,22 @@ static void do_sigchld( int signum )
+@@ -200,6 +200,24 @@
+ }
+ 
  /* SIGSEGV handler */
 +#if defined(WINE_IOS) && defined(__aarch64__)
 +#include <sys/ucontext.h>
@@ -24,7 +27,7 @@ diff --git a/server/signal.c b/server/signal.c
  static void do_sigsegv( int signum )
  {
      fprintf( stderr, "wineserver crashed, please enable coredumps (ulimit -c unlimited) and restart.\n");
-@@ -309,6 +327,13 @@ void init_signals(void)
+@@ -286,6 +304,13 @@
      {
          action.sa_handler = do_sigsegv;
          sigaction( SIGSEGV, &action, NULL );

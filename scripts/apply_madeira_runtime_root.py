@@ -94,10 +94,11 @@ def data_dir(root: Path) -> int:
     text = bridge.read_text()
     if DATA_MARKER not in text:
         anchor = '            setenv("WINEDLLPATH", bundlePath.UTF8String, 1);\n'
-        if text.count(anchor) != 1:
+        # Line-anchored: deeper-indented setenv lines hold the same text.
+        if text.count("\n" + anchor) != 1:
             print("ERROR: WineProcessBridge.m: no WINEDLLPATH anchor", file=sys.stderr)
             return 2
-        bridge.write_text(text.replace(anchor, DATA_ENV))
+        bridge.write_text(text.replace("\n" + anchor, "\n" + DATA_ENV))
         print("WineProcessBridge.m: MADEIRA_DATA_DIR names the runtime for ntdll")
     # iOS builds compile Madeira's build/ntdll-unix/loader_ios.c in place of Wine's
     # dlls/ntdll/unix/loader.c; its init_paths sets data_dir to the bundle.
@@ -115,6 +116,12 @@ def data_dir(root: Path) -> int:
         else:
             print("ERROR: loader_ios.c: unrecognized runtime path overlay", file=sys.stderr)
             return 2
+    # Since Madeira 0.3.6 fatal_error logs to stderr and ends the Wine process
+    # itself (ios_unix_fatal_exit): nothing to add there.
+    if "ios_unix_fatal_exit( 1, " in text:
+        loader.write_text(text)
+        print("ntdll loader_ios.c: PE DLLs and NLS follow MADEIRA_DATA_DIR")
+        return 0
     if FATAL_STDERR not in text:
         if text.count(FATAL_ANCHOR) != 1:
             print("ERROR: loader_ios.c: no fatal error logging anchor", file=sys.stderr)

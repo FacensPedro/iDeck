@@ -47,6 +47,11 @@ SOURCES=(
   "Winios/WiniosGL.m"
   "PadOutput.m"
   "wine_stubs.c"
+  # Madeira 0.3.6: called by WineProcessBridge, winemetal and ntdll.
+  "DonorPool.m"
+  "ScreenEffectsEngine.m"
+  "VideoFrames.m"
+  "Winios/MetalBackgroundGate.m"
 )
 
 OBJS=()
