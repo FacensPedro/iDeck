@@ -1,4 +1,4 @@
-// External folders (USB or SSD drives) for game installs.
+// External folders and cloud-provider locations selected through the iOS Files app.
 // Safety rules adapted from Madeira's ExternalStorage.swift and
 // ExternalDrives.swift (GPL-3.0-or-later, Copyright 2026 David Brookes and
 // 125hz, Madeira Converter Exception).
@@ -279,6 +279,11 @@ final class ExternalDrives: ObservableObject {
 
     // MARK: Installs
 
+    /// Whether the user selected a location for new game installations.
+    var hasInstallDestination: Bool {
+        folders.contains(where: \.receivesInstalls)
+    }
+
     /// The folder new games are installed into, when one is chosen and mounted.
     var installRoot: URL? {
         guard let folder = folders.first(where: \.receivesInstalls) else { return nil }
@@ -304,10 +309,12 @@ final class ExternalDrives: ObservableObject {
             try fm.createDirectory(at: target, withIntermediateDirectories: true)
             try fm.createDirectory(at: local.deletingLastPathComponent(), withIntermediateDirectories: true)
             try fm.createSymbolicLink(at: local, withDestinationURL: target)
-            AppLog.record("[external] \(store) install linked to external drive")
+            lastError = nil
+            AppLog.record("[external] \(store) install linked to selected storage provider")
             return true
         } catch {
-            AppLog.record("[external] install stays on device: \(error.localizedDescription)")
+            lastError = error.localizedDescription
+            AppLog.record("[external] selected storage install could not be prepared: \(error.localizedDescription)")
             return false
         }
     }

@@ -196,7 +196,7 @@ extension SettingsView {
             }
             Section {
                 NavigationLink { ExternalDrivesSettingsView() } label: {
-                    SettingsRow(icon: "externaldrive.fill", color: .teal, title: tr("External drives"),
+                    SettingsRow(icon: "externaldrive.fill", color: .teal, title: tr("Cloud storage and external drives"),
                                 value: externalDrives.folders.isEmpty ? tr("None") : "\(externalDrives.folders.count)")
                 }
                 if let missing = externalDrives.installFolderMissing {

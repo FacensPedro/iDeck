@@ -634,11 +634,21 @@ final class SteamOwnedGamesModel: ObservableObject {
                     withIntermediateDirectories: true)
                 try installFolder.write(to: installOwnership, atomically: true, encoding: .utf8)
             }
+            if let missing = ExternalDrives.shared.installFolderMissing {
+                throw NSError(domain: "iDeck.CloudStorage", code: 1,
+                              userInfo: [NSLocalizedDescriptionKey:
+                                tr("The selected storage location \"%@\" is unavailable. Reconnect it before installing.", missing)])
+            }
             try FileManager.default.createDirectory(at: steamApps, withIntermediateDirectories: true)
-            if !wasInstalled, !installFolderAlreadyExisted, let installFolder {
-                ExternalDrives.shared.prepareExternalInstall(
-                    local: SteamInstallPaths.common(drive: drive).appendingPathComponent(installFolder, isDirectory: true),
-                    store: "Steam")
+            if !wasInstalled, !installFolderAlreadyExisted, let installFolder,
+               ExternalDrives.shared.hasInstallDestination {
+                let localInstallFolder = SteamInstallPaths.common(drive: drive)
+                    .appendingPathComponent(installFolder, isDirectory: true)
+                guard ExternalDrives.shared.prepareExternalInstall(local: localInstallFolder, store: "Steam") else {
+                    throw NSError(domain: "iDeck.CloudStorage", code: 2,
+                                  userInfo: [NSLocalizedDescriptionKey:
+                                    tr("Could not prepare the selected storage location: %@", ExternalDrives.shared.lastError ?? tr("Unknown error"))])
+                }
             }
             _ = try await downloader.install(
                 app,

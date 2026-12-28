@@ -71,7 +71,13 @@ func trStatus(_ status: String) -> String {
 
 enum Translations {
     static let table: [String: [String: String]] = [
-        "Free space": ["pt": "Espaço livre", "es": "Espacio libre"], 
+        "Free space": ["pt": "Espaço livre", "es": "Espacio libre"],
+        "Cloud storage and external drives": ["pt": "Armazenamento em nuvem e unidades externas", "es": "Almacenamiento en la nube y unidades externas"],
+        "Add folder from Files": ["pt": "Adicionar pasta pelo Arquivos", "es": "Añadir carpeta desde Archivos"],
+        "No storage locations": ["pt": "Nenhum local de armazenamento", "es": "No hay ubicaciones de almacenamiento"],
+        "The selected storage location \"%@\" is unavailable. Reconnect it before installing.": ["pt": "O local de armazenamento selecionado \"%@\" não está disponível. Reconecte-o antes de instalar.", "es": "La ubicación de almacenamiento seleccionada \"%@\" no está disponible. Vuelve a conectarla antes de instalar."],
+        "Could not prepare the selected storage location: %@": ["pt": "Não foi possível preparar o local de armazenamento selecionado: %@", "es": "No se pudo preparar la ubicación de almacenamiento seleccionada: %@"],
+        "Choose a folder from Files. iCloud Drive, Google Drive, OneDrive and Dropbox can be used when their Files providers are enabled. iOS and each provider control local caching and upload timing; remote-only storage and partial reads are not guaranteed. Removing a location here keeps its files.": ["pt": "Escolha uma pasta pelo app Arquivos. iCloud Drive, Google Drive, OneDrive e Dropbox podem ser usados quando seus provedores estão habilitados no Arquivos. O iOS e cada provedor controlam o cache local e o momento do envio; não há garantia de armazenamento exclusivamente remoto nem de leitura parcial. Remover um local daqui mantém os arquivos.", "es": "Elige una carpeta desde Archivos. iCloud Drive, Google Drive, OneDrive y Dropbox se pueden usar cuando sus proveedores están habilitados en Archivos. iOS y cada proveedor controlan la caché local y el momento de carga; no se garantiza almacenamiento exclusivamente remoto ni lectura parcial. Quitar una ubicación aquí conserva sus archivos."],
         "Game language": ["pt": "Idioma do jogo", "es": "Idioma del juego"],
         "Audio + subtitles": ["pt": "Áudio + legendas", "es": "Audio + subtítulos"],
         "Audio": ["pt": "Áudio", "es": "Audio"],
