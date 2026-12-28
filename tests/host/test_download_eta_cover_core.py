@@ -35,11 +35,14 @@ class DownloadETACoreContract(unittest.TestCase):
 
     def test_first_architecture_bootstrap_is_win64_wow64(self):
         view = source("iDeck/MainView.swift")
-        # The setup prepares the x64 + x86 prefix in the Visual C++ step, installs
-        # Visual C++ and Wine Mono, and the Steam client only in the Madeira Dock step.
+        # The setup installs the Madeira Wine x64/x86 runtime separately, prepares
+        # the x64 + x86 prefix in the Visual C++ step, and installs launchers last.
         self.assertIn('func installVisualCpp()', view)
         self.assertIn('coordinator.installMadeiraDock()', view)
-        self.assertIn('case welcome, localDevVPN, jit, visualCpp, wineMono, launchers', view)
+        setup = source("iDeck/Presentation/Setup/IDeckFirstRunSetupView.swift")
+        self.assertIn('case welcome, localDevVPN, jit, wineRuntime, visualCpp, wineMono, launchers', setup)
+        self.assertIn('func installWineRuntime()', setup)
+        self.assertIn('MadeiraRuntime.packages where !MadeiraRuntime.installed(package.id)', setup)
         self.assertIn('coordinator.openMadeiraWorkspace()', view)
         self.assertNotIn('SteamVideoLibraries.fetch', view)
         self.assertNotIn('statusRow("Steam client", steamClientReady)', view)

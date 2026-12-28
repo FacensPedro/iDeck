@@ -23,7 +23,7 @@ class HostTrapTests(unittest.TestCase):
         self.assertIn("enum IllegalInstructionOrigin", ENVIRONMENT)
         self.assertIn("static let guestBase: UInt64 = 0x70_0000_0000", ENVIRONMENT)
         self.assertIn('"Unhandled exception code c000001d"', ENVIRONMENT)
-        host = COORDINATOR.index("if hostTrap {")
+        host = COORDINATOR.index("let hostTrap = outcome.ntstatus == 0xC000001D")
         avx = COORDINATOR.index("let guestAVXFailure = ntstatus == 0xC000001D && !hostTrap")
         self.assertLess(host, avx)
         self.assertIn("AutomaticCompatibilityFixes.guestAVX", COORDINATOR)
