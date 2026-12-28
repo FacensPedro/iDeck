@@ -377,6 +377,8 @@ if [[ "$REBUILD" == "1" ]]; then
   echo "== installed ARM64 wow64win.dll from the patched tree =="
 
   # DXMT has both native iOS renderer code and Windows PE frontend modules.
+  # build_macos_bridge=false: since 0.3.6 the macOS bridge wants a Homebrew
+  # LLVM 15; the iOS bridge is built on its own, so the PE builds skip it.
   if [[ ! -e "$MD/dxmt/toolchains" ]]; then
     ln -s ../toolchains "$MD/dxmt/toolchains"
   fi
@@ -384,7 +386,7 @@ if [[ "$REBUILD" == "1" ]]; then
     (cd "$MD/dxmt" && SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
       PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:/usr/bin:/opt/homebrew/bin:$PATH" \
       meson setup --cross-file build-aarch64-win.txt --native-file build-osx.txt \
-        -Dwine_build_path="$MD/wine/build-macos" build-pe)
+        -Dwine_build_path="$MD/wine/build-macos" -Dbuild_macos_bridge=false build-pe)
   fi
   (cd "$MD/dxmt" && SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
     PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:/usr/bin:/opt/homebrew/bin:$PATH" \
@@ -398,6 +400,7 @@ if [[ "$REBUILD" == "1" ]]; then
   if [[ ! -f "$MD/dxmt/build-arm64ec/build.ninja" ]]; then
     meson setup "$MD/dxmt/build-arm64ec" "$MD/dxmt" -Dbuildtype=release \
       -Dwine_build_path="$MD/wine/build-arm64ec" \
+      -Dbuild_macos_bridge=false -Dc_link_args=-lmingwex \
       --cross-file="$MD/dxmt/build-arm64ec-win.txt"
   fi
   DXMT_EC_MODULES=(winemetal/winemetal.dll dxgi/dxgi.dll d3d11/d3d11.dll d3d10/d3d10core.dll)
