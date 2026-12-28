@@ -2,12 +2,12 @@ diff --git a/build/ntdll-unix/signal_arm64_ios.c b/build/ntdll-unix/signal_arm64
 index 8724203f..d5bd94e2 100644
 --- a/build/ntdll-unix/signal_arm64_ios.c
 +++ b/build/ntdll-unix/signal_arm64_ios.c
-@@ -10970,6 +10970,59 @@
+@@ -10970,6 +10970,63 @@
       * transient-retry debounce and the redelivery terminal below. */
      int is_align = 0;
  
 +    /* iDeck: a fault in HOST code inside a system call, while that call's unix-side
-+     * __TRY is active (ntdll_thread_data.jmp_buf set): resume at its __EXCEPT, as
++     * __TRY is active (thread_data.jmp_buf set): resume at its __EXCEPT, as
 +     * handle_syscall_fault does on the signal path. Without this the fault, which
 +     * arrives here and never as a BSD signal, was delivered on the guest stack
 +     * ("no TEB owns sp ... BEST-EFFORT"), the syscall never returned properly and
@@ -29,17 +29,21 @@ index 8724203f..d5bd94e2 100644
 +        {
 +            uint64_t self = 0, kstack = 0, jmp = 0;
 +            mach_vm_size_t got = 0;
-+            struct ntdll_thread_data *td;
++            struct thread_data *td = NULL;
 +
 +            if (cands[k] < 0x10000 || (cands[k] & 0xfff)) continue;
 +            if (mach_vm_read_overwrite( mach_task_self(), (mach_vm_address_t)(cands[k] + 0x30), 8,
 +                                        (mach_vm_address_t)&self, &got ) != KERN_SUCCESS
 +                || got != 8 || self != cands[k])
 +                continue;
-+            td = (struct ntdll_thread_data *)&((TEB *)(uintptr_t)cands[k])->GdiTebBatch;
-+            if (mach_vm_read_overwrite( mach_task_self(), (mach_vm_address_t)(uintptr_t)&td->kernel_stack, 8,
-+                                        (mach_vm_address_t)&kstack, &got ) != KERN_SUCCESS || got != 8)
++            /* Wine 11.22: the thread data block is no longer in the TEB; init_teb()
++             * keeps a back pointer to it there (IOS_TEB_THREAD_DATA_SLOT). */
++            if (mach_vm_read_overwrite( mach_task_self(),
++                                        (mach_vm_address_t)(uintptr_t)&((struct teb_data *)&((TEB *)(uintptr_t)cands[k])->GdiTebBatch)->cpu_data[IOS_TEB_THREAD_DATA_SLOT],
++                                        sizeof(td), (mach_vm_address_t)(uintptr_t)&td, &got ) != KERN_SUCCESS
++                || got != sizeof(td) || !td)
 +                continue;
++            kstack = (uint64_t)(uintptr_t)get_kernel_stack( td );   /* address only */
 +            if (mach_vm_read_overwrite( mach_task_self(), (mach_vm_address_t)(uintptr_t)&td->jmp_buf, 8,
 +                                        (mach_vm_address_t)&jmp, &got ) != KERN_SUCCESS || got != 8)
 +                continue;
