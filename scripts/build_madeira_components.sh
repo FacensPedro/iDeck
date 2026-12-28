@@ -193,6 +193,15 @@ if [[ "$REBUILD" == "1" ]]; then
   # Compile the actual Wine implementations (never copy Microsoft DLLs,
   # fabricate stubs, or pull DLLs from untrusted websites). This remains in
   # the pinned Wine build tree and uses the same ABI as the rest of the farm.
+  # Wine 11.22's configure leaves out kerberos entirely (no make rule) when the
+  # build Mac lacks the GSSAPI headers. The PE module needs none of them, so
+  # configure the same tree again with it enabled, keeping upstream's options.
+  if ! make -C "$MD/wine/build-arm64ec" -n dlls/kerberos/arm64ec-windows/kerberos.dll >/dev/null 2>&1; then
+    (cd "$MD/wine/build-arm64ec" && \
+      PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:$PATH" \
+      ../configure --enable-archs=arm64ec --without-x --disable-tests --without-freetype \
+        --without-gnutls --enable-winegstreamer --enable-kerberos)
+  fi
   for module in msv1_0 kerberos; do
     target="dlls/$module/arm64ec-windows/$module.dll"
     PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:$PATH" \
