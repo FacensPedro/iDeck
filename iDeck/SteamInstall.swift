@@ -378,7 +378,7 @@ enum ExternalInstallLink {
             }
             return true
         } catch {
-            AppLog.record("[uninstall] could not remove install folder: \(error.localizedDescription)")
+            NSLog("[uninstall] could not remove install folder: %@", error.localizedDescription)
             return false
         }
     }
@@ -391,10 +391,10 @@ enum ExternalInstallLink {
         do {
             try fm.removeItem(at: target)
             try fm.removeItem(at: local)
-            AppLog.record("[uninstall] removed external game folder \(target.lastPathComponent)")
+            NSLog("[uninstall] removed external game folder: %@", target.lastPathComponent)
             return true
         } catch {
-            AppLog.record("[uninstall] could not remove external game folder: \(error.localizedDescription)")
+            NSLog("[uninstall] could not remove external game folder: %@", error.localizedDescription)
             return false
         }
     }
