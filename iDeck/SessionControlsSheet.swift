@@ -13,6 +13,8 @@ struct SessionControlsSheet: View {
     @AppStorage(GraphicsConfig.performanceHUDKey) private var performanceHUD = false
     @Environment(\.dismiss) private var dismiss
     @State private var page: Page = .home
+    @State private var paused = false
+    @State private var pauseFailed = false
 
     /// The touch screen and the on-screen controller are never on together: turning one on turns the other off.
     private var touchBinding: Binding<Bool> {
@@ -49,6 +51,8 @@ struct SessionControlsSheet: View {
         }
         .preferredColorScheme(.dark)
         .presentationBackground(.clear)
+        // Every way out of the menu (Resume, Edit Controls, Quit Game) lets the game run again.
+        .onDisappear { setPaused(false) }
     }
 
     @ViewBuilder private var card: some View {
@@ -102,11 +106,25 @@ struct SessionControlsSheet: View {
                     .font(.title.bold()).lineLimit(1)
                 Text(tr("Playing")).font(.callout).foregroundStyle(.secondary)
             }
-            Button { dismiss() } label: {
-                Label(tr("Resume"), systemImage: "play.fill")
-                    .font(.title3.weight(.medium)).foregroundStyle(.black)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(Capsule().fill(.white))
+            HStack(spacing: 10) {
+                Button { dismiss() } label: {
+                    Label(tr("Resume"), systemImage: "play.fill")
+                        .font(.title3.weight(.medium)).foregroundStyle(.black)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(Capsule().fill(.white))
+                }
+                // For games with no pause of their own.
+                if GamePause.available {
+                    Button { setPaused(!paused) } label: {
+                        Label(tr(paused ? "Paused" : "Pause"), systemImage: "pause.fill")
+                            .font(.title3.weight(.medium)).foregroundStyle(paused ? .black : .white)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .background(Capsule().fill(paused ? Color.yellow : .white.opacity(0.10)))
+                    }
+                }
+            }
+            if pauseFailed {
+                Text(tr("This game can't be paused.")).font(.footnote).foregroundStyle(.secondary)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                 tile(tr("Edit Controls"), "hand.raised") {
@@ -133,6 +151,20 @@ struct SessionControlsSheet: View {
             }
         }
         .padding(20)
+    }
+
+    private func setPaused(_ on: Bool) {
+        guard on != paused else { return }
+        paused = on
+        pauseFailed = false
+        GamePause.set(on)
+        guard on else { return }
+        // A game that shows its pictures another way (OpenGL) never waits.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            guard paused, !GamePause.holding else { return }
+            setPaused(false)
+            pauseFailed = true
+        }
     }
 
     private func tile(_ title: String, _ symbol: String, tint: Color = .white, action: @escaping () -> Void) -> some View {
@@ -165,6 +197,27 @@ struct SessionControlsSheet: View {
             if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary) }
         }
         .padding(20)
+    }
+}
+
+/// Madeira's Pause (build/host/madeira_pause.c): the game stands still at its
+/// next picture, sound and all. Off: env.MADEIRA_PAUSE_GAME = 0.
+enum GamePause {
+    private typealias Set = @convention(c) (Int32) -> Void
+    private typealias Waiting = @convention(c) () -> Int32
+
+    static var available: Bool {
+        NativeSymbol.address("ideck_game_pause") != nil && MadeiraConfig.flag("MADEIRA_PAUSE_GAME")
+    }
+
+    static var holding: Bool {
+        guard let symbol = NativeSymbol.address("ideck_game_pause_waiting") else { return false }
+        return unsafeBitCast(symbol, to: Waiting.self)() > 0
+    }
+
+    static func set(_ on: Bool) {
+        guard let symbol = NativeSymbol.address("ideck_game_pause") else { return }
+        unsafeBitCast(symbol, to: Set.self)(on ? 1 : 0)
     }
 }
 

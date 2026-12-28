@@ -480,6 +480,8 @@ enum Translations {
         "Update": ["pt": "Atualizar", "es": "Actualizar"],
         "Repair": ["pt": "Reparar", "es": "Reparar"],
         "Resume": ["pt": "Retomar", "es": "Reanudar"],
+        "Paused": ["pt": "Pausado", "es": "En pausa"],
+        "This game can't be paused.": ["pt": "Este jogo não pode ser pausado.", "es": "Este juego no se puede pausar."],
         "Calculating...": ["pt": "Calculando...", "es": "Calculando..."],
         "Delete this game's files?": ["pt": "Apagar os arquivos deste jogo?", "es": "¿Borrar los archivos de este juego?"],
         "Clear logs": ["pt": "Limpar logs", "es": "Borrar registros"],
