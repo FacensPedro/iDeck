@@ -480,6 +480,8 @@ enum Translations {
         "Update": ["pt": "Atualizar", "es": "Actualizar"],
         "Repair": ["pt": "Reparar", "es": "Reparar"],
         "Resume": ["pt": "Retomar", "es": "Reanudar"],
+        "Copy layout": ["pt": "Copiar layout", "es": "Copiar diseño"],
+        "Paste layout": ["pt": "Colar layout", "es": "Pegar diseño"],
         "Paused": ["pt": "Pausado", "es": "En pausa"],
         "This game can't be paused.": ["pt": "Este jogo não pode ser pausado.", "es": "Este juego no se puede pausar."],
         "Calculating...": ["pt": "Calculando...", "es": "Calculando..."],
