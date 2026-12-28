@@ -13,7 +13,11 @@ Only one cloud provider is selected at a time. The folder chosen in the iOS File
 
 Dropbox, Google Drive and OneDrive use OAuth authorization-code flow with PKCE. Access and refresh tokens are stored in the iOS Keychain; iDeck never collects provider passwords.
 
-iCloud does not offer a separate third-party in-app sign-in. The Apple Account is managed by iOS Settings. Sign in there, enable Dropbox, Google Drive and OneDrive, then select an Dropbox, Google Drive and OneDrive folder through Files.
+The account used for OAuth must match the account whose folder is selected through iOS Files.
+
+## Uninstalling a cloud-installed game
+
+When a managed Steam, Epic Games or GOG game is uninstalled, iDeck removes the game directory from its linked cloud folder under `iDeck Games/<store>/<game>` before clearing the local installed-game record. If the provider folder is disconnected, unavailable or refuses deletion, iDeck keeps the installed record and local link so the user can reconnect the provider and retry. Uninstalling a game does not delete the rest of the selected cloud folder.
 
 ## Provider app registrations
 
