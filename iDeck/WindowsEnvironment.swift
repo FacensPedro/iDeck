@@ -145,7 +145,9 @@ class WindowsEnvironment {
             completion(Int(EINVAL))
             return
         }
-        guard let parsedArguments = BoxTranslator.parseArguments(arguments) else {
+        guard let parsedArguments = BoxTranslator.parseArguments(gameArguments(
+            arguments, binary: binary, steamAppID: steamAppID,
+            steamInstallDirectory: steamInstallDirectory)) else {
             SteamLog.event("[wine-launch] malformed or oversized Windows launch arguments for \(binary.lastPathComponent)")
             completion(Int(EINVAL))
             return

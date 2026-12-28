@@ -1,0 +1,25 @@
+import pathlib, re, unittest
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+RECS = (ROOT / "iDeck/GameRecommendations.swift").read_text()
+CATALOG = (ROOT / "iDeck/Vendor/Madeira/MadeiraGameCatalog.swift").read_text()
+
+
+class MadeiraCatalog(unittest.TestCase):
+    def test_own_lists_exist(self):
+        own = RECS.split("static let ownListIDs: Set<String> = [", 1)[1].split("]", 1)[0]
+        for name in re.findall(r'"([^"]+)"', own):
+            self.assertIn(f'id: "{name}"', RECS)
+
+    def test_catalog_types_do_not_collide(self):
+        self.assertNotRegex(CATALOG, r"(enum|struct) GameRecommendations?\b")
+        self.assertIn("enum MadeiraGameCatalog {", CATALOG)
+        self.assertGreater(len(re.findall(r"MadeiraGameRecommendation\(\s*id:", CATALOG)), 200)
+
+    def test_catalog_is_consulted_and_built(self):
+        self.assertIn("MadeiraGameCatalog.match(windowsPath:", RECS)
+        project = (ROOT / "iDeck.xcodeproj/project.pbxproj").read_text()
+        self.assertIn("MadeiraGameCatalog.swift in Sources", project)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -82,7 +82,11 @@ extension SystemCoordinator {
                 MadeiraDock.configure(dockGame, launchOption: launchOption,
                                       arguments: UnrealEngine.withPerformanceSwitch(
                                           UnrealStartupMovies.withRenderSwitch(
-                                              Self.unrealWithoutHeadset(profile.arguments, gameFolder: gameFolder),
+                                              Self.unrealWithoutHeadset(
+                                                  self.windowsEnvironment.gameArguments(
+                                                      profile.arguments, binary: gameFolder,
+                                                      steamAppID: game.appID, steamInstallDirectory: gameFolder),
+                                                  gameFolder: gameFolder),
                                               steamAppID: game.appID),
                                           gameFolder: gameFolder))
                 // Visual C++ is built into iDeck: Steam's Visual C++ installers count as run.

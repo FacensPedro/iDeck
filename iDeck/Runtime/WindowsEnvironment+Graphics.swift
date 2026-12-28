@@ -140,6 +140,13 @@ extension WindowsEnvironment {
         return GameRecommendations.standard
     }
 
+    /// The profile's arguments, or the recommended ones when it has none.
+    func gameArguments(_ own: String, binary: URL, steamAppID: UInt32?, steamInstallDirectory: URL?) -> String {
+        guard own.isEmpty, sessionUseRecommended else { return own }
+        return Self.recommendation(binary: binary, steamAppID: steamAppID,
+                                   steamInstallDirectory: steamInstallDirectory).programArguments ?? ""
+    }
+
     /// Writes this launch's lines of Madeira's per-game config (MADEIRA_CFG_GAME,
     /// read after Documents/madeira.cfg so these keys win). `vulkan = moltenvk`
     /// makes the bridge link winevulkan/vulkan-1 into the prefix and point

@@ -243,6 +243,7 @@
 		F3A0000000000000000000B1 /* DockInstallers.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A0000000000000000000B1 /* DockInstallers.swift */; };
 		F3A0000000000000000000B2 /* DockReset.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A0000000000000000000B2 /* DockReset.swift */; };
 		F3A0000000000000000000B3 /* DockStartProgram.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A0000000000000000000B3 /* DockStartProgram.swift */; };
+		F3A0000000000000000000D7 /* MadeiraGameCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A0000000000000000000D7 /* MadeiraGameCatalog.swift */; };
 		F3A0000000000000000000B4 /* SteamRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A0000000000000000000B4 /* SteamRuntime.swift */; };
 		F3A0000000000000000000B5 /* IDeckDockGlue.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A0000000000000000000B5 /* IDeckDockGlue.swift */; };
 		F3A000000000000000000015 /* ResourceGovernor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A000000000000000000015 /* ResourceGovernor.swift */; };
@@ -466,6 +467,7 @@
 		F4A0000000000000000000B1 /* DockInstallers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Vendor/Madeira/DockInstallers.swift"; sourceTree = "<group>"; };
 		F4A0000000000000000000B2 /* DockReset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Vendor/Madeira/DockReset.swift"; sourceTree = "<group>"; };
 		F4A0000000000000000000B3 /* DockStartProgram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Vendor/Madeira/DockStartProgram.swift"; sourceTree = "<group>"; };
+		F4A0000000000000000000D7 /* MadeiraGameCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Vendor/Madeira/MadeiraGameCatalog.swift"; sourceTree = "<group>"; };
 		F4A0000000000000000000B4 /* SteamRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Vendor/Madeira/SteamRuntime.swift"; sourceTree = "<group>"; };
 		F4A0000000000000000000B5 /* IDeckDockGlue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MadeiraDock/IDeckDockGlue.swift"; sourceTree = "<group>"; };
 		F4A000000000000000000015 /* ResourceGovernor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResourceGovernor.swift; sourceTree = "<group>"; };
@@ -905,6 +907,7 @@
 				F3A0000000000000000000B1 /* DockInstallers.swift in Sources */,
 				F3A0000000000000000000B2 /* DockReset.swift in Sources */,
 				F3A0000000000000000000B3 /* DockStartProgram.swift in Sources */,
+				F3A0000000000000000000D7 /* MadeiraGameCatalog.swift in Sources */,
 				F3A0000000000000000000B4 /* SteamRuntime.swift in Sources */,
 				F3A0000000000000000000B5 /* IDeckDockGlue.swift in Sources */,
 				F3A000000000000000000015 /* ResourceGovernor.swift in Sources */,
@@ -1217,6 +1220,7 @@
 				F4A0000000000000000000B1 /* DockInstallers.swift */,
 				F4A0000000000000000000B2 /* DockReset.swift */,
 				F4A0000000000000000000B3 /* DockStartProgram.swift */,
+				F4A0000000000000000000D7 /* MadeiraGameCatalog.swift */,
 				F4A0000000000000000000B4 /* SteamRuntime.swift */,
 				F4A0000000000000000000B5 /* IDeckDockGlue.swift */,
 				F4A000000000000000000015 /* ResourceGovernor.swift */,

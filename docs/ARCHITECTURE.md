@@ -62,6 +62,10 @@ Madeira means replacing these files. iDeck's additions around them (Steam DLL
 repair, Steam video libraries, external drives) live in
 `iDeck/MadeiraDock/IDeckDockGlue.swift`.
 
+`MadeiraGameCatalog.swift` is Madeira's `GameRecommendations.swift` with its
+two type names changed. `iDeck/GameRecommendations.swift` keeps iDeck's own
+lists and takes every other game's from the catalog.
+
 ## Tests and CI
 
 - `tests/host/`: `python3 -m unittest discover -s tests/host`;
