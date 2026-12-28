@@ -483,7 +483,10 @@ final class SteamOwnedGamesModel: ObservableObject {
         }
         let drive = prefixPath.appendingPathComponent("drive_c", isDirectory: true)
         let steamApps = SteamInstallPaths.steamApps(drive: drive)
-        SteamInstallFiles.delete(appID: Int(appID), folderName: app.installDir, steamApps: steamApps)
+        guard SteamInstallFiles.delete(appID: Int(appID), folderName: app.installDir, steamApps: steamApps) else {
+            downloadErrors[appID] = tr("The game files could not be deleted from the selected storage location. Reconnect it and try again.")
+            return false
+        }
         installedApps.remove(appID)
         installedSizes.removeValue(forKey: appID)
         downloadProgress.removeValue(forKey: appID)
@@ -509,7 +512,10 @@ final class SteamOwnedGamesModel: ObservableObject {
         guard !installingApps.contains(appID) else { return false }
         let steamApps = SteamInstallPaths.steamApps(drive: prefixPath.appendingPathComponent("drive_c", isDirectory: true))
         if let folder = leftoverFolderName(appID: appID, steamApps: steamApps) {
-            SteamInstallFiles.delete(appID: Int(appID), folderName: folder, steamApps: steamApps)
+            guard SteamInstallFiles.delete(appID: Int(appID), folderName: folder, steamApps: steamApps) else {
+                downloadErrors[appID] = tr("The game files could not be deleted from the selected storage location. Reconnect it and try again.")
+                return false
+            }
         } else {
             try? FileManager.default.removeItem(at: steamApps.appendingPathComponent("downloading/\(appID)", isDirectory: true))
             try? FileManager.default.removeItem(at: steamApps.appendingPathComponent("appmanifest_\(appID).acf"))

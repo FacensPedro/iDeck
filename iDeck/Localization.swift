@@ -78,6 +78,7 @@ enum Translations {
         "Lowest available memory": ["pt": "Menor memória disponível", "es": "Menor memoria disponible"],
         "Last JIT pool": ["pt": "Último pool JIT", "es": "Último pool JIT"],
         "Last good pool": ["pt": "Último pool estável", "es": "Último pool estable"],
+        "The game files could not be deleted from the selected storage location. Reconnect it and try again.": ["pt": "Não foi possível excluir os arquivos do jogo no local de armazenamento selecionado. Reconecte-o e tente novamente.", "es": "No se pudieron eliminar los archivos del juego de la ubicación de almacenamiento seleccionada. Vuelve a conectarla e inténtalo de nuevo."],
         "Fix this game automatically": ["pt": "Corrigir este jogo automaticamente", "es": "Corregir este juego automáticamente"],
         "When the same supported failure happens twice, iDeck tries a matching fix and checks the next run. A fix is reverted if the same failure continues.": ["pt": "Quando a mesma falha compatível ocorre duas vezes, o iDeck tenta uma correção e avalia a próxima execução. A correção é revertida se a mesma falha continuar.", "es": "Cuando el mismo fallo compatible ocurre dos veces, iDeck prueba una corrección y evalúa la siguiente ejecución. La corrección se revierte si el mismo fallo continúa."],
         "Download destination": ["pt": "Destino dos downloads", "es": "Destino de las descargas"],

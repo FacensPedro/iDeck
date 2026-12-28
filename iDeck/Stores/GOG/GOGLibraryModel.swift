@@ -306,12 +306,20 @@ final class GOGLibraryModel: ObservableObject {
     @discardableResult
     func uninstall(_ gameID: Int, prefixPath: URL) -> Bool {
         guard let game = installed[gameID] else { return false }
-        let drive = prefixPath.appendingPathComponent("drive_c", isDirectory: true)
-            .resolvingSymlinksInPath().standardizedFileURL.path
-        let folder = Self.installFolder(containing: game.executable.deletingLastPathComponent())
-            .resolvingSymlinksInPath().standardizedFileURL
-        guard folder.path.hasPrefix(drive + "/"), folder.pathComponents.count > drive.split(separator: "/").count + 2 else { return false }
-        do { try FileManager.default.removeItem(at: folder) } catch { return false }
+        let driveURL = prefixPath.appendingPathComponent("drive_c", isDirectory: true).standardizedFileURL
+        let localFolder = Self.installFolder(containing: game.executable.deletingLastPathComponent()).standardizedFileURL
+        guard localFolder.path.hasPrefix(driveURL.path + "/"),
+              localFolder.pathComponents.count > driveURL.pathComponents.count + 2 else { return false }
+
+        if ExternalInstallLink.isSymbolicLink(at: localFolder) {
+            guard ExternalInstallLink.isExternalInstall(at: localFolder),
+                  ExternalInstallLink.remove(at: localFolder) else { return false }
+        } else {
+            let drive = driveURL.resolvingSymlinksInPath().standardizedFileURL
+            let folder = localFolder.resolvingSymlinksInPath().standardizedFileURL
+            guard folder.path.hasPrefix(drive.path + "/") else { return false }
+            do { try FileManager.default.removeItem(at: folder) } catch { return false }
+        }
         installed[gameID] = nil
         installedSizes[gameID] = nil
         refreshInstalled(prefixPath: prefixPath)

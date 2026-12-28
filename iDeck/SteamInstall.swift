@@ -130,25 +130,36 @@ enum SteamInstallFiles {
     /// resume journal and the records of the apps that own its shared depots
     /// (those describe the same folder). Only paths strictly inside
     /// `steamApps/common` are removed.
-    nonisolated static func delete(appID: Int, folderName: String, steamApps: URL) {
+    @discardableResult
+    nonisolated static func delete(appID: Int, folderName: String, steamApps: URL) -> Bool {
         let fm = FileManager.default
-        _ = ExternalInstallLink.remove(at: steamApps.appendingPathComponent("common", isDirectory: true)
-            .appendingPathComponent(safeFolderName(folderName), isDirectory: true))
-        let common = steamApps.appendingPathComponent("common", isDirectory: true).resolvingSymlinksInPath().standardizedFileURL
-        let folder = common.appendingPathComponent(safeFolderName(folderName)).resolvingSymlinksInPath().standardizedFileURL
-        if folder.path.hasPrefix(common.path + "/"), folder.deletingLastPathComponent().path == common.path {
-            try? fm.removeItem(at: folder)
+        let localFolder = steamApps.appendingPathComponent("common", isDirectory: true)
+            .appendingPathComponent(safeFolderName(folderName), isDirectory: true)
+        if ExternalInstallLink.isSymbolicLink(at: localFolder) {
+            guard ExternalInstallLink.isExternalInstall(at: localFolder),
+                  ExternalInstallLink.remove(at: localFolder) else { return false }
+        } else {
+            let common = steamApps.appendingPathComponent("common", isDirectory: true)
+                .resolvingSymlinksInPath().standardizedFileURL
+            let folder = common.appendingPathComponent(safeFolderName(folderName)).resolvingSymlinksInPath().standardizedFileURL
+            guard folder.path.hasPrefix(common.path + "/"),
+                  folder.deletingLastPathComponent().path == common.path else { return false }
+            if fm.fileExists(atPath: folder.path) {
+                do { try fm.removeItem(at: folder) }
+                catch {
+                    AppLog.record("[steam-uninstall] could not remove game folder: \(error.localizedDescription)")
+                    return false
+                }
+            }
         }
+
         let recordURL = steamApps.appendingPathComponent("appmanifest_\(appID).acf")
         if let state = record(appID: appID, steamApps: steamApps) {
             let shared = (state["SharedDepots"]?.fields ?? [:]).sorted(by: { $0.key < $1.key }).prefix(64)
             for (_, owner) in shared {
                 guard let ownerID = owner.string.flatMap({ Int($0) }), ownerID > 0, ownerID != appID,
                       let ownerState = record(appID: ownerID, steamApps: steamApps),
-                      let dir = ownerState["installdir"]?.string
-                else { continue }
-                // An owner in another folder (its own installdir) goes too when
-                // it holds nothing but depots shared into this app.
+                      let dir = ownerState["installdir"]?.string else { continue }
                 let mine = Set(shared.filter { $0.value.string == owner.string }.map { $0.key })
                 let held = Set((ownerState["InstalledDepots"]?.fields ?? [:]).keys)
                 guard safeFolderName(dir).caseInsensitiveCompare(safeFolderName(folderName)) == .orderedSame ||
@@ -159,6 +170,7 @@ enum SteamInstallFiles {
         try? fm.removeItem(at: recordURL)
         try? fm.removeItem(at: steamApps.appendingPathComponent("downloading/\(appID)", isDirectory: true))
         try? fm.removeItem(at: steamApps.appendingPathComponent(".ideck-dlc/\(appID)", isDirectory: true))
+        return !fm.fileExists(atPath: localFolder.path)
     }
 
     /// Validates a manifest path and folds directory spelling to the first
@@ -344,16 +356,45 @@ enum SteamDLCRecords {
 /// drive (ExternalDrives.prepareExternalInstall). Removing the game removes
 /// the files on the drive and the link; anything else is left alone.
 enum ExternalInstallLink {
-    nonisolated static func remove(at local: URL) -> Bool {
+    private nonisolated static func target(at local: URL) -> URL? {
         let fm = FileManager.default
         guard let type = try? fm.attributesOfItem(atPath: local.path)[.type] as? FileAttributeType,
               type == .typeSymbolicLink,
-              let destination = try? fm.destinationOfSymbolicLink(atPath: local.path) else { return false }
+              let destination = try? fm.destinationOfSymbolicLink(atPath: local.path) else { return nil }
         let target = URL(fileURLWithPath: destination).standardizedFileURL
-        guard target.pathComponents.contains("iDeck Games"),
-              target.lastPathComponent == local.lastPathComponent else { return false }
-        try? fm.removeItem(at: target)
-        try? fm.removeItem(at: local)
-        return true
+        let components = target.pathComponents
+        guard components.count >= 4,
+              let gamesIndex = components.lastIndex(of: "iDeck Games"),
+              gamesIndex == components.count - 3,
+              components[gamesIndex + 1] != "." && components[gamesIndex + 1] != "..",
+              components[gamesIndex + 2] == local.lastPathComponent else { return nil }
+        return target
+    }
+
+    nonisolated static func isSymbolicLink(at local: URL) -> Bool {
+        guard let type = try? FileManager.default.attributesOfItem(atPath: local.path)[.type] as? FileAttributeType else {
+            return false
+        }
+        return type == .typeSymbolicLink
+    }
+
+    nonisolated static func isExternalInstall(at local: URL) -> Bool {
+        target(at: local) != nil
+    }
+
+    /// Deletes cloud/external bytes first; the in-prefix link is removed only
+    /// after the provider confirms the directory deletion.
+    nonisolated static func remove(at local: URL) -> Bool {
+        let fm = FileManager.default
+        guard let target = target(at: local) else { return false }
+        do {
+            try fm.removeItem(at: target)
+            try fm.removeItem(at: local)
+            AppLog.record("[uninstall] removed external game folder \(target.lastPathComponent)")
+            return true
+        } catch {
+            AppLog.record("[uninstall] could not remove external game folder: \(error.localizedDescription)")
+            return false
+        }
     }
 }

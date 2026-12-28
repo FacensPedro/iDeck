@@ -116,9 +116,17 @@ final class ExternalDrives: ObservableObject {
         do {
             let data = try Data(contentsOf: Self.store)
             guard data.count <= 4 << 20 else { throw ExternalStorageError.invalidRecord }
-            let list = try JSONDecoder().decode([ExternalFolder].self, from: data)
+            var list = try JSONDecoder().decode([ExternalFolder].self, from: data)
+            var migratedCloudProvider = false
+            for index in list.indices where list[index].cloudProvider == "icloud" {
+                list[index].cloudProvider = nil
+                migratedCloudProvider = true
+            }
             try Self.validate(list)
             folders = list
+            if migratedCloudProvider, let updated = try? JSONEncoder().encode(list) {
+                try? updated.write(to: Self.store, options: .atomic)
+            }
         } catch let error as NSError where error.domain == NSCocoaErrorDomain && error.code == NSFileReadNoSuchFileError {
         } catch {
             loadFailed = true
