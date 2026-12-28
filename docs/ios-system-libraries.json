@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 150,
+      "files": 151,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -760,17 +760,17 @@
       "examples": [
         "iDeck/ArtworkLoader.swift",
         "iDeck/BugReportView.swift",
-        "iDeck/EASignIn.swift"
+        "iDeck/CloudStorage.swift"
       ],
-      "files": 56,
+      "files": 57,
       "framework": "SwiftUI",
       "group": "Interface",
       "linked_by_madeira": false,
       "minimum_ios": "13.0",
       "status": "public",
       "top_api": [
-        "View",
         "Text",
+        "View",
         "Button",
         "State",
         "VStack"
@@ -787,7 +787,7 @@
         "iDeck/Application/SystemCoordinator+JIT.swift",
         "iDeck/Application/SystemCoordinator+Launch.swift"
       ],
-      "files": 39,
+      "files": 40,
       "framework": "UIKit",
       "group": "Interface",
       "linked_by_madeira": false,
@@ -892,9 +892,10 @@
       "audit": "direct",
       "audit_note": "Safari's sign-in sheet (ASWebAuthenticationSession) for the EA app and Epic Games sign-ins (3.1).",
       "examples": [
+        "iDeck/CloudStorage.swift",
         "iDeck/Stores/WebSignIn.swift"
       ],
-      "files": 1,
+      "files": 2,
       "framework": "AuthenticationServices",
       "group": "Security",
       "linked_by_madeira": false,
@@ -939,11 +940,11 @@
       "audit": "direct",
       "audit_note": "",
       "examples": [
+        "iDeck/CloudStorage.swift",
         "iDeck/EALibrary.swift",
-        "iDeck/EpicAPI.swift",
-        "iDeck/EpicDownloader.swift"
+        "iDeck/EpicAPI.swift"
       ],
-      "files": 16,
+      "files": 17,
       "framework": "CryptoKit",
       "group": "Security",
       "linked_by_madeira": false,
@@ -975,15 +976,15 @@
       "used_via": "none"
     },
     {
-      "api_symbols": 27,
+      "api_symbols": 29,
       "audit": "direct",
       "audit_note": "",
       "examples": [
+        "iDeck/CloudStorage.swift",
         "iDeck/EpicAPI.swift",
-        "iDeck/GOGLibrary.swift",
-        "iDeck/MadeiraJIT/EntitlementChecker.swift"
+        "iDeck/GOGLibrary.swift"
       ],
-      "files": 8,
+      "files": 9,
       "framework": "Security",
       "group": "Security",
       "linked_by_madeira": false,
@@ -1188,7 +1189,7 @@
   "module": "iDeckSystemLibraries",
   "summary": {
     "catalogued": 59,
-    "coverage_percent": 50,
+    "coverage_percent": 50.0,
     "coverage_with_madeira_percent": 65.5,
     "public": 58,
     "used": 29,

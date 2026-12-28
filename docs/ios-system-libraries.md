@@ -21,7 +21,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Core System | Darwin | 2.0 | public (libSystem) | yes | 40 | iDeck | 57 | direct |
 | Core System | Dispatch | 4.0 | public | yes | 3 | iDeck | 21 | direct |
 | Core System | ExtensionFoundation | 26.0 | public (app extensions) | yes | 1 | iDeck | - | direct (dlopen) |
-| Core System | Foundation | 2.0 | public | yes | 150 | iDeck | 70 | direct |
+| Core System | Foundation | 2.0 | public | yes | 151 | iDeck | 70 | direct |
 | Core System | JavaScriptCore | 7.0 | public (no JIT in third-party apps) | no | 0 | none | - | not applicable |
 | Core System | MachO | 2.0 | public (libSystem) | yes | 2 | iDeck | 5 | direct |
 | Core System | SystemConfiguration | 2.0 | public | no | 0 | none | - | not applicable |
@@ -46,18 +46,18 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Graphics | MetalPerformanceShaders | 9.0 | public | no | 0 | none | - | not applicable |
 | Graphics | OpenGLES | 2.0 | public, deprecated | no | 0 | Madeira | - | indirect |
 | Graphics | QuartzCore | 2.0 | public (Core Animation) | yes | 2 | iDeck + Madeira | 3 | direct |
-| Interface | SwiftUI | 13.0 | public | yes | 56 | iDeck | 19 | direct |
-| Interface | UIKit | 2.0 | public | yes | 39 | iDeck | 18 | direct |
+| Interface | SwiftUI | 13.0 | public | yes | 57 | iDeck | 19 | direct |
+| Interface | UIKit | 2.0 | public | yes | 40 | iDeck | 18 | direct |
 | Network | CFNetwork | 2.0 | public | no | 0 | none | - | not applicable |
 | Network | GameKit | 3.0 | public | no | 0 | none | - | not applicable |
 | Network | MultipeerConnectivity | 7.0 | public | no | 0 | none | - | not applicable |
 | Network | Network | 12.0 | public | yes | 2 | iDeck | 6 | direct |
 | Network | NetworkExtension | 8.0 | public, entitlement | no | 0 | none | - | not applicable |
-| Security | AuthenticationServices | 12.0 | public | yes | 1 | iDeck | 4 | direct |
+| Security | AuthenticationServices | 12.0 | public | yes | 2 | iDeck | 4 | direct |
 | Security | CommonCrypto | 2.0 | public (libSystem) | yes | 4 | iDeck | 9 | direct |
-| Security | CryptoKit | 13.0 | public | yes | 16 | iDeck | 5 | direct |
+| Security | CryptoKit | 13.0 | public | yes | 17 | iDeck | 5 | direct |
 | Security | LocalAuthentication | 8.0 | public | no | 0 | none | - | not applicable |
-| Security | Security | 2.0 | public | yes | 8 | iDeck | 27 | direct |
+| Security | Security | 2.0 | public | yes | 9 | iDeck | 29 | direct |
 | System & devices | BackgroundTasks | 13.0 | public | yes | 2 | iDeck | 4 | direct |
 | System & devices | CoreHaptics | 13.0 | public | no | 0 | Madeira | - | indirect |
 | System & devices | CoreLocation | 2.0 | public, permission | no | 0 | none | - | not applicable |
@@ -116,7 +116,7 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | Combine | 3 | Published, sink, ObservableObject |
 | Darwin | 57 | vm_address_t, setenv, mach_task_self_, vm_size_t, unsetenv |
 | Dispatch | 21 | DispatchQueue, dispatch_get_main_queue, dispatch_async, DispatchSemaphore, DispatchSource |
-| Foundation | 69 | URL, Data, FileManager, Date, UserDefaults |
+| Foundation | 70 | URL, Data, FileManager, Date, UserDefaults |
 | MachO | 5 | _dyld_image_count, mach_header, _dyld_get_image_header, _dyld_get_image_name, mach_header_64 |
 | os | 2 | os_proc_available_memory, os_log_with_type |
 | Compression | 5 | compression_stream, compression_decode_buffer, compression_stream_destroy, compression_stream_init, compression_stream_process |
@@ -129,13 +129,13 @@ With the frameworks Madeira's native runtime links: 38 of 58 (65.5%). The first 
 | ImageIO | 2 | CGImageSourceCreateImageAtIndex, CGImageSourceCreateWithData |
 | Metal | 3 | MTLCreateSystemDefaultDevice, MTLDevice, MTLGPUFamilyApple7 |
 | QuartzCore | 3 | CAMetalLayer, CADisplayLink, CAFrameRateRange |
-| SwiftUI | 19 | View, Text, Button, State, VStack |
+| SwiftUI | 19 | Text, View, Button, State, VStack |
 | UIKit | 18 | UIKit, UIApplication, UIImage, UIView, UIDevice |
 | Network | 6 | NWConnection, NWEndpoint, NWParameters, NWPathMonitor, NWProtocolIP |
 | AuthenticationServices | 4 | ASWebAuthenticationSession, ASPresentationAnchor, ASWebAuthenticationPresentationContextProviding, ASWebAuthenticationSessionError |
 | CommonCrypto | 9 | CC_LONG, CC_SHA1_DIGEST_LENGTH, CCCrypt, CC_SHA1, CC_SHA1_CTX |
 | CryptoKit | 5 | SHA256, AES, Insecure, HMAC, SymmetricKey |
-| Security | 27 | kSecAttrAccount, kSecAttrService, kSecClass, kSecClassGenericPassword, kSecValueData |
+| Security | 29 | kSecAttrAccount, kSecAttrService, kSecClass, kSecClassGenericPassword, kSecValueData |
 | BackgroundTasks | 4 | BGContinuedProcessingTask, BGTaskScheduler, BGContinuedProcessingTaskRequest, BGTaskSchedulerPermittedIdentifiers |
 | GameController | 23 | GCController, GCDualShockGamepad, GCDualSenseGamepad, GCControllerDirectionPad, GCControllerButtonInput |
 | MetricKit | 4 | MXDiagnosticPayload, MXCrashDiagnostic, MXMetricManager, MXMetricManagerSubscriber |
