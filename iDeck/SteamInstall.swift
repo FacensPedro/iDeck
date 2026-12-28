@@ -135,23 +135,7 @@ enum SteamInstallFiles {
         let fm = FileManager.default
         let localFolder = steamApps.appendingPathComponent("common", isDirectory: true)
             .appendingPathComponent(safeFolderName(folderName), isDirectory: true)
-        if ExternalInstallLink.isSymbolicLink(at: localFolder) {
-            guard ExternalInstallLink.isExternalInstall(at: localFolder),
-                  ExternalInstallLink.remove(at: localFolder) else { return false }
-        } else {
-            let common = steamApps.appendingPathComponent("common", isDirectory: true)
-                .resolvingSymlinksInPath().standardizedFileURL
-            let folder = common.appendingPathComponent(safeFolderName(folderName)).resolvingSymlinksInPath().standardizedFileURL
-            guard folder.path.hasPrefix(common.path + "/"),
-                  folder.deletingLastPathComponent().path == common.path else { return false }
-            if fm.fileExists(atPath: folder.path) {
-                do { try fm.removeItem(at: folder) }
-                catch {
-                    AppLog.record("[steam-uninstall] could not remove game folder: \(error.localizedDescription)")
-                    return false
-                }
-            }
-        }
+        guard ExternalInstallLink.removeInstallDirectory(at: localFolder) else { return false }
 
         let recordURL = steamApps.appendingPathComponent("appmanifest_\(appID).acf")
         if let state = record(appID: appID, steamApps: steamApps) {
@@ -380,6 +364,23 @@ enum ExternalInstallLink {
 
     nonisolated static func isExternalInstall(at local: URL) -> Bool {
         target(at: local) != nil
+    }
+
+    /// Removes either a normal local install folder or a validated external install.
+    /// A symbolic link that does not match iDeck's cloud folder layout is never followed.
+    nonisolated static func removeInstallDirectory(at local: URL) -> Bool {
+        if isSymbolicLink(at: local) {
+            return isExternalInstall(at: local) && remove(at: local)
+        }
+        do {
+            if FileManager.default.fileExists(atPath: local.path) {
+                try FileManager.default.removeItem(at: local)
+            }
+            return true
+        } catch {
+            AppLog.record("[uninstall] could not remove install folder: \(error.localizedDescription)")
+            return false
+        }
     }
 
     /// Deletes cloud/external bytes first; the in-prefix link is removed only

@@ -17,7 +17,9 @@ class FullCodeChecksAutoTests(unittest.TestCase):
         self.assertLess(check, APP.index("SystemCoordinator.SessionOutcome.noteAppRestart()"))
 
     def test_checked_at_session_end(self):
-        self.assertIn("FullCodeChecksAuto.enable(endedGame)", COORD)
+        self.assertIn("AutomaticCompatibilityFixes.noteFailure", COORD)
+        self.assertIn("AutomaticCompatibilityFixes.fexCodeWrite", COORD)
+        self.assertNotIn("FullCodeChecksAuto.enable(endedGame)", COORD)
 
     def test_automatic_mode_becomes_full_checks(self):
         self.assertIn('if sessionCodeChecks == "Automatic", FullCodeChecksAuto.isOn(profile.id) {', ENV)

@@ -24,9 +24,11 @@ class HostTrapTests(unittest.TestCase):
         self.assertIn("static let guestBase: UInt64 = 0x70_0000_0000", ENVIRONMENT)
         self.assertIn('"Unhandled exception code c000001d"', ENVIRONMENT)
         host = COORDINATOR.index("if hostTrap {")
-        avx = COORDINATOR.index("AVXAuto.enable(endedGame)")
+        avx = COORDINATOR.index("let guestAVXFailure = ntstatus == 0xC000001D && !hostTrap")
         self.assertLess(host, avx)
-        self.assertIn("} else if ntstatus == 0xC000001D, let endedGame, AVXAuto.enable(endedGame)", COORDINATOR)
+        self.assertIn("AutomaticCompatibilityFixes.guestAVX", COORDINATOR)
+        self.assertIn("newlyEnabledAutomaticFix == AutomaticCompatibilityFixes.guestAVX", COORDINATOR)
+        self.assertNotIn("AVXAuto.enable(endedGame)", COORDINATOR)
 
     def test_origin_is_read_before_the_log_offset_is_cleared(self):
         read = COORDINATOR.index("IllegalInstructionOrigin.isHost(logURL: Self.wineLogURL, since: wineLogStartOffset)")

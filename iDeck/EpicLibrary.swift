@@ -518,8 +518,8 @@ struct EpicInstalledDLC: Codable, Sendable {
         let folder = Self.drive.appendingPathComponent(Self.installRoot).appendingPathComponent(game.folderName)
         cancellationCleanup[app] = Task {
             await running?.value
-            if !ExternalDrives.removeExternalInstall(at: folder) {
-                try? FileManager.default.removeItem(at: folder)
+            if !ExternalInstallLink.removeInstallDirectory(at: folder) {
+                EpicLog.event("[epic-download] external cleanup failed; files kept for retry")
             }
             try? FileManager.default.removeItem(at: Self.journalURL(app))
             EpicLog.event("[epic-download] cancelled app=\(app) partial-files-removed=1")
@@ -538,24 +538,32 @@ struct EpicInstalledDLC: Codable, Sendable {
     /// Deletes the game's files and its library entry (its per-game settings).
     func uninstall(_ app: String) {
         guard let record = installed[app], !inSession else { return }
-        pause(app); downloads[app] = nil
-        installed[app] = nil
-        writeInstalled()
-        for (dlc, entry) in installedDLC where entry.baseApp == app {
-            installedDLC[dlc] = nil
-            try? FileManager.default.removeItem(at: Self.manifestURL(dlc))
-        }
-        writeInstalledDLC()
+        pause(app)
+        downloads[app] = nil
         let folder = Self.drive.appendingPathComponent(record.folder, isDirectory: true)
         let manifest = Self.manifestURL(app), journal = Self.journalURL(app)
-        Task.detached(priority: .utility) {
-            if !ExternalDrives.removeExternalInstall(at: folder) {
-                try? FileManager.default.removeItem(at: folder)
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let removed = await Task.detached(priority: .utility) {
+                ExternalInstallLink.removeInstallDirectory(at: folder)
+            }.value
+            guard removed else {
+                self.error = tr("The game files could not be deleted from the selected storage location. Reconnect it and try again.")
+                EpicLog.event("[epic-download] uninstall failed app=\(app); installed record kept")
+                return
             }
+            self.installed[app] = nil
+            self.writeInstalled()
+            for (dlc, entry) in self.installedDLC where entry.baseApp == app {
+                self.installedDLC[dlc] = nil
+                try? FileManager.default.removeItem(at: Self.manifestURL(dlc))
+            }
+            self.writeInstalledDLC()
             try? FileManager.default.removeItem(at: manifest)
             try? FileManager.default.removeItem(at: journal)
+            self.error = nil
+            EpicLog.event("[epic-download] uninstalled app=\(app)")
         }
-        EpicLog.event("[epic-download] uninstalled app=\(app)")
     }
 
     // MARK: DLC
@@ -824,7 +832,9 @@ struct EpicInstalledDLC: Codable, Sendable {
                 // A failed first install is removed, as Stop does: no half game is left.
                 if installed[app] == nil, let game = game(app) {
                     let folder = Self.drive.appendingPathComponent(Self.installRoot).appendingPathComponent(game.folderName)
-                    if !ExternalDrives.removeExternalInstall(at: folder) { try? FileManager.default.removeItem(at: folder) }
+                    if !ExternalInstallLink.removeInstallDirectory(at: folder) {
+                        EpicLog.event("[epic-download] external cleanup failed; files kept for retry")
+                    }
                     try? FileManager.default.removeItem(at: Self.journalURL(app))
                     EpicLog.event("[epic-download] failed app=\(app): partial files removed")
                 }
