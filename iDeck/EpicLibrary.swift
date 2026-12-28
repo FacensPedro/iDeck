@@ -654,6 +654,18 @@ struct EpicInstalledDLC: Codable, Sendable {
 
     private func installDLCFiles(_ app: String, dlc: EpicOwnedDLC, baseApp: String) async throws {
         guard let base = installed[baseApp] else { throw EpicAPIError.invalid("dlc-without-game") }
+        if let cloudProvider = try CloudStorageManager.shared.prepareCloudInstallDestination(
+            prefix: Self.drive.deletingLastPathComponent()
+        ) {
+            let localGameFolder = Self.drive.appendingPathComponent(base.folder, isDirectory: true)
+            guard ExternalDrives.shared.externalInstallMatches(
+                local: localGameFolder, store: "Epic", provider: cloudProvider.rawValue
+            ) else {
+                throw NSError(domain: "iDeck.CloudStorage", code: 3,
+                              userInfo: [NSLocalizedDescriptionKey:
+                                tr("This Epic game is already installed on this device. Move or reinstall it in cloud mode before adding DLC.")])
+            }
+        }
         let asset = EpicAsset(appName: app, labelName: "Live", buildVersion: dlc.buildVersion,
                               catalogItemId: dlc.catalogItemID, namespace: dlc.namespace)
         let location = try await api.manifestLocation(asset)
@@ -701,6 +713,9 @@ struct EpicInstalledDLC: Codable, Sendable {
         BenchmarkSession.begin(kind: "install", scenario: "Epic: " + (game(app)?.title ?? installed[app]?.title ?? app),
                                settings: ["store": "epic", "operation": kind.rawValue])
         do {
+          let cloudProvider = try CloudStorageManager.shared.prepareCloudInstallDestination(
+              prefix: Self.drive.deletingLastPathComponent()
+          )
           if let entry = dlcEntry(app) {
             try await installDLCFiles(app, dlc: entry.dlc, baseApp: entry.base)
             downloads[app] = nil
@@ -743,9 +758,27 @@ struct EpicInstalledDLC: Codable, Sendable {
             }
             let record = installed[app]
             let folder = record?.folder ?? (Self.installRoot + "/" + game.folderName)
-            if record == nil, !hasPartialDownload(app) {
-                ExternalDrives.shared.prepareExternalInstall(
-                    local: Self.drive.appendingPathComponent(folder, isDirectory: true), store: "Epic")
+            let localGameFolder = Self.drive.appendingPathComponent(folder, isDirectory: true)
+            if let cloudProvider {
+                if record == nil && !hasPartialDownload(app) {
+                    guard ExternalDrives.shared.prepareExternalInstall(
+                        local: localGameFolder, store: "Epic", provider: cloudProvider.rawValue
+                    ) else {
+                        throw NSError(domain: "iDeck.CloudStorage", code: 2,
+                                      userInfo: [NSLocalizedDescriptionKey:
+                                        tr("Could not prepare the selected storage location: %@", ExternalDrives.shared.lastError ?? tr("Unknown error"))])
+                    }
+                } else {
+                    guard ExternalDrives.shared.externalInstallMatches(
+                        local: localGameFolder, store: "Epic", provider: cloudProvider.rawValue
+                    ) else {
+                        throw NSError(domain: "iDeck.CloudStorage", code: 3,
+                                      userInfo: [NSLocalizedDescriptionKey:
+                                        tr("This Epic game is already installed on this device. Move or reinstall it in cloud mode before updating.")])
+                    }
+                }
+            } else if record == nil && !hasPartialDownload(app) {
+                ExternalDrives.shared.prepareExternalInstall(local: localGameFolder, store: "Epic")
             }
             // The installed build's file list, so an update keeps unchanged files without reading them.
             let previous = await previousTask.value

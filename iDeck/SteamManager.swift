@@ -634,20 +634,41 @@ final class SteamOwnedGamesModel: ObservableObject {
                     withIntermediateDirectories: true)
                 try installFolder.write(to: installOwnership, atomically: true, encoding: .utf8)
             }
-            if let missing = ExternalDrives.shared.installFolderMissing {
+            let cloudProvider = try CloudStorageManager.shared.prepareCloudInstallDestination(prefix: prefixPath)
+            if cloudProvider == nil, let missing = ExternalDrives.shared.installFolderMissing {
                 throw NSError(domain: "iDeck.CloudStorage", code: 1,
                               userInfo: [NSLocalizedDescriptionKey:
                                 tr("The selected storage location \"%@\" is unavailable. Reconnect it before installing.", missing)])
             }
             try FileManager.default.createDirectory(at: steamApps, withIntermediateDirectories: true)
-            if !wasInstalled, !installFolderAlreadyExisted, let installFolder,
-               ExternalDrives.shared.hasInstallDestination {
+            if let installFolder {
                 let localInstallFolder = SteamInstallPaths.common(drive: drive)
                     .appendingPathComponent(installFolder, isDirectory: true)
-                guard ExternalDrives.shared.prepareExternalInstall(local: localInstallFolder, store: "Steam") else {
-                    throw NSError(domain: "iDeck.CloudStorage", code: 2,
-                                  userInfo: [NSLocalizedDescriptionKey:
-                                    tr("Could not prepare the selected storage location: %@", ExternalDrives.shared.lastError ?? tr("Unknown error"))])
+                if let cloudProvider {
+                    if wasInstalled || installFolderAlreadyExisted {
+                        guard ExternalDrives.shared.externalInstallMatches(
+                            local: localInstallFolder, store: "Steam", provider: cloudProvider.rawValue
+                        ) else {
+                            throw NSError(domain: "iDeck.CloudStorage", code: 3,
+                                          userInfo: [NSLocalizedDescriptionKey:
+                                            tr("This Steam game is already installed on this device. Move or reinstall it in cloud mode before updating.")])
+                        }
+                    } else {
+                        guard ExternalDrives.shared.prepareExternalInstall(
+                            local: localInstallFolder, store: "Steam", provider: cloudProvider.rawValue
+                        ) else {
+                            throw NSError(domain: "iDeck.CloudStorage", code: 2,
+                                          userInfo: [NSLocalizedDescriptionKey:
+                                            tr("Could not prepare the selected storage location: %@", ExternalDrives.shared.lastError ?? tr("Unknown error"))])
+                        }
+                    }
+                } else if !wasInstalled, !installFolderAlreadyExisted,
+                          ExternalDrives.shared.hasInstallDestination {
+                    guard ExternalDrives.shared.prepareExternalInstall(local: localInstallFolder, store: "Steam") else {
+                        throw NSError(domain: "iDeck.CloudStorage", code: 2,
+                                      userInfo: [NSLocalizedDescriptionKey:
+                                        tr("Could not prepare the selected storage location: %@", ExternalDrives.shared.lastError ?? tr("Unknown error"))])
+                    }
                 }
             }
             _ = try await downloader.install(
@@ -743,6 +764,20 @@ final class SteamOwnedGamesModel: ObservableObject {
             }
             let steamApps = SteamInstallPaths.steamApps(
                 drive: prefixPath.appendingPathComponent("drive_c", isDirectory: true))
+            if let cloudProvider = try CloudStorageManager.shared.prepareCloudInstallDestination(prefix: prefixPath) {
+                let gameInstallDir = SteamInstallFiles.installDirectoryName(appID: Int(appID), steamApps: steamApps)
+                    ?? SteamInstallFiles.safeFolderName(app.installDir)
+                let localGameFolder = SteamInstallPaths.common(
+                    drive: prefixPath.appendingPathComponent("drive_c", isDirectory: true))
+                    .appendingPathComponent(gameInstallDir, isDirectory: true)
+                guard ExternalDrives.shared.externalInstallMatches(
+                    local: localGameFolder, store: "Steam", provider: cloudProvider.rawValue
+                ) else {
+                    throw NSError(domain: "iDeck.CloudStorage", code: 3,
+                                  userInfo: [NSLocalizedDescriptionKey:
+                                    tr("This Steam game is already installed on this device. Move or reinstall it in cloud mode before adding DLC.")])
+                }
+            }
             // A DLC with no files of its own (a licence that unlocks content the
             // game already has) is installed as soon as it is recorded.
             guard app.depots.contains(where: {
