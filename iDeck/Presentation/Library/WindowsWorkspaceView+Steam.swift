@@ -77,6 +77,9 @@ extension WindowsWorkspaceView {
             let root = URL(fileURLWithPath: mountedPath, isDirectory: true)
             Task { @MainActor in
                 prefixPath = root
+                // The install path is resolved by the native depot downloader before Wine starts.
+                // Mount the selected Files provider now, not only when a Wine process launches.
+                ExternalDrives.shared.mountAll(prefix: root)
                 StoreProviders.of(.steam).install(String(game.appID), prefix: root)
             }
         }

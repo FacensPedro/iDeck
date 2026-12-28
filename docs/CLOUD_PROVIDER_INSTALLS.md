@@ -16,7 +16,7 @@ Steam app manifests, depot manifests, resume journals and the Wine prefix remain
 
 1. The user enables the provider in the iOS Files app, if required.
 2. In iDeck, open Settings > Storage & Downloads > Cloud storage and external drives.
-3. Add a folder from Files and enable **Install new games here**.
+3. Add a folder from Files and enable **Install new games here**. iDeck mounts the selected provider folder again as part of the Steam install action, so the initial download does not depend on having started Wine first.
 4. iDeck prepares the per-game directory under `iDeck Games/Steam` and links it into the existing Steam library path.
 5. The Steam depot downloader downloads, decrypts and verifies chunks, then writes them at their manifest offsets.
 6. Depot file resize, verification reads and random-offset writes run through `NSFileCoordinator`, allowing the File Provider implementation to coordinate access and publish changes.

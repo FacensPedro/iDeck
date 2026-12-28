@@ -289,7 +289,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 69,
+      "api_symbols": 70,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -1188,7 +1188,7 @@
   "module": "iDeckSystemLibraries",
   "summary": {
     "catalogued": 59,
-    "coverage_percent": 50.0,
+    "coverage_percent": 50,
     "coverage_with_madeira_percent": 65.5,
     "public": 58,
     "used": 29,

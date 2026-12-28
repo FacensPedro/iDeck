@@ -12,6 +12,8 @@ class CloudProviderInstallTests(unittest.TestCase):
         self.assertIn("startAccessingSecurityScopedResource()", external)
         self.assertIn("prepareExternalInstall(local:", external)
         self.assertIn("fileImporter(isPresented: $isPickerPresented, allowedContentTypes: [.folder])", view)
+        steamView = repo_text("iDeck/Presentation/Library/WindowsWorkspaceView+Steam.swift")
+        self.assertIn("ExternalDrives.shared.mountAll(prefix: root)", steamView)
         self.assertIn("Add folder from Files", view)
         self.assertIn("Google Drive, OneDrive and Dropbox", view)
 
