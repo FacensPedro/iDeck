@@ -73,6 +73,11 @@ enum Translations {
     static let table: [String: [String: String]] = [
         "Free space": ["pt": "Espaço livre", "es": "Espacio libre"],
         "Download destination": ["pt": "Destino dos downloads", "es": "Destino de las descargas"],
+        "Current destination": ["pt": "Destino atual", "es": "Destino actual"],
+        "This device": ["pt": "Este dispositivo", "es": "Este dispositivo"],
+        "Open cloud storage": ["pt": "Abrir armazenamento na nuvem", "es": "Abrir almacenamiento en la nube"],
+        "Manage cloud accounts, select a provider and choose the folder where downloads are sent.": ["pt": "Gerencie contas na nuvem, selecione um serviço e escolha a pasta para onde os downloads serão enviados.", "es": "Administra las cuentas en la nube, selecciona un proveedor y elige la carpeta donde se enviarán las descargas."],
+        "Cloud account sign-in and destination selection are available only when cloud-download mode is active. Device and cloud modes are mutually exclusive.": ["pt": "O login da conta e a escolha do destino na nuvem só ficam disponíveis quando o modo de download na nuvem está ativo. Os modos dispositivo e nuvem são exclusivos.", "es": "El inicio de sesión y la selección del destino en la nube solo están disponibles cuando el modo de descarga en la nube está activo. Los modos dispositivo y nube son excluyentes."],
         "Download mode": ["pt": "Modo de download", "es": "Modo de descarga"],
         "Download on this device": ["pt": "Baixar neste dispositivo", "es": "Descargar en este dispositivo"],
         "Download to cloud storage only": ["pt": "Baixar somente na nuvem", "es": "Descargar solo en la nube"],

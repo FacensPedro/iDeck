@@ -187,44 +187,25 @@ extension SettingsView {
     var storagePage: some View {
         Form {
             Section(tr("Download destination")) {
-                Picker(tr("Download mode"), selection: $cloudStorage.downloadMode) {
-                    ForEach(CloudDownloadMode.allCases) { mode in Text(mode.title).tag(mode) }
-                }
-                .pickerStyle(.segmented)
+                let destination = cloudStorage.downloadMode == .cloud
+                    ? (cloudStorage.cloudFolderName(cloudStorage.selectedProvider) ?? cloudStorage.selectedProvider.title)
+                    : tr("This device")
+                LabeledContent(tr("Current destination"), value: destination)
 
-                if cloudStorage.downloadMode == .device {
-                    Text(tr("Games are downloaded to this device or to the selected external drive. Cloud upload mode is off."))
-                        .font(.caption).foregroundStyle(.secondary)
-                } else {
-                    Picker(tr("Cloud service"), selection: $cloudStorage.selectedProvider) {
-                        ForEach(CloudStorageProvider.allCases) { provider in
-                            Label(provider.title, systemImage: provider.symbol).tag(provider)
-                        }
-                    }
-                    cloudProviderAccountSection(cloudStorage.selectedProvider)
-                    Button {
-                        isCloudFolderPickerPresented = true
-                    } label: {
-                        Label(tr("Choose destination folder"), systemImage: "folder.badge.plus")
-                    }
-                    .disabled(cloudStorage.selectedProvider != .iCloud &&
-                              (!cloudStorage.isConfigured(cloudStorage.selectedProvider) ||
-                               !cloudStorage.isConnected(cloudStorage.selectedProvider)))
-                    if let folder = cloudStorage.cloudFolderName(cloudStorage.selectedProvider) {
-                        LabeledContent(tr("Upload destination"), value: folder).foregroundStyle(.green)
-                    } else {
-                        Text(tr("Choose a folder from the selected cloud provider in the Files picker."))
-                            .font(.caption).foregroundStyle(.orange)
-                    }
-                    Text(tr("Cloud mode and device-download mode are mutually exclusive. New Steam, Epic Games and GOG installs are written to the selected provider folder. iOS or the provider may still cache data locally while files are written or used by Wine."))
-                        .font(.caption).foregroundStyle(.secondary)
+                NavigationLink {
+                    cloudStoragePage
+                } label: {
+                    SettingsRow(
+                        icon: "icloud.fill",
+                        color: .blue,
+                        title: tr("Open cloud storage"),
+                        value: cloudStorage.downloadMode == .cloud ? tr("Active") : nil
+                    )
                 }
-                if let error = cloudStorage.lastError {
-                    Text(error).font(.footnote).foregroundStyle(.orange)
-                }
-                if let error = externalDrives.lastError {
-                    Text(error).font(.footnote).foregroundStyle(.orange)
-                }
+
+                Text(tr("Manage cloud accounts, select a provider and choose the folder where downloads are sent."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             Section(tr("Free space")) {
                 let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -251,6 +232,62 @@ extension SettingsView {
                 Text(tr("Downloads"))
             }
         }
+        .navigationTitle(tr("Storage & Downloads"))
+    }
+
+    var cloudStoragePage: some View {
+        Form {
+            Section(tr("Download destination")) {
+                Picker(tr("Download mode"), selection: $cloudStorage.downloadMode) {
+                    ForEach(CloudDownloadMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                if cloudStorage.downloadMode == .device {
+                    Text(tr("Cloud account sign-in and destination selection are available only when cloud-download mode is active. Device and cloud modes are mutually exclusive."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Picker(tr("Cloud service"), selection: $cloudStorage.selectedProvider) {
+                        ForEach(CloudStorageProvider.allCases) { provider in
+                            Label(provider.title, systemImage: provider.symbol).tag(provider)
+                        }
+                    }
+                    cloudProviderAccountSection(cloudStorage.selectedProvider)
+
+                    Button {
+                        isCloudFolderPickerPresented = true
+                    } label: {
+                        Label(tr("Choose destination folder"), systemImage: "folder.badge.plus")
+                    }
+                    .disabled(cloudStorage.selectedProvider != .iCloud &&
+                              (!cloudStorage.isConfigured(cloudStorage.selectedProvider) ||
+                               !cloudStorage.isConnected(cloudStorage.selectedProvider)))
+
+                    if let folder = cloudStorage.cloudFolderName(cloudStorage.selectedProvider) {
+                        LabeledContent(tr("Upload destination"), value: folder)
+                            .foregroundStyle(.green)
+                    } else {
+                        Text(tr("Choose a folder from the selected cloud provider in the Files picker."))
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+
+                    Text(tr("Cloud mode and device-download mode are mutually exclusive. New Steam, Epic Games and GOG installs are written to the selected provider folder. iOS or the provider may still cache data locally while files are written or used by Wine."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if let error = cloudStorage.lastError {
+                    Text(error).font(.footnote).foregroundStyle(.orange)
+                }
+                if let error = externalDrives.lastError {
+                    Text(error).font(.footnote).foregroundStyle(.orange)
+                }
+            }
+        }
         .fileImporter(isPresented: $isCloudFolderPickerPresented, allowedContentTypes: [.folder]) { result in
             switch result {
             case .success(let url):
@@ -260,7 +297,7 @@ extension SettingsView {
                 cloudStorage.lastError = error.localizedDescription
             }
         }
-        .navigationTitle(tr("Storage & Downloads"))
+        .navigationTitle(tr("Cloud storage"))
     }
 
     @ViewBuilder

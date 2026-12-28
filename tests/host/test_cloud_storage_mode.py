@@ -4,13 +4,20 @@ from support import repo_text
 
 
 class CloudStorageModeTests(unittest.TestCase):
-    def test_storage_page_has_exclusive_device_and_cloud_modes(self):
+    def test_storage_page_opens_a_dedicated_cloud_storage_page(self):
         settings = repo_text("iDeck/Presentation/Settings/SettingsView+System.swift")
-        self.assertIn("CloudDownloadMode.allCases", settings)
-        self.assertIn("cloudStorage.downloadMode", settings)
-        self.assertIn("cloudStorage.selectedProvider", settings)
-        self.assertIn("fileImporter(isPresented: $isCloudFolderPickerPresented", settings)
-        self.assertIn("externalDrives.add(url, cloudProvider:", settings)
+        storage_page = settings.split("var storagePage: some View {", 1)[1].split("var cloudStoragePage: some View {", 1)[0]
+        cloud_page = settings.split("var cloudStoragePage: some View {", 1)[1].split("@ViewBuilder", 1)[0]
+
+        self.assertIn("cloudStoragePage", storage_page)
+        self.assertIn("Open cloud storage", storage_page)
+        self.assertNotIn("cloudProviderAccountSection", storage_page)
+        self.assertIn("CloudDownloadMode.allCases", cloud_page)
+        self.assertIn("cloudStorage.downloadMode", cloud_page)
+        self.assertIn("cloudStorage.selectedProvider", cloud_page)
+        self.assertIn("cloudProviderAccountSection", cloud_page)
+        self.assertIn("fileImporter(isPresented: $isCloudFolderPickerPresented", cloud_page)
+        self.assertIn("externalDrives.add(url, cloudProvider:", cloud_page)
 
     def test_cloud_accounts_use_pkce_and_keychain_without_password_fields(self):
         cloud = repo_text("iDeck/CloudStorage.swift")
