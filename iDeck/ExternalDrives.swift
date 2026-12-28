@@ -136,7 +136,7 @@ final class ExternalDrives: ObservableObject {
             guard try ExternalStoragePath.components(folder.name) == [folder.name],
                   letters.contains(folder.letter), !folder.bookmark.isEmpty, folder.bookmark.count <= 1 << 20,
                   folder.libraryID.map({ UUID(uuidString: $0) != nil }) ?? true,
-                  folder.cloudProvider.map({ CloudStorageProvider(rawValue: $0) != nil && $0 != CloudStorageProvider.iCloud.rawValue }) ?? true else {
+                  folder.cloudProvider.map({ CloudStorageProvider(rawValue: $0) != nil }) ?? true else {
                 throw ExternalStorageError.invalidRecord
             }
         }
@@ -167,9 +167,13 @@ final class ExternalDrives: ObservableObject {
                 name = Self.safeName(url.lastPathComponent) + " \(suffix)"
                 suffix += 1
             }
-            try save(folders + [ExternalFolder(name: name, letter: letter, bookmark: bookmark,
-                                                receivesInstalls: cloudProvider != nil,
-                                                libraryID: identity, cloudProvider: cloudProvider)])
+            var next = folders
+            if cloudProvider != nil {
+                for index in next.indices { next[index].receivesInstalls = false }
+            }
+            try save(next + [ExternalFolder(name: name, letter: letter, bookmark: bookmark,
+                                            receivesInstalls: cloudProvider != nil,
+                                            libraryID: identity, cloudProvider: cloudProvider)])
             lastError = nil
         } catch {
             lastError = error.localizedDescription

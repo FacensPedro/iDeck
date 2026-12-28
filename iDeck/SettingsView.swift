@@ -43,6 +43,8 @@ struct SettingsView: View {
     @ObservedObject var eaLibrary = EALibrary.shared
     @State var isEASignInPresented = false
     @ObservedObject var externalDrives = ExternalDrives.shared
+    @ObservedObject var cloudStorage = CloudStorageManager.shared
+    @State var isCloudFolderPickerPresented = false
     @ObservedObject var powershell = PowerShellRuntime.shared
     @State var isGOGSignInPresented = false
     @State var isEpicSignInPresented = false

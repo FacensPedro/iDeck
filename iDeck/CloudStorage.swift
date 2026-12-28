@@ -263,7 +263,8 @@ final class CloudStorageManager: ObservableObject {
     func isConnected(_ provider: CloudStorageProvider) -> Bool {
         switch provider {
         case .iCloud:
-            return provider.isAppleAccountConnected
+            // iCloud authentication is managed by iOS; the Files bookmark grants access.
+            return true
         default:
             return tokens[provider] != nil
         }
@@ -271,7 +272,7 @@ final class CloudStorageManager: ObservableObject {
 
     func accountName(_ provider: CloudStorageProvider) -> String? {
         if provider == .iCloud {
-            return provider.isAppleAccountConnected ? tr("Apple Account connected") : nil
+            return provider.isAppleAccountConnected ? tr("Apple Account connected") : tr("Apple Account managed by iOS")
         }
         return accountNames[provider.rawValue]
     }
@@ -354,7 +355,9 @@ final class CloudStorageManager: ObservableObject {
     func prepareCloudInstallDestination(prefix: URL) throws -> CloudStorageProvider? {
         guard downloadMode == .cloud else { return nil }
         let provider = selectedProvider
-        guard isConnected(provider) else { throw CloudOAuthError.accountUnavailable }
+        if provider != .iCloud && !isConnected(provider) {
+            throw CloudOAuthError.accountUnavailable
+        }
         ExternalDrives.shared.mountAll(prefix: prefix)
         guard ExternalDrives.shared.installRoot(provider: provider.rawValue) != nil else {
             throw ExternalStorageError.unavailable

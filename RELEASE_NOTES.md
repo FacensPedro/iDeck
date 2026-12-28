@@ -6,3 +6,6 @@
 
 ### Version
 - Updated the application version to 0.1.1 (build 141).
+
+- Added exclusive Device / Cloud download modes in Storage & Downloads, with Dropbox, Google Drive and OneDrive OAuth hooks and iCloud Drive through the Apple Account configured in iOS. Steam, Epic Games and GOG installs can target a selected Files-provider folder.
+- Cloud mode does not fall back to the local game-install folder. File Provider implementations may still cache data locally; this is not a remote block-streaming filesystem.

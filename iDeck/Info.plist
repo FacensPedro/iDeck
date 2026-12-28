@@ -22,6 +22,30 @@
                 <string>qrc</string>
             </array>
         </dict>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>Dropbox cloud sign-in</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>ideck-dropbox</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>Google Drive sign-in</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>$(IDECKCloudGoogleCallbackScheme)</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>Microsoft OneDrive sign-in</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>msauth.com.ideck.ideck</string>
+            </array>
+        </dict>
     </array>
     <key>LSApplicationQueriesSchemes</key>
     <array>
@@ -68,5 +92,10 @@
 		<string>fetch</string>
 		<string>processing</string>
 	</array>
+    <key>IDECKCloudDropboxAppKey</key><string>$(IDECKCloudDropboxAppKey)</string>
+    <key>IDECKCloudGoogleClientID</key><string>$(IDECKCloudGoogleClientID)</string>
+    <key>IDECKCloudGoogleRedirectURI</key><string>$(IDECKCloudGoogleRedirectURI)</string>
+    <key>IDECKCloudGoogleCallbackScheme</key><string>$(IDECKCloudGoogleCallbackScheme)</string>
+    <key>IDECKCloudMicrosoftClientID</key><string>$(IDECKCloudMicrosoftClientID)</string>
 </dict>
 </plist>

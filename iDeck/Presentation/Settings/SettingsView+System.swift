@@ -186,7 +186,46 @@ extension SettingsView {
 
     var storagePage: some View {
         Form {
-            // Free space: this device, then every connected external drive.
+            Section(tr("Download destination")) {
+                Picker(tr("Download mode"), selection: $cloudStorage.downloadMode) {
+                    ForEach(CloudDownloadMode.allCases) { mode in Text(mode.title).tag(mode) }
+                }
+                .pickerStyle(.segmented)
+
+                if cloudStorage.downloadMode == .device {
+                    Text(tr("Games are downloaded to this device or to the selected external drive. Cloud upload mode is off."))
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Picker(tr("Cloud service"), selection: $cloudStorage.selectedProvider) {
+                        ForEach(CloudStorageProvider.allCases) { provider in
+                            Label(provider.title, systemImage: provider.symbol).tag(provider)
+                        }
+                    }
+                    cloudProviderAccountSection(cloudStorage.selectedProvider)
+                    Button {
+                        isCloudFolderPickerPresented = true
+                    } label: {
+                        Label(tr("Choose destination folder"), systemImage: "folder.badge.plus")
+                    }
+                    .disabled(cloudStorage.selectedProvider != .iCloud &&
+                              (!cloudStorage.isConfigured(cloudStorage.selectedProvider) ||
+                               !cloudStorage.isConnected(cloudStorage.selectedProvider)))
+                    if let folder = cloudStorage.cloudFolderName(cloudStorage.selectedProvider) {
+                        LabeledContent(tr("Upload destination"), value: folder).foregroundStyle(.green)
+                    } else {
+                        Text(tr("Choose a folder from the selected cloud provider in the Files picker."))
+                            .font(.caption).foregroundStyle(.orange)
+                    }
+                    Text(tr("Cloud mode and device-download mode are mutually exclusive. New Steam, Epic Games and GOG installs are written to the selected provider folder. iOS or the provider may still cache data locally while files are written or used by Wine."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if let error = cloudStorage.lastError {
+                    Text(error).font(.footnote).foregroundStyle(.orange)
+                }
+                if let error = externalDrives.lastError {
+                    Text(error).font(.footnote).foregroundStyle(.orange)
+                }
+            }
             Section(tr("Free space")) {
                 let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                 LabeledContent(UIDevice.current.model, value: capacityText(ExternalDrives.capacity(of: documents)))
@@ -196,13 +235,12 @@ extension SettingsView {
             }
             Section {
                 NavigationLink { ExternalDrivesSettingsView() } label: {
-                    SettingsRow(icon: "externaldrive.fill", color: .teal, title: tr("Cloud storage and external drives"),
+                    SettingsRow(icon: "externaldrive.fill", color: .teal, title: tr("Manage storage locations"),
                                 value: externalDrives.folders.isEmpty ? tr("None") : "\(externalDrives.folders.count)")
                 }
-                if let missing = externalDrives.installFolderMissing {
+                if cloudStorage.downloadMode == .device, let missing = externalDrives.installFolderMissing {
                     Text(tr("The install drive \"%@\" is not connected; new games go to this device.", missing))
-                        .font(.caption)
-                        .foregroundStyle(.orange)
+                        .font(.caption).foregroundStyle(.orange)
                 }
             }
             Section {
@@ -213,7 +251,62 @@ extension SettingsView {
                 Text(tr("Downloads"))
             }
         }
+        .fileImporter(isPresented: $isCloudFolderPickerPresented, allowedContentTypes: [.folder]) { result in
+            switch result {
+            case .success(let url):
+                externalDrives.add(url, cloudProvider: cloudStorage.selectedProvider.rawValue)
+                cloudStorage.lastError = externalDrives.lastError
+            case .failure(let error):
+                cloudStorage.lastError = error.localizedDescription
+            }
+        }
         .navigationTitle(tr("Storage & Downloads"))
+    }
+
+    @ViewBuilder
+    private func cloudProviderAccountSection(_ provider: CloudStorageProvider) -> some View {
+        switch provider {
+        case .iCloud:
+            HStack(spacing: 10) {
+                Image(systemName: "icloud.fill").foregroundStyle(.blue)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(provider.title)
+                    Text(provider.isAppleAccountConnected ? tr("Apple Account connected") : tr("Apple Account managed by iOS"))
+                        .font(.caption).foregroundStyle(provider.isAppleAccountConnected ? .green : .secondary)
+                }
+            }
+            Text(tr("Sign in to your Apple Account in iOS Settings and enable iCloud Drive."))
+                .font(.caption).foregroundStyle(.secondary)
+        case .dropbox, .googleDrive, .oneDrive:
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(cloudStorage.accountName(provider) ?? provider.title)
+                    Text(cloudStorage.isConnected(provider) ? tr("Connected") :
+                         (cloudStorage.isConfigured(provider) ? tr("Not connected") : tr("App registration required")))
+                        .font(.caption).foregroundStyle(cloudStorage.isConnected(provider) ? .green : .secondary)
+                }
+                Spacer()
+                if cloudStorage.isConnected(provider) {
+                    Button(tr("Disconnect"), role: .destructive) { cloudStorage.disconnect(provider) }
+                        .font(.caption)
+                } else {
+                    Button {
+                        Task { await cloudStorage.connect(provider) }
+                    } label: {
+                        if cloudStorage.connectingProvider == provider {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Text(tr("Sign in"))
+                        }
+                    }
+                    .disabled(!cloudStorage.isConfigured(provider) || cloudStorage.connectingProvider != nil)
+                }
+            }
+            if !cloudStorage.isConfigured(provider) {
+                Text(tr("This provider needs its public OAuth client ID and redirect URI configured by the iDeck developer before sign-in can be enabled."))
+                    .font(.caption).foregroundStyle(.orange)
+            }
+        }
     }
 
     var runtimePage: some View {
