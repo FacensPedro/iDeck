@@ -43,6 +43,7 @@ struct SettingsView: View {
     @ObservedObject var eaLibrary = EALibrary.shared
     @State var isEASignInPresented = false
     @ObservedObject var externalDrives = ExternalDrives.shared
+    @StateObject var compatibilityLibrary = WindowsLibraryStore()
     @ObservedObject var cloudStorage = CloudStorageManager.shared
     @State var isCloudFolderPickerPresented = false
     @ObservedObject var powershell = PowerShellRuntime.shared
@@ -80,6 +81,10 @@ struct SettingsView: View {
                     NavigationLink { storagePage } label: {
                         SettingsRow(icon: "externaldrive.fill", color: .teal, title: tr("Storage & Downloads"),
                                     value: externalDrives.folders.isEmpty ? nil : "\(externalDrives.folders.count)")
+                    }
+                    NavigationLink { compatibilityPage } label: {
+                        SettingsRow(icon: "checkmark.seal.fill", color: .green, title: tr("Compatibility"),
+                                    value: GameCompatibility.entries().isEmpty ? nil : "\(GameCompatibility.entries().count)")
                     }
                     NavigationLink { runtimePage } label: {
                         // The runtime kind is shown only on the page, as "IPA runtime".

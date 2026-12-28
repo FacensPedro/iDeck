@@ -72,6 +72,14 @@ func trStatus(_ status: String) -> String {
 enum Translations {
     static let table: [String: [String: String]] = [
         "Free space": ["pt": "Espaço livre", "es": "Espacio libre"],
+        "Tracked games": ["pt": "Jogos acompanhados", "es": "Juegos registrados"],
+        "No game sessions recorded yet.": ["pt": "Ainda não há sessões de jogos registradas.", "es": "Todavía no hay sesiones de juegos registradas."],
+        "Peak memory": ["pt": "Pico de memória", "es": "Pico de memoria"],
+        "Lowest available memory": ["pt": "Menor memória disponível", "es": "Menor memoria disponible"],
+        "Last JIT pool": ["pt": "Último pool JIT", "es": "Último pool JIT"],
+        "Last good pool": ["pt": "Último pool estável", "es": "Último pool estable"],
+        "Fix this game automatically": ["pt": "Corrigir este jogo automaticamente", "es": "Corregir este juego automáticamente"],
+        "When the same supported failure happens twice, iDeck tries a matching fix and checks the next run. A fix is reverted if the same failure continues.": ["pt": "Quando a mesma falha compatível ocorre duas vezes, o iDeck tenta uma correção e avalia a próxima execução. A correção é revertida se a mesma falha continuar.", "es": "Cuando el mismo fallo compatible ocurre dos veces, iDeck prueba una corrección y evalúa la siguiente ejecución. La corrección se revierte si el mismo fallo continúa."],
         "Download destination": ["pt": "Destino dos downloads", "es": "Destino de las descargas"],
         "Current destination": ["pt": "Destino atual", "es": "Destino actual"],
         "This device": ["pt": "Este dispositivo", "es": "Este dispositivo"],

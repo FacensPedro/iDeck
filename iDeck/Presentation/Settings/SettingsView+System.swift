@@ -346,6 +346,52 @@ extension SettingsView {
         }
     }
 
+    var compatibilityPage: some View {
+        let entries = GameCompatibility.entries()
+        return Form {
+            if entries.isEmpty {
+                Section {
+                    Text(tr("No game sessions recorded yet."))
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Section(tr("Tracked games")) {
+                    ForEach(entries) { entry in
+                        let title = compatibilityLibrary.profiles[entry.id]?.title ?? entry.id
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(title).font(.headline)
+                            HStack(spacing: 12) {
+                                Label("\(entry.profile.sessions)", systemImage: "play.circle")
+                                Label("\(entry.profile.crashes)", systemImage: "exclamationmark.triangle")
+                                if entry.profile.consecutiveCrashes > 0 {
+                                    Label("\(entry.profile.consecutiveCrashes)", systemImage: "arrow.trianglehead.2.clockwise")
+                                }
+                            }
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            LabeledContent(tr("Peak memory"), value: entry.profile.peakMiB > 0
+                                           ? "\(entry.profile.peakMiB) MiB" : tr("Unknown"))
+                            LabeledContent(tr("Lowest available memory"), value: entry.profile.lowestAvailableMiB > 0
+                                           ? "\(entry.profile.lowestAvailableMiB) MiB" : tr("Unknown"))
+                            LabeledContent(tr("Last JIT pool"), value: entry.profile.lastPoolMiB > 0
+                                           ? "\(entry.profile.lastPoolMiB) MiB" : tr("Unknown"))
+                            LabeledContent(tr("Last good pool"), value: entry.profile.lastGoodPoolMiB > 0
+                                           ? "\(entry.profile.lastGoodPoolMiB) MiB" : tr("Unknown"))
+                            if !entry.profile.lastReason.isEmpty {
+                                Text(entry.profile.lastReason).font(.caption).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Text(entry.profile.updated.formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption2).foregroundStyle(.tertiary)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+            }
+        }
+        .navigationTitle(tr("Compatibility"))
+    }
+
     var runtimePage: some View {
         Form {
             settingsSection(title: tr("Windows runtime")) {

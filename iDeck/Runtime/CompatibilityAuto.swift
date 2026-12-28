@@ -62,6 +62,14 @@ enum FullCodeChecksAuto {
         return true
     }
 
+    static func disable(_ game: String) {
+        var games = UserDefaults.standard.stringArray(forKey: key) ?? []
+        games.removeAll { $0 == game }
+        if games.isEmpty { UserDefaults.standard.removeObject(forKey: key) }
+        else { UserDefaults.standard.set(games, forKey: key) }
+        AppLog.record("[code-checks] \(game): automatic full code checks reverted")
+    }
+
     /// Whether the newest `bytes` of a Wine log show the loop.
     static func logShowsLoop(_ url: URL, bytes: UInt64 = 8 << 20) -> Bool {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
@@ -74,12 +82,19 @@ enum FullCodeChecksAuto {
 
     /// At iDeck's start, when the last session ended with the app: the game that ran
     /// gets full code checks if the Wine log shows the loop.
+    @MainActor
     static func checkAfterAppRestart(sessionWasRunning: Bool) {
         guard sessionWasRunning, let game = UserDefaults.standard.string(forKey: lastGameKey),
               let log = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
                 .appendingPathComponent("madeira-log.txt"),
               logShowsLoop(log) else { return }
-        enable(game)
+        let allowed = WindowsLibraryStore().profiles[game]?.automaticFixes ?? true
+        AutomaticCompatibilityFixes.completeSession(
+            game: game, crashed: true, fingerprint: AutomaticCompatibilityFixes.fexCodeWrite
+        )
+        AutomaticCompatibilityFixes.noteFailure(
+            game: game, fingerprint: AutomaticCompatibilityFixes.fexCodeWrite, allowed: allowed
+        )
     }
 }
 
@@ -99,6 +114,106 @@ enum AVXAuto {
         UserDefaults.standard.set(games, forKey: key)
         AppLog.record("[avx] \(game) stopped on an illegal instruction: AVX/AVX2 translation on for it")
         return true
+    }
+   /// Per-game repeat-failure policy for supported fixes. A matching correction is
+/// tried only after two occurrences, and reverted if the same failure returns.
+enum AutomaticCompatibilityFixes {
+    static let requiredRepeatFailures = 2
+    static let guestAVX = "guest-avx"
+    static let fexCodeWrite = "fex-code-write"
+    private static let storageKey = "compatibility.automaticFixes.v1"
+
+    private struct GameState: Codable {
+        var failures: [String: Int] = [:]
+        var pendingTrial: String?
+        var rejected: [String] = []
+    }
+
+    private static func states() -> [String: GameState] {
+        guard let data = UserDefaults.standard.data(forKey: storageKey),
+              let value = try? JSONDecoder().decode([String: GameState].self, from: data) else { return [:] }
+        return value
+    }
+
+    private static func save(_ states: [String: GameState]) {
+        if states.isEmpty { UserDefaults.standard.removeObject(forKey: storageKey) }
+        else if let data = try? JSONEncoder().encode(states) {
+            UserDefaults.standard.set(data, forKey: storageKey)
+        }
+    }
+
+    /// Judge the previous trial before counting the current run's failure.
+    /// Only the same failure can reject a trial; unrelated crashes do not.
+    static func completeSession(game: String, crashed: Bool, fingerprint: String?) {
+        var all = states()
+        var state = all[game] ?? GameState()
+        if !crashed {
+            if let trial = state.pendingTrial {
+                AppLog.record("[compat-auto] \(game): \(trial) trial passed; keeping the fix")
+            }
+            state.pendingTrial = nil
+            state.failures.removeAll()
+        } else if let trial = state.pendingTrial, fingerprint == trial {
+            disable(trial, game: game)
+            state.pendingTrial = nil
+            state.failures[trial] = 1
+            if !state.rejected.contains(trial) { state.rejected.append(trial) }
+        }
+        all[game] = state
+        save(all)
+    }
+
+    /// Returns true only when this occurrence enabled a new correction.
+    @discardableResult
+    static func noteFailure(game: String, fingerprint: String, allowed: Bool) -> Bool {
+        guard !game.isEmpty else { return false }
+        var all = states()
+        var state = all[game] ?? GameState()
+        guard allowed, !state.rejected.contains(fingerprint) else {
+            state.failures.removeValue(forKey: fingerprint)
+            all[game] = state
+            save(all)
+            return false
+        }
+        let count = (state.failures[fingerprint] ?? 0) + 1
+        state.failures[fingerprint] = count
+        guard count >= requiredRepeatFailures, state.pendingTrial == nil,
+              enable(fingerprint, game: game) else {
+            all[game] = state
+            save(all)
+            return false
+        }
+        state.pendingTrial = fingerprint
+        state.failures[fingerprint] = 0
+        all[game] = state
+        save(all)
+        AppLog.record("[compat-auto] \(game): tried \(fingerprint) after \(count) matching failures")
+        return true
+    }
+
+    private static func enable(_ fingerprint: String, game: String) -> Bool {
+        switch fingerprint {
+        case guestAVX: return AVXAuto.enable(game)
+        case fexCodeWrite: return FullCodeChecksAuto.enable(game)
+        default: return false
+        }
+    }
+
+    private static func disable(_ fingerprint: String, game: String) {
+        switch fingerprint {
+        case guestAVX: AVXAuto.disable(game)
+        case fexCodeWrite: FullCodeChecksAuto.disable(game)
+        default: break
+        }
+    }
+}
+
+ static func disable(_ game: String) {
+        var games = UserDefaults.standard.stringArray(forKey: key) ?? []
+        games.removeAll { $0 == game }
+        if games.isEmpty { UserDefaults.standard.removeObject(forKey: key) }
+        else { UserDefaults.standard.set(games, forKey: key) }
+        AppLog.record("[avx] \(game): automatic AVX translation reverted")
     }
 }
 

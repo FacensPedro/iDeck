@@ -80,6 +80,8 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
     var keepChildProcessesRunning: Bool = false
     /// Writes the recommended config lines of a recognised game at launch.
     var useRecommended: Bool = true
+    /// Try a known compatibility correction after the same supported failure occurs twice.
+    var automaticFixes: Bool = true
     /// Steam games: start through Valve's Windows client (Madeira Dock).
     var launchThroughSteam: Bool = false
     /// FEX code-change checks: "Automatic" (full for Unity/Mono games),
@@ -90,7 +92,7 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
     var updatedAt: Date = Date()
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, arguments, resolution, surfaceScaling, graphicsAPI, controllerAPI, metalFXEnabled, fpsLimit, avxEnabled, keepChildProcessesRunning, artworkFilename, updatedAt, vulkanMode, openGLBackend, useRecommended, launchThroughSteam, codeChecks, d3d12Renderer, reducedX87, cpuCount, jitPoolMiB, anisotropyLimit, frameGeneration, metalFXPerformance, reportNVIDIA, fastSync, resolutionDefaults
+        case id, title, arguments, resolution, surfaceScaling, graphicsAPI, controllerAPI, metalFXEnabled, fpsLimit, avxEnabled, keepChildProcessesRunning, artworkFilename, updatedAt, vulkanMode, openGLBackend, useRecommended, launchThroughSteam, codeChecks, d3d12Renderer, reducedX87, cpuCount, jitPoolMiB, anisotropyLimit, frameGeneration, metalFXPerformance, reportNVIDIA, fastSync, resolutionDefaults, automaticFixes
     }
 
     static let vulkanModes = ["Automatic", "On", "Off"]
@@ -156,6 +158,7 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
         metalFXPerformance = (try? values.decodeIfPresent(Bool.self, forKey: .metalFXPerformance)) ?? false
         reportNVIDIA = (try? values.decodeIfPresent(Bool.self, forKey: .reportNVIDIA)) ?? false
         fastSync = (try? values.decodeIfPresent(Bool.self, forKey: .fastSync)) ?? true
+        automaticFixes = (try? values.decodeIfPresent(Bool.self, forKey: .automaticFixes)) ?? true
     }
 }
 

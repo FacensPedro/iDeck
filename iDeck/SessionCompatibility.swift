@@ -125,6 +125,17 @@ enum GameCompatibility {
         return load()[game]
     }
 
+    struct Entry: Identifiable {
+        let id: String
+        let profile: Profile
+    }
+
+    static func entries() -> [Entry] {
+        lock.lock(); defer { lock.unlock() }
+        return load().map { Entry(id: $0.key, profile: $0.value) }
+            .sorted { $0.profile.updated > $1.profile.updated }
+    }
+
     static func notePool(_ game: String, poolMiB: Int) {
         update(game) { $0.lastPoolMiB = poolMiB }
     }

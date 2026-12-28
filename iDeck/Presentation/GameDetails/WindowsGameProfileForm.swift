@@ -20,6 +20,12 @@ struct WindowsGameProfileForm: View {
                 DetailPickerRow(title: tr("Code checks"), selection: $profile.codeChecks,
                                 choices: WindowsGameProfile.codeCheckModes,
                                 icon: "checkmark.shield.fill", iconColor: .orange)
+                DetailToggleRow(title: tr("Fix this game automatically"), isOn: $profile.automaticFixes,
+                                icon: "wand.and.stars", iconColor: .purple)
+                Text(tr("When the same supported failure happens twice, iDeck tries a matching fix and checks the next run. A fix is reverted if the same failure continues."))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 14)
                 DetailButtonRow(title: tr("Reset to Recommended"), systemImage: "arrow.counterclockwise",
                                 showsDivider: false) {
                     GameRecommendations.applySwitches(for: profile.id, to: &profile)

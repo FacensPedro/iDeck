@@ -440,10 +440,9 @@ extension SystemCoordinator {
         // launcher that crashes this way ends only its own process (the session
         // outcome carries no status), so the log line alone is enough.
         let readOnlyCodeWrite = Self.sessionLogContains(["[store-noalias]"], logURL: Self.wineLogURL, since: wineLogStartOffset)
-        if let endedGame, readOnlyCodeWrite || Self.sessionLogContains(FullCodeChecksAuto.markers.map { $0.lowercased() },
-                                                  logURL: Self.wineLogURL, since: wineLogStartOffset) {
-            FullCodeChecksAuto.enable(endedGame)
-        }
+        let fexCodeWriteFailure = readOnlyCodeWrite ||
+            Self.sessionLogContains(FullCodeChecksAuto.markers.map { $0.lowercased() },
+                                    logURL: Self.wineLogURL, since: wineLogStartOffset)
         if outcome.reason.hasPrefix("Execution Error") {
             Self.keepFailedSessionLog(game: endedGame ?? "unknown", since: wineLogStartOffset)
         }
@@ -452,6 +451,23 @@ extension SystemCoordinator {
         wineLogStartOffset = nil
         let ntstatus = outcome.ntstatus
         var reason = outcome.reason
+        let guestAVXFailure = ntstatus == 0xC000001D && !hostTrap
+        let failureFingerprint: String? = guestAVXFailure ? AutomaticCompatibilityFixes.guestAVX
+            : (fexCodeWriteFailure ? AutomaticCompatibilityFixes.fexCodeWrite : nil)
+        var newlyEnabledAutomaticFix: String?
+        if let endedGame {
+            let automaticFixesAllowed = WindowsLibraryStore().profiles[endedGame]?.automaticFixes ?? true
+            let crashed = failureFingerprint != nil || (ntstatus ?? 0) != 0 || outcome.reason.hasPrefix("Execution Error")
+            AutomaticCompatibilityFixes.completeSession(
+                game: endedGame, crashed: crashed, fingerprint: failureFingerprint
+            )
+            if let failureFingerprint,
+               AutomaticCompatibilityFixes.noteFailure(
+                    game: endedGame, fingerprint: failureFingerprint, allowed: automaticFixesAllowed
+               ) {
+                newlyEnabledAutomaticFix = failureFingerprint
+            }
+        }
         // An illegal instruction (0xC000001D) is what a game built for AVX
         // processors hits without AVX translation: it is turned on for that game.
         // One raised by the Windows runtime's own code is not the game's: AVX
@@ -461,8 +477,10 @@ extension SystemCoordinator {
                 + "The Windows runtime stopped on an internal error while starting this game; "
                 + "AVX/AVX2 translation is unrelated and was left unchanged."
             SteamLog.event("[avx] 0xC000001D came from the runtime, not from guest code: AVX left unchanged")
-        } else if ntstatus == 0xC000001D, let endedGame, AVXAuto.enable(endedGame) {
-            reason += " AVX/AVX2 translation is now on for this game: restart iDeck and start it again."
+        } else if newlyEnabledAutomaticFix == AutomaticCompatibilityFixes.guestAVX {
+            reason += " The same game failure happened twice: iDeck enabled AVX/AVX2 translation for the next run."
+        } else if newlyEnabledAutomaticFix == AutomaticCompatibilityFixes.fexCodeWrite {
+            reason += " The same FEX code-write failure happened twice: iDeck enabled full code checks for the next run."
         }
         if shaderFailure, let executable = lastPreparedExecutable, !NativeD3DX.installed(for: executable) {
             NativeD3DX.noteShaderFailure(executable)
