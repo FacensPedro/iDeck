@@ -22,7 +22,8 @@ class CloudProviderInstallTests(unittest.TestCase):
         manager = repo_text("iDeck/SteamManager.swift")
         self.assertIn("var hasInstallDestination: Bool", external)
         self.assertIn("var installFolderMissing: String?", external)
-        self.assertIn("if let missing = ExternalDrives.shared.installFolderMissing", manager)
+        self.assertIn("let cloudProvider = try CloudStorageManager.shared.prepareCloudInstallDestination(prefix: prefixPath)", manager)
+        self.assertIn("if cloudProvider == nil, let missing = ExternalDrives.shared.installFolderMissing", manager)
         self.assertIn("ExternalDrives.shared.hasInstallDestination", manager)
         self.assertIn("guard ExternalDrives.shared.prepareExternalInstall", manager)
 

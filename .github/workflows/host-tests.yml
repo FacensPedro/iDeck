@@ -26,6 +26,11 @@ jobs:
           for patch in patches/*.patch; do
             git apply --numstat "$patch" > /dev/null || exit 1
           done
+      - name: Generate iDeck System Libraries report for review
+        run: |
+          python3 scripts/ios_system_libraries.py
+          cat docs/ios-system-libraries.json
+          cat docs/ios-system-libraries.md
       - name: Run host tests
         run: python3 -m unittest discover -s tests/host -v
       - name: iDeck System Libraries report is up to date
