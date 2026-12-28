@@ -196,7 +196,7 @@ extension SettingsView {
                     cloudStoragePage
                 } label: {
                     SettingsRow(
-                        icon: "icloud.fill",
+                        icon: "cloud.fill",
                         color: .blue,
                         title: tr("Open cloud storage"),
                         value: cloudStorage.downloadMode == .cloud ? tr("Active") : nil
@@ -262,9 +262,8 @@ extension SettingsView {
                     } label: {
                         Label(tr("Choose destination folder"), systemImage: "folder.badge.plus")
                     }
-                    .disabled(cloudStorage.selectedProvider != .iCloud &&
-                              (!cloudStorage.isConfigured(cloudStorage.selectedProvider) ||
-                               !cloudStorage.isConnected(cloudStorage.selectedProvider)))
+                    .disabled(!cloudStorage.isConfigured(cloudStorage.selectedProvider) ||
+                              !cloudStorage.isConnected(cloudStorage.selectedProvider))
 
                     if let folder = cloudStorage.cloudFolderName(cloudStorage.selectedProvider) {
                         LabeledContent(tr("Upload destination"), value: folder)
@@ -302,49 +301,36 @@ extension SettingsView {
 
     @ViewBuilder
     private func cloudProviderAccountSection(_ provider: CloudStorageProvider) -> some View {
-        switch provider {
-        case .iCloud:
-            HStack(spacing: 10) {
-                Image(systemName: "icloud.fill").foregroundStyle(.blue)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(provider.title)
-                    Text(provider.isAppleAccountConnected ? tr("Apple Account connected") : tr("Apple Account managed by iOS"))
-                        .font(.caption).foregroundStyle(provider.isAppleAccountConnected ? .green : .secondary)
-                }
+        HStack {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(cloudStorage.accountName(provider) ?? provider.title)
+                Text(cloudStorage.isConnected(provider) ? tr("Connected") :
+                     (cloudStorage.isConfigured(provider) ? tr("Not connected") : tr("App registration required")))
+                    .font(.caption).foregroundStyle(cloudStorage.isConnected(provider) ? .green : .secondary)
             }
-            Text(tr("Sign in to your Apple Account in iOS Settings and enable iCloud Drive."))
-                .font(.caption).foregroundStyle(.secondary)
-        case .dropbox, .googleDrive, .oneDrive:
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(cloudStorage.accountName(provider) ?? provider.title)
-                    Text(cloudStorage.isConnected(provider) ? tr("Connected") :
-                         (cloudStorage.isConfigured(provider) ? tr("Not connected") : tr("App registration required")))
-                        .font(.caption).foregroundStyle(cloudStorage.isConnected(provider) ? .green : .secondary)
-                }
-                Spacer()
-                if cloudStorage.isConnected(provider) {
-                    Button(tr("Disconnect"), role: .destructive) { cloudStorage.disconnect(provider) }
-                        .font(.caption)
-                } else {
-                    Button {
-                        Task { await cloudStorage.connect(provider) }
-                    } label: {
-                        if cloudStorage.connectingProvider == provider {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Text(tr("Sign in"))
-                        }
+            Spacer()
+            if cloudStorage.isConnected(provider) {
+                Button(tr("Disconnect"), role: .destructive) { cloudStorage.disconnect(provider) }
+                    .font(.caption)
+            } else {
+                Button {
+                    Task { await cloudStorage.connect(provider) }
+                } label: {
+                    if cloudStorage.connectingProvider == provider {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Text(tr("Sign in"))
                     }
-                    .disabled(!cloudStorage.isConfigured(provider) || cloudStorage.connectingProvider != nil)
                 }
-            }
-            if !cloudStorage.isConfigured(provider) {
-                Text(tr("This provider needs its public OAuth client ID and redirect URI configured by the iDeck developer before sign-in can be enabled."))
-                    .font(.caption).foregroundStyle(.orange)
+                .disabled(!cloudStorage.isConfigured(provider) || cloudStorage.connectingProvider != nil)
             }
         }
+        if !cloudStorage.isConfigured(provider) {
+            Text(tr("This provider needs its public OAuth client ID and redirect URI configured by the iDeck developer before sign-in can be enabled."))
+                .font(.caption).foregroundStyle(.orange)
+        }
     }
+
 
     var compatibilityPage: some View {
         let entries = GameCompatibility.entries()

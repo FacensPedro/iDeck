@@ -19,7 +19,6 @@ enum CloudDownloadMode: String, CaseIterable, Identifiable {
 }
 
 enum CloudStorageProvider: String, CaseIterable, Identifiable {
-    case iCloud = "icloud"
     case dropbox
     case googleDrive = "google-drive"
     case oneDrive = "onedrive"
@@ -27,7 +26,6 @@ enum CloudStorageProvider: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .iCloud: return "iCloud Drive"
         case .dropbox: return "Dropbox"
         case .googleDrive: return "Google Drive"
         case .oneDrive: return "OneDrive"
@@ -36,33 +34,26 @@ enum CloudStorageProvider: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .iCloud: return "icloud"
         case .dropbox: return "shippingbox"
         case .googleDrive: return "g.circle"
         case .oneDrive: return "cloud"
         }
     }
 
-    var callbackScheme: String? {
+    var callbackScheme: String {
         switch self {
-        case .iCloud: return nil
         case .dropbox: return "ideck-dropbox"
         case .googleDrive: return CloudOAuthConfiguration.googleCallbackScheme
         case .oneDrive: return "msauth.com.ideck.ideck"
         }
     }
 
-    var redirectURI: String? {
+    var redirectURI: String {
         switch self {
-        case .iCloud: return nil
         case .dropbox: return "ideck-dropbox://oauth2redirect"
         case .googleDrive: return CloudOAuthConfiguration.googleRedirectURI
         case .oneDrive: return "msauth.com.ideck.ideck://auth"
         }
-    }
-
-    var isAppleAccountConnected: Bool {
-        FileManager.default.ubiquityIdentityToken != nil
     }
 }
 
@@ -87,8 +78,6 @@ private enum CloudOAuthConfiguration {
 
     static func isConfigured(_ provider: CloudStorageProvider) -> Bool {
         switch provider {
-        case .iCloud:
-            return true
         case .dropbox:
             return !dropboxAppKey.isEmpty
         case .googleDrive:
@@ -101,7 +90,6 @@ private enum CloudOAuthConfiguration {
 
     static func clientID(_ provider: CloudStorageProvider) -> String {
         switch provider {
-        case .iCloud: return ""
         case .dropbox: return dropboxAppKey
         case .googleDrive: return googleClientID
         case .oneDrive: return microsoftClientID
@@ -246,9 +234,12 @@ final class CloudStorageManager: ObservableObject {
     private init() {
         downloadMode = CloudDownloadMode(rawValue:
             UserDefaults.standard.string(forKey: Self.modeKey) ?? "") ?? .device
-        selectedProvider = CloudStorageProvider(rawValue:
-            UserDefaults.standard.string(forKey: Self.providerKey) ?? "") ?? .iCloud
-        for provider in CloudStorageProvider.allCases where provider != .iCloud {
+        let savedProvider = UserDefaults.standard.string(forKey: Self.providerKey) ?? ""
+        selectedProvider = CloudStorageProvider(rawValue: savedProvider) ?? .dropbox
+        if savedProvider == "icloud" {
+            UserDefaults.standard.set(CloudStorageProvider.dropbox.rawValue, forKey: Self.providerKey)
+        }
+        for provider in CloudStorageProvider.allCases {
             if let tokens = CloudTokenStore.load(provider) {
                 self.tokens[provider] = tokens
                 accountNames[provider.rawValue] = tokens.accountName
@@ -261,20 +252,11 @@ final class CloudStorageManager: ObservableObject {
     }
 
     func isConnected(_ provider: CloudStorageProvider) -> Bool {
-        switch provider {
-        case .iCloud:
-            // iCloud authentication is managed by iOS; the Files bookmark grants access.
-            return true
-        default:
-            return tokens[provider] != nil
-        }
+        tokens[provider] != nil
     }
 
     func accountName(_ provider: CloudStorageProvider) -> String? {
-        if provider == .iCloud {
-            return provider.isAppleAccountConnected ? tr("Apple Account connected") : tr("Apple Account managed by iOS")
-        }
-        return accountNames[provider.rawValue]
+        accountNames[provider.rawValue]
     }
 
     func hasCloudFolder(_ provider: CloudStorageProvider) -> Bool {
@@ -290,10 +272,6 @@ final class CloudStorageManager: ObservableObject {
     }
 
     func connect(_ provider: CloudStorageProvider) async {
-        guard provider != .iCloud else {
-            lastError = tr("iCloud uses the Apple Account already connected to this device. Sign in through iOS Settings.")
-            return
-        }
         guard isConfigured(provider) else {
             lastError = CloudOAuthError.notConfigured.localizedDescription
             return
@@ -306,7 +284,7 @@ final class CloudStorageManager: ObservableObject {
         do {
             let state = try Self.randomURLSafe(count: 32)
             let verifier = try Self.randomURLSafe(count: 32)
-            let challenge = Self.base64URL(SHA256.hash(data: Data(verifier.utf8)))
+            let challenge = Self.base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
             guard let callbackScheme = provider.callbackScheme,
                   let redirectURI = provider.redirectURI,
                   let authorizationURL = Self.authorizationURL(
@@ -339,10 +317,6 @@ final class CloudStorageManager: ObservableObject {
     }
 
     func disconnect(_ provider: CloudStorageProvider) {
-        guard provider != .iCloud else {
-            lastError = tr("iCloud sign-in is managed by the Apple Account in iOS Settings.")
-            return
-        }
         CloudTokenStore.delete(provider)
         tokens.removeValue(forKey: provider)
         accountNames.removeValue(forKey: provider.rawValue)
@@ -355,9 +329,7 @@ final class CloudStorageManager: ObservableObject {
     func prepareCloudInstallDestination(prefix: URL) throws -> CloudStorageProvider? {
         guard downloadMode == .cloud else { return nil }
         let provider = selectedProvider
-        if provider != .iCloud && !isConnected(provider) {
-            throw CloudOAuthError.accountUnavailable
-        }
+        guard isConnected(provider) else { throw CloudOAuthError.accountUnavailable }
         ExternalDrives.shared.mountAll(prefix: prefix)
         guard ExternalDrives.shared.installRoot(provider: provider.rawValue) != nil else {
             throw ExternalStorageError.unavailable
@@ -369,8 +341,6 @@ final class CloudStorageManager: ObservableObject {
                                          verifierChallenge: String) -> URL? {
         var components = URLComponents()
         switch provider {
-        case .iCloud:
-            return nil
         case .dropbox:
             components = URLComponents(string: "https://www.dropbox.com/oauth2/authorize")!
             components.queryItems = [
@@ -444,7 +414,6 @@ final class CloudStorageManager: ObservableObject {
                                      previousRefreshToken: String?) async throws -> CloudOAuthTokens {
         let endpoint: URL
         switch provider {
-        case .iCloud: throw CloudOAuthError.notConfigured
         case .dropbox: endpoint = URL(string: "https://api.dropboxapi.com/oauth2/token")!
         case .googleDrive: endpoint = URL(string: "https://oauth2.googleapis.com/token")!
         case .oneDrive: endpoint = URL(string: "https://login.microsoftonline.com/common/oauth2/v2.0/token")!
@@ -473,7 +442,6 @@ final class CloudStorageManager: ObservableObject {
         let url: URL
         var request = URLRequest(url: URL(string: "https://api.dropboxapi.com/2/users/get_current_account")!)
         switch provider {
-        case .iCloud: throw CloudOAuthError.notConfigured
         case .dropbox:
             url = URL(string: "https://api.dropboxapi.com/2/users/get_current_account")!
             request = URLRequest(url: url)
@@ -495,7 +463,6 @@ final class CloudStorageManager: ObservableObject {
             throw CloudOAuthError.http(status)
         }
         switch provider {
-        case .iCloud: throw CloudOAuthError.notConfigured
         case .dropbox:
             return ((json["name"] as? [String: Any])?["display_name"] as? String) ?? "Dropbox"
         case .googleDrive:

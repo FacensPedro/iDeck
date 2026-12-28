@@ -13,7 +13,7 @@ Only one cloud provider is selected at a time. The folder chosen in the iOS File
 
 Dropbox, Google Drive and OneDrive use OAuth authorization-code flow with PKCE. Access and refresh tokens are stored in the iOS Keychain; iDeck never collects provider passwords.
 
-iCloud does not offer a separate third-party in-app sign-in. The Apple Account is managed by iOS Settings. Sign in there, enable iCloud Drive, then select an iCloud Drive folder through Files.
+iCloud does not offer a separate third-party in-app sign-in. The Apple Account is managed by iOS Settings. Sign in there, enable Dropbox, Google Drive and OneDrive, then select an Dropbox, Google Drive and OneDrive folder through Files.
 
 ## Provider app registrations
 
