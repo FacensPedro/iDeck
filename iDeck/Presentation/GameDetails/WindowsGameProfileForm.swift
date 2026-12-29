@@ -30,6 +30,13 @@ struct WindowsGameProfileForm: View {
                                 showsDivider: false) {
                     GameRecommendations.applySwitches(for: profile.id, to: &profile)
                 }
+                DetailButtonRow(title: tr("Restore Default Profile"), systemImage: "arrow.uturn.backward",
+                                showsDivider: false) {
+                    let id = profile.id
+                    let title = profile.title
+                    let artwork = profile.artworkFilename
+                    profile = WindowsGameProfile(id: id, title: title, artworkFilename: artwork)
+                }
             }
             DetailCard(title: tr("Performance")) {
                 // 0: iDeck decides (every core the device gives the game), shown as Automatic.
@@ -45,6 +52,63 @@ struct WindowsGameProfileForm: View {
                                 icon: "memorychip", iconColor: .orange)
                 DetailToggleRow(title: tr("Fast synchronization"), isOn: $profile.fastSync, showsDivider: false,
                                 icon: "bolt.fill", iconColor: .yellow)
+            }
+            DetailCard(title: tr("Runtime overrides"), footer: tr("Overrides apply only to this game's Wine process. Unsupported Wine builds and unverified libraries are not loaded.")) {
+                DetailValueRow(title: tr("Detected architecture"),
+                               value: profile.runtime.detectedArchitecture.uppercased(),
+                               icon: "cpu", iconColor: .blue)
+                DetailValueRow(title: tr("Detected APIs"),
+                               value: profile.runtime.detectedGraphicsAPIs.isEmpty
+                                    ? tr("Not scanned") : profile.runtime.detectedGraphicsAPIs.joined(separator: ", "),
+                               icon: "rectangle.3.group", iconColor: .teal)
+                DetailValueRow(title: tr("Detected DirectX"),
+                               value: profile.runtime.detectedDirectX,
+                               icon: "cube.transparent", iconColor: .indigo)
+                DetailValueRow(title: tr("Selected backend"),
+                               value: profile.runtime.selectedGraphicsBackend,
+                               icon: "display", iconColor: .indigo)
+                DetailValueRow(title: tr("Missing dependencies"),
+                               value: profile.runtime.missingDependencies.isEmpty
+                                    ? tr("None currently reported")
+                                    : profile.runtime.missingDependencies.joined(separator: ", "),
+                               icon: "exclamationmark.triangle", iconColor: profile.runtime.missingDependencies.isEmpty ? .green : .orange)
+                DetailValueRow(title: tr("Wine version"),
+                               value: profile.runtime.wineBuildID == "bundled"
+                                    ? tr("Bundled (only installed build)") : tr("Unavailable; bundled build will be used"),
+                               icon: "wineglass", iconColor: .orange)
+                TextField(tr("Soft memory budget in MiB (0 = automatic)"), text: Binding(
+                    get: { profile.runtime.memoryLimitMiB == 0 ? "" : String(profile.runtime.memoryLimitMiB) },
+                    set: { profile.runtime.memoryLimitMiB = max(0, Int($0) ?? 0) }
+                ))
+                    .keyboardType(.numberPad)
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 46)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(tr("FEX options (KEY=VALUE, one per line)")).font(.caption).foregroundColor(.secondary)
+                    TextEditor(text: $profile.runtime.fexOptionsText)
+                        .frame(minHeight: 76)
+                        .scrollContentBackground(.hidden)
+                        .foregroundColor(.white)
+                }
+                .padding(.horizontal, 12)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(tr("DLL overrides (name=native/builtin, one per line)")).font(.caption).foregroundColor(.secondary)
+                    TextEditor(text: $profile.runtime.dllOverridesText)
+                        .frame(minHeight: 76)
+                        .scrollContentBackground(.hidden)
+                        .foregroundColor(.white)
+                }
+                .padding(.horizontal, 12)
+                TextField(tr("Additional library package IDs, comma-separated"), text: Binding(
+                    get: { profile.runtime.additionalLibraries.joined(separator: ", ") },
+                    set: { profile.runtime.additionalLibraries = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty } }
+                ))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 46)
             }
             DetailCard(title: tr("Launch arguments")) {
                 TextField(tr("Example: -windowed"), text: $profile.arguments)
@@ -65,6 +129,9 @@ struct WindowsGameProfileForm: View {
                 ControllerSliderRow(title: tr("Stick dead zone"), value: $deadzone, range: 0...0.35, format: "%.2f")
             }
             DetailCard(title: tr("Graphics")) {
+                DetailPickerRow(title: tr("Graphics backend"), selection: $profile.runtime.graphicsBackendPreference,
+                                choices: WindowsGameRuntimeSettings.graphicsBackendChoices,
+                                icon: "display", iconColor: .indigo)
                 DetailPickerRow(title: tr("Direct3D 12"), selection: $profile.d3d12Renderer,
                                 choices: WindowsGameProfile.d3d12Renderers,
                                 icon: "cube.transparent.fill", iconColor: .indigo)
