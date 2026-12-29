@@ -11,6 +11,10 @@ class WindowsEnvironment {
     /// The profile's Vulkan/OpenGL choices, applied when the executable is known.
     var sessionVulkanMode = "Automatic"
     var sessionD3D12Renderer = "Madeira D3D12"
+    var sessionGraphicsBackendPreference = "Automatic"
+    var sessionProfileID = ""
+    var sessionProfileDLLOverrideNames = Set<String>()
+    var sessionBaseDLLOverrides = ""
     var sessionUseRecommended = true
     var sessionCodeChecks = "Automatic"
     var sessionJITPoolMiB = 0
@@ -145,6 +149,38 @@ class WindowsEnvironment {
             completion(Int(EINVAL))
             return
         }
+        let isRuntimeHelper = ["dockhost.exe", "cmd.exe"].contains(binary.lastPathComponent.lowercased())
+        if !sessionProfileID.isEmpty && !isRuntimeHelper {
+            let architecture = actualMachine == 0x014c ? "x86"
+                : actualMachine == 0x8664 ? "x64" : actualMachine == 0xA641 ? "ARM64EC" : "unknown"
+            let bits = Self.graphicsAPIs(of: binary)
+            let apis = Self.describeGraphicsAPIs(bits).split(separator: ",")
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            let hasD3D10Or11 = bits & UInt32(IDECK_API_D3D10) != 0 || bits & UInt32(IDECK_API_D3D11) != 0
+            let hasD3D12 = bits & UInt32(IDECK_API_D3D12) != 0
+            let directX = hasD3D12 && hasD3D10Or11 ? "Direct3D 10/11 + 12"
+                : hasD3D12 ? "Direct3D 12"
+                : bits & UInt32(IDECK_API_D3D11) != 0 ? "Direct3D 11"
+                : bits & UInt32(IDECK_API_D3D10) != 0 ? "Direct3D 10"
+                : bits & UInt32(IDECK_API_D3D9) != 0 ? "Direct3D 9"
+                : bits & UInt32(IDECK_API_OPENGL) != 0 ? "OpenGL" : "automatic"
+            var backend = hasD3D12 && hasD3D10Or11 ? "Game-selected (DXMT / D3D12)"
+                : hasD3D12 ? sessionD3D12Renderer
+                : hasD3D10Or11 ? "DXMT"
+                : bits & UInt32(IDECK_API_D3D9) != 0 ? "WineD3D"
+                : bits & UInt32(IDECK_API_OPENGL) != 0 ? "Wine OpenGL" : "automatic"
+            switch sessionGraphicsBackendPreference {
+            case "DXMT" where hasD3D10Or11: backend = "DXMT (requested)"
+            case "WineD3D" where hasD3D10Or11 || bits & UInt32(IDECK_API_D3D9) != 0: backend = "WineD3D (requested)"
+            case "Madeira D3D12" where hasD3D12: backend = "Madeira D3D12 (requested)"
+            case "VKD3D-Proton" where hasD3D12: backend = "VKD3D-Proton (requested)"
+            default: break
+            }
+            UserDefaults.standard.set(architecture, forKey: WindowsGameRuntimeSettings.detectionKey("architecture", profileID: sessionProfileID))
+            UserDefaults.standard.set(apis, forKey: WindowsGameRuntimeSettings.detectionKey("apis", profileID: sessionProfileID))
+            UserDefaults.standard.set(directX, forKey: WindowsGameRuntimeSettings.detectionKey("directx", profileID: sessionProfileID))
+            UserDefaults.standard.set(backend, forKey: WindowsGameRuntimeSettings.detectionKey("backend", profileID: sessionProfileID))
+        }
         guard let parsedArguments = BoxTranslator.parseArguments(gameArguments(
             arguments, binary: binary, steamAppID: steamAppID,
             steamInstallDirectory: steamInstallDirectory)) else {
@@ -216,7 +252,7 @@ class WindowsEnvironment {
         // As Madeira's launch: the JIT pool from StikJITHelper, exported, and the
         // debugger detached, before the wineserver and Wine start.
         DispatchQueue.global(qos: .userInitiated).async {
-          if let check = DependencyCheck.run(program: binary, prefix: MadeiraDock.prefix) {
+          if let check = DependencyCheck.run(program: binary, prefix: MadeiraDock.prefix, profileID: isRuntimeHelper ? nil : self.sessionProfileID) {
               // iDeck Auto DLL Manager: missing DLLs from their official source, cached.
               // 3.3: off the main thread, so a DLL whose component is not cached yet is
               // downloaded and put in place before this start (it waited for the next one).
