@@ -48,8 +48,17 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
 
     var validatedFEXOptions: [String: String] {
         fexOptions.filter { key, value in
-            Self.allowedFEXKeys.contains(key) && value.count <= 64
-                && value.range(of: #"^[A-Za-z0-9_.-]+$"#, options: .regularExpression) != nil
+            guard Self.allowedFEXKeys.contains(key),
+                  value.range(of: #"^[A-Za-z0-9_.-]+$"#, options: .regularExpression) != nil else { return false }
+            switch key {
+            case "MADEIRA_CPU_COUNT":
+                guard let count = Int(value) else { return false }
+                return (1..<64).contains(count)
+            case "FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS", "MADEIRA_FEX_AVX":
+                return value == "0" || value == "1"
+            default:
+                return false
+            }
         }
     }
 
