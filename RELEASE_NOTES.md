@@ -1,11 +1,13 @@
 ## What's Changed
-- Windows engine updated to Madeira 0.3.6 (Wine 11.22), with its Madeira Dock program for starting Steam games.
-- From Madeira 0.3.x: ready-made settings for many more games, a Pause button in the in-game menu, and touch controller layouts you can copy and paste to share.
-- Steam game installs can target folders selected from iOS Files, including cloud-provider folders; File Provider reads and writes are coordinated, and a disconnected selected destination no longer silently falls back to local storage.
-- Spyro Reignited Trilogy: black dots on the ground — the game's depth-only pass is turned off.
+
+- Updated the pinned Windows runtime source tree to Madeira 0.3.30, including its matching FEX, Wine, DXMT and Madeira Dock submodule revisions. Wine remains on the upstream iOS/ARM64EC 11.22 fork.
+- Retained iDeck's iOS-native runtime integration, mandatory WoW64 layout, device-specific JIT and memory policies, and iDeck-owned compatibility patches on top of the updated source tree.
+- Kept the existing per-game compatibility profiles, automatic crash diagnostics, Steam/Epic/GOG/EA/Ubisoft integrations, and game-specific fixes.
+- Cloud game installation and uninstall use the selected provider folder with guarded deletion; a failed cloud deletion preserves the installed-game record.
+- Initial Setup includes the Wine runtime installation and validation step.
 
 ### Version
-- Updated the application version to 0.1.1 (build 141).
+- Updated the application version to 0.2.0 (build 200).
 
-- Added exclusive Device / Cloud download modes in Storage & Downloads, with Dropbox, Google Drive and OneDrive OAuth hooks and iCloud Drive through the Apple Account configured in iOS. Steam, Epic Games and GOG installs can target a selected Files-provider folder.
-- Cloud mode does not fall back to the local game-install folder. File Provider implementations may still cache data locally; this is not a remote block-streaming filesystem.
+### Compatibility exclusions
+- The new Madeira Library/game-page artwork redesign, fireworks spinner, remote game-log uploads, Madeira VPN, frosted-glass app icon, additional Library translations, Credits shake gesture, Madeira 0.3.23 app-level changes, game-message OK/X touch-through, controller rumble, Report button, and shared auto-run settings are not included.
