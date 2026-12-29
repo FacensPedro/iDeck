@@ -149,6 +149,38 @@ class WindowsEnvironment {
             completion(Int(EINVAL))
             return
         }
+        if !sessionProfileID.isEmpty {
+            let architecture = actualMachine == 0x014c ? "x86"
+                : actualMachine == 0x8664 ? "x64" : actualMachine == 0xA641 ? "ARM64EC" : "unknown"
+            let bits = Self.graphicsAPIs(of: binary)
+            let apis = Self.describeGraphicsAPIs(bits).split(separator: ",")
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            let hasD3D10Or11 = bits & UInt32(IDECK_API_D3D10) != 0 || bits & UInt32(IDECK_API_D3D11) != 0
+            let hasD3D12 = bits & UInt32(IDECK_API_D3D12) != 0
+            let directX = hasD3D12 && hasD3D10Or11 ? "Direct3D 10/11 + 12"
+                : hasD3D12 ? "Direct3D 12"
+                : bits & UInt32(IDECK_API_D3D11) != 0 ? "Direct3D 11"
+                : bits & UInt32(IDECK_API_D3D10) != 0 ? "Direct3D 10"
+                : bits & UInt32(IDECK_API_D3D9) != 0 ? "Direct3D 9"
+                : bits & UInt32(IDECK_API_OPENGL) != 0 ? "OpenGL" : "automatic"
+            var backend = hasD3D12 && hasD3D10Or11 ? "Game-selected (DXMT / D3D12)"
+                : hasD3D12 ? sessionD3D12Renderer
+                : hasD3D10Or11 ? "DXMT"
+                : bits & UInt32(IDECK_API_D3D9) != 0 ? "WineD3D"
+                : bits & UInt32(IDECK_API_OPENGL) != 0 ? "Wine OpenGL" : "automatic"
+            switch sessionGraphicsBackendPreference {
+            case "DXMT" where hasD3D10Or11: backend = "DXMT (requested)"
+            case "WineD3D" where hasD3D10Or11 || bits & UInt32(IDECK_API_D3D9) != 0: backend = "WineD3D (requested)"
+            case "Madeira D3D12" where hasD3D12: backend = "Madeira D3D12 (requested)"
+            case "VKD3D-Proton" where hasD3D12: backend = "VKD3D-Proton (requested)"
+            default: break
+            }
+            let key = WindowsGameRuntimeSettings.detectionKey
+            UserDefaults.standard.set(architecture, forKey: key("architecture", profileID: sessionProfileID))
+            UserDefaults.standard.set(apis, forKey: key("apis", profileID: sessionProfileID))
+            UserDefaults.standard.set(directX, forKey: key("directx", profileID: sessionProfileID))
+            UserDefaults.standard.set(backend, forKey: key("backend", profileID: sessionProfileID))
+        }
         guard let parsedArguments = BoxTranslator.parseArguments(arguments) else {
             SteamLog.event("[wine-launch] malformed or oversized Windows launch arguments for \(binary.lastPathComponent)")
             completion(Int(EINVAL))
