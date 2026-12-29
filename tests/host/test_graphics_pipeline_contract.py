@@ -35,7 +35,8 @@ class GraphicsPipelineContractTests(unittest.TestCase):
 
     def test_gpu_sync_and_memory_retirement_remain_fence_safe(self):
         patch = (ROOT / "patches/dxmt-ios-cache-sync-reuse.patch").read_text(encoding="utf-8")
-        self.assertIn("cpu_coherent.wait_until<clock>(seq, deadline)", patch)
+        self.assertIn("cpu_coherent.waitFor(seq,", patch)
+        self.assertIn("futex::have_timed_address_wait()", patch)
         self.assertIn("env::iosMemoryPressure()", patch)
         self.assertIn("fifo.front().will_free_at <= coherent_seq_id", patch)
         self.assertIn("noteWritten()", patch)
