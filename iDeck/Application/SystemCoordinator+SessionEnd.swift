@@ -456,7 +456,9 @@ extension SystemCoordinator {
             : (fexCodeWriteFailure ? AutomaticCompatibilityFixes.fexCodeWrite : nil)
         var newlyEnabledAutomaticFix: String?
         if let endedGame {
-            let automaticFixesAllowed = WindowsLibraryStore().profiles[endedGame]?.automaticFixes ?? true
+            let automaticFixesAllowed = MainActor.assumeIsolated {
+                WindowsLibraryStore().profiles[endedGame]?.automaticFixes ?? true
+            }
             let crashed = failureFingerprint != nil || (ntstatus ?? 0) != 0 || outcome.reason.hasPrefix("Execution Error")
             AutomaticCompatibilityFixes.completeSession(
                 game: endedGame, crashed: crashed, fingerprint: failureFingerprint
