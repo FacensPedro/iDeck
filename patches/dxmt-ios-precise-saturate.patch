@@ -52,14 +52,11 @@ diff --git a/src/dxmt/dxmt_shader_cache.cpp b/src/dxmt/dxmt_shader_cache.cpp
 index d8b9c1e..eef0728 100644
 --- a/src/dxmt/dxmt_shader_cache.cpp
 +++ b/src/dxmt/dxmt_shader_cache.cpp
-@@ -64,7 +64,9 @@
+@@ -64,5 +64,7 @@
    path += str::format("shaders_", (unsigned int)metal_version,
                        env::getEnvVar("DXMT_PRECISE_MINMAX") == "0" ? "_fastminmax" : "",
                        env::getEnvVar("MADEIRA_DXMT_TESS_LIMITS") == "1" ? "_tess2" : "",
--                      env::getEnvVar("MADEIRA_DXMT_SHADER_FIXES") == "0" ? "" : "_fix1", ".db");
-+                      env::getEnvVar("MADEIRA_DXMT_SHADER_FIXES") == "0" ? "" : "_fix1",
+                       env::getEnvVar("MADEIRA_DXMT_SHADER_FIXES") == "0" ? "" : "_fix1",
 +                      /* iDeck: shaders cached before the precise saturate are built again */
-+                      env::getEnvVar("DXMT_PRECISE_SATURATE") == "0" ? "" : "_sat", ".db");
-   scache_writer_ = WMT::CacheWriter::alloc_init(path.c_str(), kDXMTShaderCacheVersion);
-   scache_reader_ = WMT::CacheReader::alloc_init(path.c_str(), kDXMTShaderCacheVersion);
-   cache_path_ = path;
++                      env::getEnvVar("DXMT_PRECISE_SATURATE") == "0" ? "" : "_sat",
+                       env::getEnvVar("MADEIRA_DXMT_TEMP_REGS") == "1" ? "_tregs" : "", ".db");
