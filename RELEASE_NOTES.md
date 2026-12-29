@@ -6,6 +6,8 @@
 - Kept the existing per-game compatibility profiles, automatic crash diagnostics, Steam/Epic/GOG/EA/Ubisoft integrations, and game-specific fixes.
 - Cloud game installation and uninstall use the selected provider folder with guarded deletion; a failed cloud deletion preserves the installed-game record.
 - Initial Setup includes the Wine runtime installation and validation step.
+- Settings can download Wine Gecko on any network.
+- Installers that look for Visual C++ 2010, 2012 or 2013 now see them as installed.
 
 ### Version
 - Updated the application version to 0.2.0 (build 200).

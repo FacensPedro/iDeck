@@ -394,6 +394,7 @@ extension SettingsView {
                                value: tr(MadeiraBundleIdentity.d3d12Available ? "Bundled" : "Not bundled"))
                 LabeledContent("WoW64", value: tr((runtime["wow64Enabled"] as? Bool ?? false) ? "Bundled" : "Not bundled"))
                 LabeledContent("Wine Mono", value: tr((runtime["wineMonoBundled"] as? Bool ?? false) ? "Bundled" : "Not bundled"))
+                WineGeckoRow()
                 LabeledContent("Metal Shader Converter",
                                value: tr((runtime["metalShaderConverterBundled"] as? Bool ?? false) ? "Bundled" : "Not bundled"))
                 LabeledContent(tr("Madeira Dock"), value: tr(MadeiraDock.bundled ? "Bundled" : "Not bundled"))
@@ -468,5 +469,37 @@ extension SettingsView {
             Button(tr("Copy App ID")) { UIPasteboard.general.string = MemoryPlus.appID }
             Link(tr("Open GetMoreRam"), destination: MemoryPlus.getMoreRamURL)
         }
+    }
+}
+
+/// Wine Gecko (the engine behind Windows' embedded web pages) is otherwise only
+/// downloaded on its own over an unmetered network.
+private struct WineGeckoRow: View {
+    @State private var ready = false
+    @State private var busy = false
+
+    var body: some View {
+        LabeledContent("Wine Gecko", value: tr(ready ? "Downloaded" : "Not downloaded"))
+            .task { await refresh() }
+        if !ready {
+            Button {
+                busy = true
+                Task {
+                    await WineGeckoDownloadManager.shared.prepare(prefix: MadeiraDock.prefix, userRequested: true)
+                    await refresh()
+                    busy = false
+                }
+            } label: {
+                Label(tr("Download Wine Gecko"), systemImage: "arrow.down.circle")
+            }
+            .disabled(busy || !PrefixInstaller.isPrefixInstalled(at: MadeiraDock.prefix)
+                      || wine_process_is_running() != 0 || wineserver_is_running() != 0)
+        }
+    }
+
+    // The installers are large; their checksums are read off the main thread.
+    private func refresh() async {
+        let prefix = MadeiraDock.prefix
+        ready = await Task.detached { WineGeckoRuntime.cached(prefix: prefix) }.value
     }
 }

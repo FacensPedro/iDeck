@@ -507,6 +507,8 @@ enum Translations {
         "Update": ["pt": "Atualizar", "es": "Actualizar"],
         "Repair": ["pt": "Reparar", "es": "Reparar"],
         "Resume": ["pt": "Retomar", "es": "Reanudar"],
+        "Downloaded": ["pt": "Baixado", "es": "Descargado"],
+        "Download Wine Gecko": ["pt": "Baixar Wine Gecko", "es": "Descargar Wine Gecko"],
         "Copy layout": ["pt": "Copiar layout", "es": "Copiar diseño"],
         "Paste layout": ["pt": "Colar layout", "es": "Pegar diseño"],
         "Paused": ["pt": "Pausado", "es": "En pausa"],
