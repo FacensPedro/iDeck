@@ -312,7 +312,21 @@ final class WindowsLibraryStore: ObservableObject {
     /// import used to save "firefox" for Tor Browser) takes the shortcut's name.
     func profile(forExecutable url: URL) -> WindowsGameProfile {
         let fileTitle = url.deletingPathExtension().lastPathComponent
-        var saved = self.profile(for: profileID(for: url), title: displayName(for: url))
+        let stableID = profileID(for: url)
+        var saved: WindowsGameProfile
+        if let current = profiles[stableID] {
+            saved = current
+        } else {
+            // Migrate profiles written by older versions, which keyed every
+            // executable only by filename. The new path identity prevents future collisions.
+            let legacyID = "windows:" + url.lastPathComponent.lowercased()
+            if var legacy = profiles[legacyID] {
+                legacy.id = stableID
+                saved = legacy
+            } else {
+                saved = WindowsGameProfile(id: stableID, title: displayName(for: url))
+            }
+        }
         if saved.title.caseInsensitiveCompare(fileTitle) == .orderedSame { saved.title = displayName(for: url) }
         return saved
     }
@@ -389,7 +403,14 @@ final class WindowsLibraryStore: ObservableObject {
     }
 
     func profileID(for url: URL) -> String {
-        "windows:" + url.lastPathComponent.lowercased()
+        // Use the canonical executable path, not only its basename: two unrelated
+        // games commonly ship Game.exe and must never share a profile.
+        let path = url.resolvingSymlinksInPath().standardizedFileURL.path.lowercased()
+        let token = Data(path.utf8).base64EncodedString()
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "=", with: "")
+        return "windows:" + token
     }
 
     func profile(for id: String, title: String) -> WindowsGameProfile {
