@@ -354,6 +354,8 @@ final class WindowsLibraryStore: ObservableObject {
                 saved = WindowsGameProfile(id: stableID, title: displayName(for: url))
             }
         }
+        let detected = UserDefaults.standard.stringArray(forKey: DependencyCheck.profileKey(stableID)) ?? []
+        if !detected.isEmpty { saved.runtime.missingDependencies = detected }
         if saved.title.caseInsensitiveCompare(fileTitle) == .orderedSame { saved.title = displayName(for: url) }
         return saved
     }
