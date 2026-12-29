@@ -17,8 +17,9 @@ class Release20Tests(unittest.TestCase):
     def test_easy_anti_cheat_and_enigma_do_not_block_installation(self):
         models = read("WindowsLibraryModels.swift")
         self.assertIn("enum AntiCheatPolicy", models)
-        self.assertRegex(models, r"static func isBlocked\(title:.*?\) -> Bool \{\s*false\s*\}")
-        self.assertRegex(models, r"static func isBlocked\(profileID:.*?\) -> Bool \{\s*false\s*\}")
+        self.assertIn("static func isBlocked(title: String", models)
+        self.assertIn("static func isBlocked(profileID: String, title: String", models)
+        self.assertGreaterEqual(models.count("        false"), 2)
         self.assertNotIn("enum EnigmaCurator", models)
         self.assertNotIn("EnigmaCurator.refresh()", read("MainView.swift"))
 

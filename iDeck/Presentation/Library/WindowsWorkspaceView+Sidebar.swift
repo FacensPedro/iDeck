@@ -96,9 +96,7 @@ extension WindowsWorkspaceView {
             }
             shelfContent
                 .onChange(of: shelf) { _, item in
-                    if case .store(let store) = item {
-                        lastStore = ShelfItem.storeKey(store)
-                    }
+                    if case .store(let store) = item { lastStore = ShelfItem.storeKey(store) }
                 }
         }
     }

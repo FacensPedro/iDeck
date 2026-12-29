@@ -26,7 +26,8 @@ class Release17Tests(unittest.TestCase):
 
     def test_library_and_shelf_presentation(self):
         view = repo_text("iDeck/MainView.swift")
-        self.assertIn("static let uninstalledCoverBlur: CGFloat = 1.5", view)
+        self.assertNotIn("uninstalledCoverBlur", view)
+        self.assertNotIn("antiCheatCoverBadge", view)
         for gone in ("libraryHeading", "shelfProgress(", 'tr("Game Library")', "progressAction("):
             self.assertNotIn(gone, view)
         tile = view.split("func shelfTile(_ item: ShelfItem", 1)[1].split("private func shelfArtwork", 1)[0]

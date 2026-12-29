@@ -14,7 +14,7 @@ class LibraryLayoutTests(unittest.TestCase):
         start = VIEW.index("    func cardTitle(_ title: String)")
         card = VIEW[start:VIEW.index("\n    }\n", start)]
         self.assertIn(".multilineTextAlignment(.center)", card)
-        self.assertIn(".frame(maxWidth: .infinity, alignment: .top)", card)
+        self.assertIn(".frame(maxWidth: .infinity, alignment: .center)", card)
         self.assertNotIn("topLeading", card)
 
 

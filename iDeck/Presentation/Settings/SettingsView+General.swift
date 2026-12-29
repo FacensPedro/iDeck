@@ -1,4 +1,4 @@
-// Settings: language, updates and the shared rows.
+// Settings: language and shared rows.
 // Split from SettingsView.swift (iDeck 3.0 architecture).
 
 import SwiftUI

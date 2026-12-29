@@ -25,12 +25,13 @@ class DownloadETACoreContract(unittest.TestCase):
     def test_cover_has_no_anti_cheat_or_drm_block_badge(self):
         view = source("iDeck/MainView.swift")
         self.assertNotIn("downloadCoverButton", view)
-        self.assertNotIn("antiCheatCoverBadge", view)
         self.assertNotIn("uninstalledCoverBlur", view)
         for store_view in (
             "iDeck/Presentation/Library/WindowsWorkspaceView+Steam.swift",
             "iDeck/Presentation/Library/WindowsWorkspaceView+Epic.swift",
             "iDeck/Presentation/Library/WindowsWorkspaceView+EA.swift",
+            "iDeck/Presentation/Library/WindowsWorkspaceView+GOG.swift",
+            "iDeck/Presentation/Library/WindowsWorkspaceView+Ubisoft.swift",
         ):
             text = source(store_view)
             self.assertNotIn("antiCheatCoverBadge", text)

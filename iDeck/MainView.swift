@@ -121,8 +121,7 @@ struct WindowsWorkspaceView: View {
     /// library view is rebuilt when iDeck comes back from StikDebug, and an EA game's
     /// launch returned to the Steam tab.
     @State var shelf: ShelfItem = .store(ShelfItem.savedStore)
-    /// 3.4: the page of the library's one tab, Home (the stores) or Installed; the
-    /// library opens on Installed.
+    /// The visible section selected in the bottom navigation.
     @State var selectedTab: WorkspaceTab = .library
     /// The last store tab chosen, kept across view rebuilds and app restarts.
     @AppStorage("library.lastStore") var lastStore = "steam"
