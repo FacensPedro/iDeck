@@ -29,7 +29,7 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         runtime = self.read("iDeck/Runtime/WindowsEnvironment+Profile.swift")
         self.assertIn("profile.runtime.validatedFEXOptions", runtime)
         self.assertIn("sessionGraphicsBackendPreference = profile.runtime.graphicsBackendPreference", runtime)
-        self.assertIn('dllOverrides[name] = "builtin"', runtime)
+        self.assertIn('profileOverrides[name] = "builtin"', runtime)
         self.assertIn('for key in ["FEX_SMCCHECKS", "MADEIRA_FEX_AVX"]', runtime)
         self.assertNotIn('unsetenv("MADEIRA_CPU_COUNT")', runtime)
         self.assertIn('setenv("WINEDLLOVERRIDES"', runtime)
