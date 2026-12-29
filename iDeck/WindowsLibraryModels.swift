@@ -57,7 +57,7 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
             case "MADEIRA_CPU_COUNT":
                 guard let count = Int(value) else { return false }
                 return (1..<64).contains(count)
-            case "FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS", "MADEIRA_FEX_AVX":
+            case "FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS":
                 return value == "0" || value == "1"
             default:
                 return false
