@@ -219,7 +219,10 @@ extension SystemCoordinator {
                     let apiBits = WindowsEnvironment.graphicsAPIs(of: destination)
                     effectiveProfile.runtime.detectedGraphicsAPIs = WindowsEnvironment.describeGraphicsAPIs(apiBits)
                         .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
-                    if apiBits & UInt32(IDECK_API_D3D12) != 0 {
+                    if apiBits & UInt32(IDECK_API_D3D12) != 0 && (apiBits & UInt32(IDECK_API_D3D11) != 0 || apiBits & UInt32(IDECK_API_D3D10) != 0) {
+                        effectiveProfile.runtime.detectedDirectX = "Direct3D 10/11 + 12"
+                        effectiveProfile.runtime.selectedGraphicsBackend = "Automatic (DXMT + D3D12 available)"
+                    } else if apiBits & UInt32(IDECK_API_D3D12) != 0 {
                         effectiveProfile.runtime.detectedDirectX = "Direct3D 12"
                         effectiveProfile.runtime.selectedGraphicsBackend = "Madeira D3D12"
                     } else if apiBits & UInt32(IDECK_API_D3D11) != 0 || apiBits & UInt32(IDECK_API_D3D10) != 0 {
@@ -234,6 +237,18 @@ extension SystemCoordinator {
                     } else {
                         effectiveProfile.runtime.detectedDirectX = "automatic"
                         effectiveProfile.runtime.selectedGraphicsBackend = "automatic"
+                    }
+                    switch effectiveProfile.runtime.graphicsBackendPreference {
+                    case "DXMT" where apiBits & (UInt32(IDECK_API_D3D10) | UInt32(IDECK_API_D3D11)) != 0:
+                        effectiveProfile.runtime.selectedGraphicsBackend = "DXMT"
+                    case "WineD3D" where apiBits & (UInt32(IDECK_API_D3D10) | UInt32(IDECK_API_D3D11) | UInt32(IDECK_API_D3D9)) != 0:
+                        effectiveProfile.runtime.selectedGraphicsBackend = "WineD3D"
+                    case "Madeira D3D12" where apiBits & UInt32(IDECK_API_D3D12) != 0:
+                        effectiveProfile.runtime.selectedGraphicsBackend = "Madeira D3D12"
+                    case "VKD3D-Proton" where apiBits & UInt32(IDECK_API_D3D12) != 0:
+                        effectiveProfile.runtime.selectedGraphicsBackend = "VKD3D-Proton"
+                    default:
+                        break
                     }
                     DispatchQueue.main.async {
                         WindowsLibraryStore().save(effectiveProfile)
