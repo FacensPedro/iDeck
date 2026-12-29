@@ -13,6 +13,8 @@ class WindowsEnvironment {
     var sessionD3D12Renderer = "Madeira D3D12"
     var sessionGraphicsBackendPreference = "Automatic"
     var sessionProfileID = ""
+    var sessionProfileDLLOverrideNames = Set<String>()
+    var sessionBaseDLLOverrides = ""
     var sessionUseRecommended = true
     var sessionCodeChecks = "Automatic"
     var sessionJITPoolMiB = 0
