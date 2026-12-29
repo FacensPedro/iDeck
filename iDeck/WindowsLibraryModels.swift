@@ -3,6 +3,98 @@ import Combine
 import UIKit
 import ImageIO
 
+struct WindowsGameRuntimeSettings: Codable, Equatable {
+    var wineBuildID: String = "bundled"
+    var fexOptions: [String: String] = [:]
+    var dllOverrides: [String: String] = [:]
+    var additionalLibraries: [String] = []
+    var memoryLimitMiB: Int = 0
+    var detectedArchitecture: String = "unknown"
+    var detectedGraphicsAPIs: [String] = []
+    var detectedDirectX: String = "automatic"
+    var selectedGraphicsBackend: String = "automatic"
+    var missingDependencies: [String] = []
+    var graphicsBackendPreference: String = "Automatic"
+    static let graphicsBackendChoices = ["Automatic", "DXMT", "WineD3D", "Madeira D3D12", "VKD3D-Proton"]
+    static func detectionKey(_ field: String, profileID: String) -> String {
+        "windows.runtime.detected.\(field)." + profileID
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case wineBuildID, fexOptions, dllOverrides, additionalLibraries, memoryLimitMiB
+        case detectedArchitecture, detectedGraphicsAPIs, detectedDirectX, selectedGraphicsBackend, missingDependencies
+        case graphicsBackendPreference
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        wineBuildID = (try? values.decode(String.self, forKey: .wineBuildID)) ?? "bundled"
+        fexOptions = (try? values.decode([String: String].self, forKey: .fexOptions)) ?? [:]
+        dllOverrides = (try? values.decode([String: String].self, forKey: .dllOverrides)) ?? [:]
+        additionalLibraries = (try? values.decode([String].self, forKey: .additionalLibraries)) ?? []
+        memoryLimitMiB = max(0, (try? values.decode(Int.self, forKey: .memoryLimitMiB)) ?? 0)
+        detectedArchitecture = (try? values.decode(String.self, forKey: .detectedArchitecture)) ?? "unknown"
+        detectedGraphicsAPIs = (try? values.decode([String].self, forKey: .detectedGraphicsAPIs)) ?? []
+        detectedDirectX = (try? values.decode(String.self, forKey: .detectedDirectX)) ?? "automatic"
+        selectedGraphicsBackend = (try? values.decode(String.self, forKey: .selectedGraphicsBackend)) ?? "automatic"
+        missingDependencies = (try? values.decode([String].self, forKey: .missingDependencies)) ?? []
+        let savedBackend = (try? values.decode(String.self, forKey: .graphicsBackendPreference)) ?? "Automatic"
+        graphicsBackendPreference = Self.graphicsBackendChoices.contains(savedBackend) ? savedBackend : "Automatic"
+    }
+
+    private static let allowedFEXKeys: Set<String> = [
+        "FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS",
+        "MADEIRA_CPU_COUNT"
+    ]
+
+    var validatedFEXOptions: [String: String] {
+        fexOptions.filter { key, value in
+            guard Self.allowedFEXKeys.contains(key),
+                  value.range(of: #"^[A-Za-z0-9_.-]+$"#, options: .regularExpression) != nil else { return false }
+            switch key {
+            case "MADEIRA_CPU_COUNT":
+                guard let count = Int(value) else { return false }
+                return (1..<64).contains(count)
+            case "FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS":
+                return value == "0" || value == "1"
+            default:
+                return false
+            }
+        }
+    }
+
+    var validatedDLLOverrides: [String: String] {
+        dllOverrides.reduce(into: [:]) { result, item in
+            let name = item.key.lowercased()
+            let mode = item.value.lowercased()
+            guard name.range(of: #"^[a-z0-9_.-]+$"#, options: .regularExpression) != nil,
+                  ["native", "builtin", "native,builtin", "builtin,native"].contains(mode) else { return }
+            result[name] = mode
+        }
+    }
+
+    var fexOptionsText: String {
+        get { fexOptions.keys.sorted().map { "\($0)=\(fexOptions[$0] ?? "")" }.joined(separator: "\n") }
+        set { fexOptions = Self.parseAssignments(newValue) }
+    }
+
+    var dllOverridesText: String {
+        get { dllOverrides.keys.sorted().map { "\($0)=\(dllOverrides[$0] ?? "")" }.joined(separator: "\n") }
+        set { dllOverrides = Self.parseAssignments(newValue) }
+    }
+
+    private static func parseAssignments(_ text: String) -> [String: String] {
+        Dictionary(text.split(whereSeparator: \.isNewline).compactMap { line -> (String, String)? in
+            let parts = line.split(separator: "=", maxSplits: 1).map(String.init)
+            guard parts.count == 2 else { return nil }
+            return (parts[0].trimmingCharacters(in: .whitespaces),
+                    parts[1].trimmingCharacters(in: .whitespaces))
+        }, uniquingKeysWith: { _, newest in newest })
+    }
+}
+
 struct WindowsGameProfile: Codable, Equatable, Identifiable {
     var id: String
     var title: String
@@ -90,9 +182,10 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
     static let codeCheckModes = ["Automatic", "Fast", "Compatible"]
     var artworkFilename: String? = nil
     var updatedAt: Date = Date()
+    var runtime: WindowsGameRuntimeSettings = WindowsGameRuntimeSettings()
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, arguments, resolution, surfaceScaling, graphicsAPI, controllerAPI, metalFXEnabled, fpsLimit, avxEnabled, keepChildProcessesRunning, artworkFilename, updatedAt, vulkanMode, openGLBackend, useRecommended, launchThroughSteam, codeChecks, d3d12Renderer, reducedX87, cpuCount, jitPoolMiB, anisotropyLimit, frameGeneration, metalFXPerformance, reportNVIDIA, fastSync, resolutionDefaults, automaticFixes
+        case id, title, arguments, resolution, surfaceScaling, graphicsAPI, controllerAPI, metalFXEnabled, fpsLimit, avxEnabled, keepChildProcessesRunning, artworkFilename, updatedAt, vulkanMode, openGLBackend, useRecommended, launchThroughSteam, codeChecks, d3d12Renderer, reducedX87, cpuCount, jitPoolMiB, anisotropyLimit, frameGeneration, metalFXPerformance, reportNVIDIA, fastSync, resolutionDefaults, automaticFixes, runtime
     }
 
     static let vulkanModes = ["Automatic", "On", "Off"]
@@ -159,6 +252,7 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
         reportNVIDIA = (try? values.decodeIfPresent(Bool.self, forKey: .reportNVIDIA)) ?? false
         fastSync = (try? values.decodeIfPresent(Bool.self, forKey: .fastSync)) ?? true
         automaticFixes = (try? values.decodeIfPresent(Bool.self, forKey: .automaticFixes)) ?? true
+        runtime = (try? values.decodeIfPresent(WindowsGameRuntimeSettings.self, forKey: .runtime)) ?? WindowsGameRuntimeSettings()
     }
 }
 
@@ -260,7 +354,22 @@ final class WindowsLibraryStore: ObservableObject {
     /// import used to save "firefox" for Tor Browser) takes the shortcut's name.
     func profile(forExecutable url: URL) -> WindowsGameProfile {
         let fileTitle = url.deletingPathExtension().lastPathComponent
-        var saved = self.profile(for: profileID(for: url), title: displayName(for: url))
+        let stableID = profileID(for: url)
+        var saved: WindowsGameProfile
+        if let current = profiles[stableID] {
+            saved = current
+        } else {
+            // Migrate profiles written by older versions, which keyed every
+            // executable only by filename. The new path identity prevents future collisions.
+            let legacyID = "windows:" + url.lastPathComponent.lowercased()
+            if var legacy = profiles[legacyID] {
+                legacy.id = stableID
+                saved = legacy
+            } else {
+                saved = WindowsGameProfile(id: stableID, title: displayName(for: url))
+            }
+        }
+        overlayRuntimeDetection(on: &saved)
         if saved.title.caseInsensitiveCompare(fileTitle) == .orderedSame { saved.title = displayName(for: url) }
         return saved
     }
@@ -337,11 +446,39 @@ final class WindowsLibraryStore: ObservableObject {
     }
 
     func profileID(for url: URL) -> String {
-        "windows:" + url.lastPathComponent.lowercased()
+        // Use the canonical executable path, not only its basename: two unrelated
+        // games commonly ship Game.exe and must never share a profile.
+        let path = url.resolvingSymlinksInPath().standardizedFileURL.path.lowercased()
+        let token = Data(path.utf8).base64EncodedString()
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "=", with: "")
+        return "windows:" + token
+    }
+
+    private func overlayRuntimeDetection(on profile: inout WindowsGameProfile) {
+        let defaults = UserDefaults.standard
+        let id = profile.id
+        if let value = defaults.string(forKey: WindowsGameRuntimeSettings.detectionKey("architecture", profileID: id)) {
+            profile.runtime.detectedArchitecture = value
+        }
+        if let value = defaults.stringArray(forKey: WindowsGameRuntimeSettings.detectionKey("apis", profileID: id)) {
+            profile.runtime.detectedGraphicsAPIs = value
+        }
+        if let value = defaults.string(forKey: WindowsGameRuntimeSettings.detectionKey("directx", profileID: id)) {
+            profile.runtime.detectedDirectX = value
+        }
+        if let value = defaults.string(forKey: WindowsGameRuntimeSettings.detectionKey("backend", profileID: id)) {
+            profile.runtime.selectedGraphicsBackend = value
+        }
+        let detected = defaults.stringArray(forKey: DependencyCheck.profileKey(id)) ?? []
+        if !detected.isEmpty { profile.runtime.missingDependencies = detected }
     }
 
     func profile(for id: String, title: String) -> WindowsGameProfile {
-        profiles[id] ?? WindowsGameProfile(id: id, title: title)
+        var profile = profiles[id] ?? WindowsGameProfile(id: id, title: title)
+        overlayRuntimeDetection(on: &profile)
+        return profile
     }
 
     func artworkURL(for profile: WindowsGameProfile) -> URL? {
@@ -527,6 +664,10 @@ final class WindowsLibraryStore: ObservableObject {
 
     func removeProfile(for id: String) {
         profiles.removeValue(forKey: id)
+        for field in ["architecture", "apis", "directx", "backend"] {
+            UserDefaults.standard.removeObject(forKey: WindowsGameRuntimeSettings.detectionKey(field, profileID: id))
+        }
+        UserDefaults.standard.removeObject(forKey: DependencyCheck.profileKey(id))
         persistProfiles()
     }
 
