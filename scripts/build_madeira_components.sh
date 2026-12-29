@@ -380,7 +380,7 @@ if [[ "$REBUILD" == "1" ]]; then
   (cd "$MD/dxmt" && SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
     PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:/usr/bin:/opt/homebrew/bin:$PATH" \
     meson compile -C build-pe)
-  for name in d3d9/d3d9.dll d3d11/d3d11.dll dxgi/dxgi.dll winemetal/winemetal.dll d3d10/d3d10core.dll; do
+  for name in d3d11/d3d11.dll dxgi/dxgi.dll winemetal/winemetal.dll d3d10/d3d10core.dll; do
     src="$MD/dxmt/build-pe/src/$name"
     [[ -s "$src" ]] || { echo "ERROR: DXMT PE frontend missing: $src" >&2; exit 2; }
     cp "$src" "$MD/app/Madeira/aarch64-windows/${name##*/}"
@@ -391,7 +391,7 @@ if [[ "$REBUILD" == "1" ]]; then
       -Dwine_build_path="$MD/wine/build-arm64ec" \
       --cross-file="$MD/dxmt/build-arm64ec-win.txt"
   fi
-  DXMT_EC_MODULES=(winemetal/winemetal.dll dxgi/dxgi.dll d3d9/d3d9.dll d3d11/d3d11.dll d3d10/d3d10core.dll)
+  DXMT_EC_MODULES=(winemetal/winemetal.dll dxgi/dxgi.dll d3d11/d3d11.dll d3d10/d3d10core.dll)
   DXMT_EC_TARGETS=()
   for module in "${DXMT_EC_MODULES[@]}"; do
     DXMT_EC_TARGETS+=("src/$module")
@@ -502,7 +502,6 @@ for file in \
   "$MD/app/Madeira/libdxmt_combined.a" \
   "$MD/app/Madeira/arm64ec-windows/xtajit64.dll" \
   "$MD/app/Madeira/arm64ec-windows/ntdll.dll" \
-  "$MD/app/Madeira/arm64ec-windows/d3d9.dll" \
   "$MD/app/Madeira/arm64ec-windows/d3d11.dll" \
   "$MD/app/Madeira/arm64ec-windows/dxgi.dll" \
   "$MD/app/Madeira/arm64ec-windows/d3d10core.dll" \
