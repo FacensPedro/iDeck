@@ -149,7 +149,8 @@ class WindowsEnvironment {
             completion(Int(EINVAL))
             return
         }
-        if !sessionProfileID.isEmpty {
+        let isRuntimeHelper = ["dockhost.exe", "cmd.exe"].contains(binary.lastPathComponent.lowercased())
+        if !sessionProfileID.isEmpty && !isRuntimeHelper {
             let architecture = actualMachine == 0x014c ? "x86"
                 : actualMachine == 0x8664 ? "x64" : actualMachine == 0xA641 ? "ARM64EC" : "unknown"
             let bits = Self.graphicsAPIs(of: binary)
@@ -252,7 +253,7 @@ class WindowsEnvironment {
         // As Madeira's launch: the JIT pool from StikJITHelper, exported, and the
         // debugger detached, before the wineserver and Wine start.
         DispatchQueue.global(qos: .userInitiated).async {
-          if let check = DependencyCheck.run(program: binary, prefix: MadeiraDock.prefix, profileID: sessionProfileID) {
+          if let check = DependencyCheck.run(program: binary, prefix: MadeiraDock.prefix, profileID: isRuntimeHelper ? nil : sessionProfileID) {
               // iDeck Auto DLL Manager: missing DLLs from their official source, cached.
               // 3.3: off the main thread, so a DLL whose component is not cached yet is
               // downloaded and put in place before this start (it waited for the next one).
