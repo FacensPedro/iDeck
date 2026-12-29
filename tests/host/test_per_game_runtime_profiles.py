@@ -48,7 +48,7 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         self.assertIn('machine == 0x8664 ? "x64"', launch)
         self.assertIn('selectedGraphicsBackend = "DXMT"', launch)
         self.assertIn('selectedGraphicsBackend = "WineD3D"', launch)
-        self.assertIn("WindowsLibraryStore().save(effectiveProfile)", launch)
+        self.assertIn("WindowsLibraryStore().save(profileToSave)", launch)
 
     def test_store_and_standalone_launches_persist_detected_runtime_metadata(self):
         environment = self.read("iDeck/WindowsEnvironment.swift")
