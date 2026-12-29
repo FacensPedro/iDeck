@@ -13,12 +13,13 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
     var detectedGraphicsAPIs: [String] = []
     var detectedDirectX: String = "automatic"
     var selectedGraphicsBackend: String = "automatic"
+    var missingDependencies: [String] = []
     var graphicsBackendPreference: String = "Automatic"
     static let graphicsBackendChoices = ["Automatic", "DXMT", "WineD3D", "Madeira D3D12", "VKD3D-Proton"]
 
     private enum CodingKeys: String, CodingKey {
         case wineBuildID, fexOptions, dllOverrides, additionalLibraries, memoryLimitMiB
-        case detectedArchitecture, detectedGraphicsAPIs, detectedDirectX, selectedGraphicsBackend
+        case detectedArchitecture, detectedGraphicsAPIs, detectedDirectX, selectedGraphicsBackend, missingDependencies
         case graphicsBackendPreference
     }
 
@@ -35,6 +36,7 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
         detectedGraphicsAPIs = (try? values.decode([String].self, forKey: .detectedGraphicsAPIs)) ?? []
         detectedDirectX = (try? values.decode(String.self, forKey: .detectedDirectX)) ?? "automatic"
         selectedGraphicsBackend = (try? values.decode(String.self, forKey: .selectedGraphicsBackend)) ?? "automatic"
+        missingDependencies = (try? values.decode([String].self, forKey: .missingDependencies)) ?? []
         let savedBackend = (try? values.decode(String.self, forKey: .graphicsBackendPreference)) ?? "Automatic"
         graphicsBackendPreference = Self.graphicsBackendChoices.contains(savedBackend) ? savedBackend : "Automatic"
     }
@@ -439,7 +441,10 @@ final class WindowsLibraryStore: ObservableObject {
     }
 
     func profile(for id: String, title: String) -> WindowsGameProfile {
-        profiles[id] ?? WindowsGameProfile(id: id, title: title)
+        var profile = profiles[id] ?? WindowsGameProfile(id: id, title: title)
+        let detected = UserDefaults.standard.stringArray(forKey: DependencyCheck.profileKey(id)) ?? []
+        if !detected.isEmpty { profile.runtime.missingDependencies = detected }
+        return profile
     }
 
     func artworkURL(for profile: WindowsGameProfile) -> URL? {
