@@ -11,6 +11,7 @@ class WindowsEnvironment {
     /// The profile's Vulkan/OpenGL choices, applied when the executable is known.
     var sessionVulkanMode = "Automatic"
     var sessionD3D12Renderer = "Madeira D3D12"
+    var sessionGraphicsBackendPreference = "Automatic"
     var sessionUseRecommended = true
     var sessionCodeChecks = "Automatic"
     var sessionJITPoolMiB = 0
