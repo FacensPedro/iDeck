@@ -28,7 +28,8 @@ class DXMTiOSCacheSyncReuseTests(unittest.TestCase):
 
     def test_frame_latency_default_and_zero_means_default(self):
         self.assertIn("long n = v.empty() ? 2 : std::strtol(v.c_str(), nullptr, 10);", self.patch)
-        self.assertIn("cmd_queue_.SetMaxLatency(MaxLatency ? MaxLatency : CommandQueue::DefaultMaxLatency());", self.patch)
+        self.assertIn("max_latency_ = DefaultMaxLatency();", self.patch)
+        self.assertIn("m_frameLatency = (MaxLatency == 0) ? env::defaultMaxFrameLatency() : MaxLatency;", self.patch)
 
     def test_bounded_db_and_opt_in_pipeline_archive(self):
         self.assertIn('getenv("DXMT_SHADER_CACHE_MAX_MB")', self.patch)
