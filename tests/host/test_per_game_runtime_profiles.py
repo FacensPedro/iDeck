@@ -48,6 +48,14 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         self.assertIn('selectedGraphicsBackend = "WineD3D"', launch)
         self.assertIn("WindowsLibraryStore().save(effectiveProfile)", launch)
 
+    def test_store_and_standalone_launches_persist_detected_runtime_metadata(self):
+        environment = self.read("iDeck/WindowsEnvironment.swift")
+        models = self.read("iDeck/WindowsLibraryModels.swift")
+        self.assertIn('WindowsGameRuntimeSettings.detectionKey("architecture"', environment)
+        self.assertIn('WindowsGameRuntimeSettings.detectionKey("apis"', environment)
+        self.assertIn("overlayRuntimeDetection(on: &profile)", models)
+        self.assertIn("overlayRuntimeDetection(on: &saved)", models)
+
     def test_memory_budget_is_a_soft_resource_planning_limit(self):
         resources = self.read("iDeck/Runtime/Resources/ResourceDomains.swift")
         self.assertIn("budgetedAvailableMiB", resources)
