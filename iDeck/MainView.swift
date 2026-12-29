@@ -216,6 +216,23 @@ struct WindowsWorkspaceView: View {
 
     var isCompact: Bool { horizontalSizeClass == .compact }
 
+    /// Madeira's library lattice: 20 pt between columns, 18 pt between rows.
+    var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: isCompact ? 110 : 154, maximum: 220), spacing: 20)]
+    }
+
+    func cardTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundColor(textColor)
+            .lineLimit(2, reservesSpace: true)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .accessibilityLabel(title)
+    }
+
+
     /// A collapsible "owned games" header (store, count, chevron).
     func ownedHeader(_ title: String, collapsed: Binding<Bool>) -> some View {
         Button {
