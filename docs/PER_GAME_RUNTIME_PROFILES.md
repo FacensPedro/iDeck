@@ -1,0 +1,66 @@
+# Per-game runtime profiles
+
+## Ownership and identity
+
+The profile store remains `WindowsLibraryStore` and its existing
+`iDeck-game-profiles.json` persistence. Runtime options are nested under
+`WindowsGameProfile.runtime`, so existing game settings remain backward compatible.
+Profiles for standalone Windows executables use a canonical, symlink-resolved path
+identity rather than only the executable basename. This prevents two games that both
+ship `Game.exe` from sharing the same overrides. A legacy filename-keyed profile is
+read as a migration fallback and is rewritten under the new identity when saved.
+
+## Per-game fields
+
+- Wine build identifier (the current iDeck IPA only ships the bundled Wine build).
+- Allow-listed FEX/Madeira environment overrides.
+- Wine DLL overrides, validated before being emitted as `WINEDLLOVERRIDES`.
+- Additional library package identifiers (metadata only until a verified installer
+  and ABI/licence manifest exists).
+- Soft memory planning budget in MiB.
+- Last detected PE architecture, graphics API imports, DirectX family and backend.
+
+The existing profile already stores launch arguments, resolution, scaling, JIT pool,
+CPU count, FEX code-check mode, D3D12 renderer and MetalFX/frame settings.
+
+## Launch behavior
+
+Before launching a standalone executable, iDeck reads its PE machine type and
+graphics imports. It records x86/x64/ARM64EC, Direct3D/OpenGL imports and the
+corresponding backend classification. The actual backend remains governed by the
+installed runtime and Wine DLL loading:
+
+- D3D9: WineD3D.
+- D3D10/11: DXMT.
+- D3D12: Madeira D3D12 or the configured VKD3D-Proton route.
+- OpenGL: the current Wine OpenGL/Mesa route.
+
+A profile's FEX overrides are restricted to known iDeck/FEX variables. DLL names and
+override modes are validated to prevent arbitrary environment injection. The previous
+game's custom switches are cleared before the next profile is applied, while the
+existing per-game CPU and x87 settings remain owned by
+`applyMadeiraLaunchEnvironment`.
+
+The memory budget is deliberately soft. iOS controls the actual process memory limit;
+iDeck uses the configured budget as a conservative input to its Resource Governor
+plan. It does not pretend to impose a hard memory cap on the Wine process.
+
+## Explicit limitations
+
+- Multiple Wine builds are not shipped or selectable yet. A non-bundled Wine build ID
+  is logged and safely falls back to the bundled Wine.
+- Additional library IDs are saved but not installed automatically. Existing
+  `DependencyCheck` and `AutoDLLManager` remain the verified dependency resolution
+  path; no arbitrary DLL or framework is downloaded.
+- A detected API import is a heuristic, not proof of every runtime API a game may
+  dynamically load. The runtime must retain its safe automatic fallback.
+- Store-managed Steam launchers may start a child executable; detection of the
+  standalone executable does not prove the final child game's architecture or API.
+- Per-game runtime settings are not a substitute for per-game Wine prefixes. The
+  current Wine prefix lifecycle remains owned by the existing runtime.
+
+## Reset behavior
+
+The game's settings screen exposes both the existing recommended-settings action and
+a full default-profile reset. Reset preserves the profile identity, title and artwork;
+it does not delete saves, installed game files or the Wine prefix.
