@@ -26,7 +26,6 @@ DXMT_ARCHIVES = ("app/Madeira/libdxmt_combined.a",)
 FEX_PE = ("app/Madeira/arm64ec-windows/xtajit64.dll",)
 WINE_PE = ("app/Madeira/arm64ec-windows/ntdll.dll",)
 DXMT_PE = (
-    "app/Madeira/arm64ec-windows/d3d9.dll",
     "app/Madeira/arm64ec-windows/d3d11.dll",
     "app/Madeira/arm64ec-windows/dxgi.dll",
     "app/Madeira/arm64ec-windows/d3d10core.dll",
