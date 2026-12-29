@@ -16,6 +16,9 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
     var missingDependencies: [String] = []
     var graphicsBackendPreference: String = "Automatic"
     static let graphicsBackendChoices = ["Automatic", "DXMT", "WineD3D", "Madeira D3D12", "VKD3D-Proton"]
+    static func detectionKey(_ field: String, profileID: String) -> String {
+        "windows.runtime.detected.\(field)." + profileID
+    }
 
     private enum CodingKeys: String, CodingKey {
         case wineBuildID, fexOptions, dllOverrides, additionalLibraries, memoryLimitMiB
@@ -363,8 +366,7 @@ final class WindowsLibraryStore: ObservableObject {
                 saved = WindowsGameProfile(id: stableID, title: displayName(for: url))
             }
         }
-        let detected = UserDefaults.standard.stringArray(forKey: DependencyCheck.profileKey(stableID)) ?? []
-        if !detected.isEmpty { saved.runtime.missingDependencies = detected }
+        overlayRuntimeDetection(on: &saved)
         if saved.title.caseInsensitiveCompare(fileTitle) == .orderedSame { saved.title = displayName(for: url) }
         return saved
     }
@@ -451,10 +453,28 @@ final class WindowsLibraryStore: ObservableObject {
         return "windows:" + token
     }
 
+    private func overlayRuntimeDetection(on profile: inout WindowsGameProfile) {
+        let defaults = UserDefaults.standard
+        let id = profile.id
+        if let value = defaults.string(forKey: WindowsGameRuntimeSettings.detectionKey("architecture", profileID: id)) {
+            profile.runtime.detectedArchitecture = value
+        }
+        if let value = defaults.stringArray(forKey: WindowsGameRuntimeSettings.detectionKey("apis", profileID: id)) {
+            profile.runtime.detectedGraphicsAPIs = value
+        }
+        if let value = defaults.string(forKey: WindowsGameRuntimeSettings.detectionKey("directx", profileID: id)) {
+            profile.runtime.detectedDirectX = value
+        }
+        if let value = defaults.string(forKey: WindowsGameRuntimeSettings.detectionKey("backend", profileID: id)) {
+            profile.runtime.selectedGraphicsBackend = value
+        }
+        let detected = defaults.stringArray(forKey: DependencyCheck.profileKey(id)) ?? []
+        if !detected.isEmpty { profile.runtime.missingDependencies = detected }
+    }
+
     func profile(for id: String, title: String) -> WindowsGameProfile {
         var profile = profiles[id] ?? WindowsGameProfile(id: id, title: title)
-        let detected = UserDefaults.standard.stringArray(forKey: DependencyCheck.profileKey(id)) ?? []
-        if !detected.isEmpty { profile.runtime.missingDependencies = detected }
+        overlayRuntimeDetection(on: &profile)
         return profile
     }
 
