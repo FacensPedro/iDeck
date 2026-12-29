@@ -133,7 +133,7 @@ class ResourceGovernorDomains(unittest.TestCase):
         rd = read("iDeck/Runtime/Resources/ResourceDomains.swift")
         self.assertIn("case fex, jit, gpu, sessions", rd)
         self.assertIn('case automatic = "Automatic", economy = "Economy", performance = "Performance"', rd)
-        self.assertIn("if profile.cpuCount == 0 { plan.cpuCount = min(4, cores) }", rd)
+        self.assertIn('if profile.cpuCount == 0 && profile.runtime.validatedFEXOptions["MADEIRA_CPU_COUNT"] == nil {', rd)
         self.assertIn("case .economy: plan.jitPoolMiB = 384", rd)
         self.assertIn("WindowsEnvironment.lowMemoryFrameLatency = true", rd)
         pbx = read("iDeck.xcodeproj/project.pbxproj")
