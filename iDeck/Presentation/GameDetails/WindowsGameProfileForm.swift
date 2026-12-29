@@ -116,6 +116,9 @@ struct WindowsGameProfileForm: View {
                 ControllerSliderRow(title: tr("Stick dead zone"), value: $deadzone, range: 0...0.35, format: "%.2f")
             }
             DetailCard(title: tr("Graphics")) {
+                DetailPickerRow(title: tr("Graphics backend"), selection: $profile.runtime.graphicsBackendPreference,
+                                choices: WindowsGameRuntimeSettings.graphicsBackendChoices,
+                                icon: "display", iconColor: .indigo)
                 DetailPickerRow(title: tr("Direct3D 12"), selection: $profile.d3d12Renderer,
                                 choices: WindowsGameProfile.d3d12Renderers,
                                 icon: "cube.transparent.fill", iconColor: .indigo)
