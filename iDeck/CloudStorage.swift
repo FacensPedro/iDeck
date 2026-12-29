@@ -285,9 +285,9 @@ final class CloudStorageManager: ObservableObject {
             let state = try Self.randomURLSafe(count: 32)
             let verifier = try Self.randomURLSafe(count: 32)
             let challenge = Self.base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
-            guard let callbackScheme = provider.callbackScheme,
-                  let redirectURI = provider.redirectURI,
-                  let authorizationURL = Self.authorizationURL(
+            let callbackScheme = provider.callbackScheme
+            let redirectURI = provider.redirectURI
+            guard let authorizationURL = Self.authorizationURL(
                     provider: provider, state: state, verifierChallenge: challenge
                   ) else {
                 throw CloudOAuthError.notConfigured

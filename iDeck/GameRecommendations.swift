@@ -752,18 +752,13 @@ enum GameRecommendations {
     /// - steamAppID: set for a library Steam game.
     /// - fileExists: whether a C:\ path exists (GTA5_Enhanced.exe beside a program).
     static func match(windowsPath: String, steamAppID: Int?, fileExists: (String) -> Bool) -> GameRecommendation? {
-        let own = ownMatch(windowsPath: windowsPath, steamAppID: steamAppID, fileExists: fileExists)
-        if let own, ownListIDs.contains(own.id) { return own }
-        guard let list = MadeiraGameCatalog.match(windowsPath: windowsPath, steamAppID: steamAppID,
-                                                  fileExists: fileExists) else { return own }
-        // iDeck's Rockstar list covers several games; Madeira's own list for one of them wins.
-        if list.id == "rockstar-launcher", let own { return own }
-        return adopting(list)
+        // iDeck's own list for a game always wins; Madeira's catalog covers the others.
+        if let own = ownMatch(windowsPath: windowsPath, steamAppID: steamAppID, fileExists: fileExists) {
+            return own
+        }
+        return MadeiraGameCatalog.match(windowsPath: windowsPath, steamAppID: steamAppID,
+                                        fileExists: fileExists).map(adopting)
     }
-
-    /// Lists made or changed by iDeck, which Madeira's catalog does not replace.
-    static let ownListIDs: Set<String> = ["ac4-black-flag", "bioshock", "bully", "burnout-paradise-remastered",
-                                          "crash-nsane", "dragon-age-inquisition", "fallout-new-vegas", "fallout-3"]
 
     /// A list of Madeira's catalog, with the lines of `sharedRuntime` it does not set.
     /// Programs iDeck never starts stay blocked when the list has a block list of its own.

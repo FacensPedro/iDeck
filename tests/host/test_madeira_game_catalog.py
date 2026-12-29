@@ -5,10 +5,11 @@ CATALOG = (ROOT / "iDeck/Vendor/Madeira/MadeiraGameCatalog.swift").read_text()
 
 
 class MadeiraCatalog(unittest.TestCase):
-    def test_own_lists_exist(self):
-        own = RECS.split("static let ownListIDs: Set<String> = [", 1)[1].split("]", 1)[0]
-        for name in re.findall(r'"([^"]+)"', own):
-            self.assertIn(f'id: "{name}"', RECS)
+    def test_own_lists_win_over_the_catalog(self):
+        body = RECS.split("static func match(", 1)[1].split("static func adopting(", 1)[0]
+        self.assertLess(body.index("ownMatch("), body.index("MadeiraGameCatalog.match("))
+        self.assertIn("return own\n", body)
+        self.assertNotIn("ownListIDs", RECS)
 
     def test_catalog_types_do_not_collide(self):
         self.assertNotRegex(CATALOG, r"(enum|struct) GameRecommendations?\b")
