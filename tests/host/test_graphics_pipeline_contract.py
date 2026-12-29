@@ -16,8 +16,8 @@ class GraphicsPipelineContractTests(unittest.TestCase):
         bundle = (ROOT / 'scripts/verify_madeira_bundle.py').read_text(encoding='utf-8')
         self.assertIn('arm64ec-windows/d3d9.dll', bundle)
         self.assertIn('d3d9.dll', bundle)
-        build = (ROOT / 'scripts/build_madeira_components.sh').read_text(encoding='utf-8')
-        self.assertIn('d3d9.dll d3d11.dll dxgi.dll', build)
+        self.assertIn('"d3d9.dll", "d3d11.dll", "dxgi.dll"', bundle)
+        self.assertIn('arm64ec-windows/d3d9.dll', bundle)
 
     def test_dxmt_shader_cache_and_gpu_sync_patches_are_in_the_build_series(self):
         series = (ROOT / 'patches/series.txt').read_text(encoding='utf-8')
