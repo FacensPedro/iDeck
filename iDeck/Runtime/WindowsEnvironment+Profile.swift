@@ -50,7 +50,17 @@ extension WindowsEnvironment {
         for (key, value) in profile.runtime.validatedFEXOptions {
             setenv(key, value, 1)
         }
-        let dllOverrides = profile.runtime.validatedDLLOverrides
+        var dllOverrides = profile.runtime.validatedDLLOverrides
+        // The backend preference supplies defaults; explicit per-DLL overrides win.
+        if sessionGraphicsBackendPreference == "WineD3D" {
+            for name in ["d3d10core", "d3d11", "dxgi"] where dllOverrides[name] == nil {
+                dllOverrides[name] = "builtin"
+            }
+        } else if sessionGraphicsBackendPreference == "DXMT" {
+            for name in ["d3d10core", "d3d11", "dxgi"] where dllOverrides[name] == nil {
+                dllOverrides[name] = "native"
+            }
+        }
         if dllOverrides.isEmpty {
             unsetenv("WINEDLLOVERRIDES")
         } else {
@@ -74,6 +84,12 @@ extension WindowsEnvironment {
         setenv("MONO_LOG_LEVEL", "warning", 0)
         sessionVulkanMode = profile.vulkanMode
         sessionD3D12Renderer = profile.d3d12Renderer
+        sessionGraphicsBackendPreference = profile.runtime.graphicsBackendPreference
+        if sessionGraphicsBackendPreference == "Madeira D3D12" {
+            sessionD3D12Renderer = "Madeira D3D12"
+        } else if sessionGraphicsBackendPreference == "VKD3D-Proton" {
+            sessionD3D12Renderer = "VKD3D-Proton"
+        }
         sessionOpenGLBackend = profile.openGLBackend
         setenv("IDECK_DISPLAY_SCALING", RuntimeConfiguration.SurfaceMode(saved: profile.surfaceScaling).rawValue, 1)
         // 3.1: always automatic. The choices (in Settings and on each game's page) are
