@@ -25,6 +25,21 @@ class GraphicsPipelineContractTests(unittest.TestCase):
         self.assertIn('dxmt-ios-event-poll-sleep.patch', series)
         self.assertIn('madeira-dxil-concurrent-cache.patch', series)
 
+    def test_dxmt_pipeline_archive_covers_render_and_compute_pipelines(self):
+        patch = (ROOT / "patches/dxmt-ios-cache-sync-reuse.patch").read_text(encoding="utf-8")
+        self.assertIn("newRenderPipelineState(info, err)", patch)
+        self.assertIn("newComputePipelineState(info, err)", patch)
+        self.assertIn("binary_archives_for_lookup", patch)
+        self.assertIn("DXMT_PIPELINE_ARCHIVE", patch)
+        self.assertIn("d9_shader_cache().noteWritten()", patch)
+
+    def test_gpu_sync_and_memory_retirement_remain_fence_safe(self):
+        patch = (ROOT / "patches/dxmt-ios-cache-sync-reuse.patch").read_text(encoding="utf-8")
+        self.assertIn("cpu_coherent.wait_until<clock>(seq, deadline)", patch)
+        self.assertIn("env::iosMemoryPressure()", patch)
+        self.assertIn("fifo.front().will_free_at <= coherent_seq_id", patch)
+        self.assertIn("noteWritten()", patch)
+
     def test_graphics_contract_documents_dependency_ownership_and_device_tests(self):
         contract = (ROOT / 'docs/GRAPHICS_PIPELINE.md').read_text(encoding='utf-8')
         self.assertIn('not a DXMT target', contract)
