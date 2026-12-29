@@ -29,7 +29,7 @@ index 370b10f8..f424911d 100644
      return NULL;
  }
  
-@@ -4758,6 +4764,10 @@
+@@ -4758,7 +4764,11 @@
          LOG("Wine process already running");
          return 0;
      }
@@ -38,6 +38,7 @@ index 370b10f8..f424911d 100644
 +        return -1;
 +    }
      __atomic_store_n(&g_madeira_quit_asked, 0, __ATOMIC_RELEASE);   /* quit-ends-children */
+      __atomic_store_n(&g_madeira_end_asked, 0, __ATOMIC_RELEASE);    /* launcher-wait-auto */
  
      if (g_prefix_path) free(g_prefix_path);
 @@ -4766,6 +4776,7 @@
