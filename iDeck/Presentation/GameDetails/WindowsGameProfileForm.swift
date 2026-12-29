@@ -65,12 +65,10 @@ struct WindowsGameProfileForm: View {
                                     ? tr("None currently reported")
                                     : profile.runtime.missingDependencies.joined(separator: ", "),
                                icon: "exclamationmark.triangle", iconColor: profile.runtime.missingDependencies.isEmpty ? .green : .orange)
-                TextField(tr("Wine build ID (bundled is currently available)"), text: $profile.runtime.wineBuildID)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 46)
+                DetailValueRow(title: tr("Wine version"),
+                               value: profile.runtime.wineBuildID == "bundled"
+                                    ? tr("Bundled (only installed build)") : tr("Unavailable; bundled build will be used"),
+                               icon: "wineglass", iconColor: .orange)
                 TextField(tr("Soft memory budget in MiB (0 = automatic)"), text: Binding(
                     get: { profile.runtime.memoryLimitMiB == 0 ? "" : String(profile.runtime.memoryLimitMiB) },
                     set: { profile.runtime.memoryLimitMiB = max(0, Int($0) ?? 0) }
