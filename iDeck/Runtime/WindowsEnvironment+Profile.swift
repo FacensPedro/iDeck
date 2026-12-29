@@ -44,7 +44,7 @@ extension WindowsEnvironment {
         // applyMadeiraLaunchEnvironment above owns the profile's x87 and CPU
         // defaults. Clear only optional custom switches here so those defaults
         // cannot be accidentally erased by an empty override dictionary.
-        for key in ["FEX_SMCCHECKS", "FEX_MAXINST", "FEX_AVX", "MADEIRA_FEX_AVX"] {
+        for key in ["FEX_SMCCHECKS", "MADEIRA_FEX_AVX"] {
             unsetenv(key)
         }
         for (key, value) in profile.runtime.validatedFEXOptions {
