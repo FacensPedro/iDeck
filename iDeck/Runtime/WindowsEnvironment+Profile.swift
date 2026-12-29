@@ -7,6 +7,7 @@ import UIKit
 
 extension WindowsEnvironment {
     func applyGameProfile(_ profile: WindowsGameProfile) {
+        sessionProfileID = profile.id
         applyMadeiraLaunchEnvironment(profile)
         Self.applyGameLanguage(profileID: profile.id)
         // A previous Madeira Dock launch leaves its host switches in the
