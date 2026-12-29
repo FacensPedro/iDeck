@@ -66,6 +66,8 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         self.assertIn("profile.runtime.memoryLimitMiB", resources)
         self.assertIn("Soft per-game planning budget", resources)
         self.assertIn("soft memory budget", resources)
+        self.assertIn('profile.runtime.validatedFEXOptions["MADEIRA_CPU_COUNT"] == nil', resources)
+        self.assertIn('profile.runtime.validatedFEXOptions["FEX_X87REDUCEDPRECISION"] == nil', resources)
 
     def test_game_settings_can_restore_defaults_and_edit_runtime_overrides(self):
         form = self.read("iDeck/Presentation/GameDetails/WindowsGameProfileForm.swift")
