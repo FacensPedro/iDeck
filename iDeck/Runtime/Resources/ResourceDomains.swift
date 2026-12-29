@@ -85,12 +85,17 @@ enum ResourceDomains {
         var pauseDownloads = false
         /// nil: Settings' "Pause games in the background".
         var pauseInBackground: Bool?
+        /// Soft per-game planning budget; iOS still owns the process memory limit.
+        var memoryBudgetMiB: Int?
     }
 
     static func plan(profile: WindowsGameProfile, availableMiB: Int = Int(os_proc_available_memory() >> 20),
                      cores: Int = ProcessInfo.processInfo.activeProcessorCount) -> Plan {
         var plan = Plan()
-        switch effective(.fex, availableMiB: availableMiB) {
+        let budgetedAvailableMiB = profile.runtime.memoryLimitMiB > 0
+            ? min(availableMiB, profile.runtime.memoryLimitMiB) : availableMiB
+        if profile.runtime.memoryLimitMiB > 0 { plan.memoryBudgetMiB = profile.runtime.memoryLimitMiB }
+        switch effective(.fex, availableMiB: budgetedAvailableMiB) {
         case .economy:
             if profile.cpuCount == 0 { plan.cpuCount = min(4, cores) }
             plan.reducedX87 = true
@@ -100,23 +105,23 @@ enum ResourceDomains {
             break
         }
         if profile.jitPoolMiB == 0 {
-            switch effective(.jit, availableMiB: availableMiB) {
+            switch effective(.jit, availableMiB: budgetedAvailableMiB) {
             case .economy: plan.jitPoolMiB = 384
             case .performance: plan.jitPoolMiB = 560
             case .automatic: break
             }
         }
-        switch effective(.gpu, availableMiB: availableMiB) {
+        switch effective(.gpu, availableMiB: budgetedAvailableMiB) {
         case .economy:
             plan.frameLatency = 1
             plan.frameGeneration = false
         case .performance:
             // Two frames in flight unless memory is really short.
-            plan.frameLatency = availableMiB < 2048 ? 1 : 2
+            plan.frameLatency = budgetedAvailableMiB < 2048 ? 1 : 2
         case .automatic:
             break
         }
-        switch effective(.sessions, availableMiB: availableMiB) {
+        switch effective(.sessions, availableMiB: budgetedAvailableMiB) {
         case .economy:
             plan.trimBeforeLaunch = true
             plan.pauseDownloads = true
@@ -182,6 +187,7 @@ enum ResourceDomains {
         if plan.reducedX87 { parts.append("x87 reduced") }
         if let pool = plan.jitPoolMiB { parts.append("pool \(pool) MB") }
         if let latency = plan.frameLatency { parts.append("frames in flight \(latency)") }
+        if let budget = plan.memoryBudgetMiB { parts.append("soft memory budget \(budget) MiB") }
         if !plan.frameGeneration { parts.append("frame generation off") }
         if plan.pauseDownloads { parts.append("downloads paused") }
         if let pause = plan.pauseInBackground { parts.append(pause ? "pause in background" : "runs in background") }
