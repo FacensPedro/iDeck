@@ -41,8 +41,10 @@ extension WindowsEnvironment {
         UserDefaults.standard.set(profile.id, forKey: FullCodeChecksAuto.lastGameKey)
         sessionJITPoolMiB = profile.jitPoolMiB
         // Clear profile-owned process variables before applying the next game's settings.
-        for key in ["FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS", "FEX_MAXINST",
-                    "FEX_AVX", "MADEIRA_CPU_COUNT", "MADEIRA_FEX_AVX"] {
+        // applyMadeiraLaunchEnvironment above owns the profile's x87 and CPU
+        // defaults. Clear only optional custom switches here so those defaults
+        // cannot be accidentally erased by an empty override dictionary.
+        for key in ["FEX_SMCCHECKS", "FEX_MAXINST", "FEX_AVX", "MADEIRA_FEX_AVX"] {
             unsetenv(key)
         }
         for (key, value) in profile.runtime.validatedFEXOptions {
