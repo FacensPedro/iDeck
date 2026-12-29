@@ -40,6 +40,27 @@ extension WindowsEnvironment {
         }
         UserDefaults.standard.set(profile.id, forKey: FullCodeChecksAuto.lastGameKey)
         sessionJITPoolMiB = profile.jitPoolMiB
+        // Clear profile-owned process variables before applying the next game's settings.
+        for key in ["FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS", "FEX_MAXINST",
+                    "FEX_AVX", "MADEIRA_CPU_COUNT", "MADEIRA_FEX_AVX"] {
+            unsetenv(key)
+        }
+        for (key, value) in profile.runtime.validatedFEXOptions {
+            setenv(key, value, 1)
+        }
+        let dllOverrides = profile.runtime.validatedDLLOverrides
+        if dllOverrides.isEmpty {
+            unsetenv("WINEDLLOVERRIDES")
+        } else {
+            let value = dllOverrides.keys.sorted().map { "\($0)=\(dllOverrides[$0]!)" }.joined(separator: ";")
+            setenv("WINEDLLOVERRIDES", value, 1)
+        }
+        if profile.runtime.wineBuildID != "bundled" {
+            SteamLog.event("[wine-launch] requested Wine build \(profile.runtime.wineBuildID) is not installed; using the bundled Wine build")
+        }
+        if !profile.runtime.additionalLibraries.isEmpty {
+            SteamLog.event("[wine-launch] profile lists additional libraries; installation is not automatic until each package's ABI and licence are verified")
+        }
         // Detailed logs without the tools that slow a game. MADEIRA_QUIET keeps the
         // PC sampler (it suspends the game thread ~500 times a second) and the
         // per-present lines off; Wine's ERR lines and boot logging are not affected by
