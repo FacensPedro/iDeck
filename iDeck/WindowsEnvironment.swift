@@ -175,11 +175,10 @@ class WindowsEnvironment {
             case "VKD3D-Proton" where hasD3D12: backend = "VKD3D-Proton (requested)"
             default: break
             }
-            let key = WindowsGameRuntimeSettings.detectionKey
-            UserDefaults.standard.set(architecture, forKey: key("architecture", profileID: sessionProfileID))
-            UserDefaults.standard.set(apis, forKey: key("apis", profileID: sessionProfileID))
-            UserDefaults.standard.set(directX, forKey: key("directx", profileID: sessionProfileID))
-            UserDefaults.standard.set(backend, forKey: key("backend", profileID: sessionProfileID))
+            UserDefaults.standard.set(architecture, forKey: WindowsGameRuntimeSettings.detectionKey("architecture", profileID: sessionProfileID))
+            UserDefaults.standard.set(apis, forKey: WindowsGameRuntimeSettings.detectionKey("apis", profileID: sessionProfileID))
+            UserDefaults.standard.set(directX, forKey: WindowsGameRuntimeSettings.detectionKey("directx", profileID: sessionProfileID))
+            UserDefaults.standard.set(backend, forKey: WindowsGameRuntimeSettings.detectionKey("backend", profileID: sessionProfileID))
         }
         guard let parsedArguments = BoxTranslator.parseArguments(arguments) else {
             SteamLog.event("[wine-launch] malformed or oversized Windows launch arguments for \(binary.lastPathComponent)")
