@@ -30,12 +30,17 @@ correct guest and host ABIs.
 
 ## iOS and iDeck compatibility gates
 
-The upstream project documents an iOS staging script for the ARM64 core. That
-alone does not provide the Wine modules required by iDeck. The Wine module build
-documentation has historically described an x86_64 Wine target; upstream README
-material also describes newer ARM64 Wine support. These statements are not enough
-to establish that the exact current release provides all of the following iDeck
-artifacts:
+The upstream project now documents an ARM64 Wine module package as well as
+an iOS core archive. The ARM64 package stages ARM64X Windows modules for native
+ARM64/ARM64EC guests, an i386 module for WoW64, and an ARM64 Unix-side module. The
+iOS archive, however, contains only `libwinemetalgl.dylib` and the driver ABI header;
+it does not contain the Wine PE/Unix modules. The macOS ARM64 Unix module cannot be
+assumed to be iOS-loadable merely because its CPU architecture matches.
+
+Therefore, the remaining iDeck work is to port the ARM64 Wine-module build to the
+iOS SDK and the pinned Madeira Wine 11.4 headers, then verify the Unix module's
+Mach-O platform, deployment target, dependencies, and Wine driver ABI. The exact
+current iDeck artifacts must include:
 
 - ARM64 Unix core linked for iOS (not macOS).
 - Wine ARM64EC PE module for x64 guests.
@@ -54,8 +59,9 @@ Zink configuration based only on the presence of a Metal core library.
 1. Pin an upstream WineMetalGL commit and record the LGPL-3.0-or-later and vendored
    dependency notices in the IPA's licence manifest.
 2. Build and test the iOS ARM64 core with the upstream iOS staging script.
-3. Port/build the Wine-facing module for the exact Wine 11.4 Madeira fork and all
-   three guest lanes (ARM64EC, i386 WoW64, and native ARM64 where applicable).
+3. Port the upstream ARM64 Wine-module build to iOS and build against the exact
+   Wine 11.4 Madeira fork, producing the ARM64EC, i386 WoW64 and native ARM64 guest
+   lanes plus an iOS-compatible ARM64 Unix module.
 4. Add a dedicated `opengl = winemetalgl` per-game runtime option. It must not
    affect DXMT or D3D12 DLL routing.
 5. Install the forwarding `opengl32.dll` into a game-specific Wine prefix only
