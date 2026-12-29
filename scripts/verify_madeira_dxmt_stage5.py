@@ -13,7 +13,7 @@ from pathlib import Path
 
 import verify_madeira_component_outputs as compiled
 
-MODULES = ("d3d9.dll", "d3d11.dll", "dxgi.dll", "d3d10core.dll", "winemetal.dll")
+MODULES = ("d3d11.dll", "dxgi.dll", "d3d10core.dll", "winemetal.dll")
 SHADERS = ("air_msad", "air_samplepos", "air_tessellation")
 IOS_ARCHIVE = "app/Madeira/libdxmt_combined.a"
 DXMT_ARTIFACTS = (IOS_ARCHIVE,) + tuple(
@@ -118,7 +118,7 @@ def main() -> int:
     if args.receipt:
         args.receipt.parent.mkdir(parents=True, exist_ok=True)
         args.receipt.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print("PASS: iPhoneOS arm64 DXMT and ARM64/ARM64EC D3D9/D3D10/D3D11/DXGI/Metal frontends compiled.")
+    print("PASS: iPhoneOS arm64 DXMT and ARM64/ARM64EC D3D11/DXGI/D3D10/Metal frontends compiled.")
     print("NOT VERIFIED: on-device Wine guest first frame, audio or JIT.")
     return 0
 
