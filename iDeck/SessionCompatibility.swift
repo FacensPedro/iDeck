@@ -319,6 +319,7 @@ enum DependencyCheck {
     }
 
     static let reportKey = "diagnostics.dependencyCheck"
+    static func profileKey(_ id: String) -> String { "diagnostics.dependencies.profile." + id }
     nonisolated(unsafe) static var last: Result?
 
     /// Libraries Wine or iDeck provide at session start, or that are resolved by name
@@ -492,7 +493,7 @@ enum DependencyCheck {
 
     /// The check for a launch: logged, kept for the bug report and for the session's end.
     @discardableResult
-    static func run(program: URL, prefix: URL) -> Result? {
+    static func run(program: URL, prefix: URL, profileID: String? = nil) -> Result? {
         guard let machine = read(program)?.machine, let runtime = runtimeFolder(for: machine) else { return nil }
         let system = prefix.appendingPathComponent("drive_c/windows")
             .appendingPathComponent(machine == 0x014C ? "syswow64" : "system32")
@@ -500,6 +501,15 @@ enum DependencyCheck {
         if runtime == "arm64ec-windows" { folders.append(MadeiraRuntime.file("aarch64-windows")) }
         guard let result = check(program: program, systemFolders: folders) else { return nil }
         last = result
+        if let profileID, !profileID.isEmpty {
+            let key = profileKey(profileID)
+            let dependencies = Array(Set(result.missing + result.wrongArchitecture)).sorted().prefix(64)
+            if dependencies.isEmpty {
+                UserDefaults.standard.removeObject(forKey: key)
+            } else {
+                UserDefaults.standard.set(Array(dependencies), forKey: key)
+            }
+        }
         let architecture = machine == 0x014C ? "32-bit" : "64-bit"
         let line = "\(result.program) (\(architecture)): \(result.checked) DLL(s) checked"
             + (result.problems ? ", " + result.summary : ", all found")
