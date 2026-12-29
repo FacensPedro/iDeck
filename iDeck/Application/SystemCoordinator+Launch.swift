@@ -212,7 +212,49 @@ extension SystemCoordinator {
                     guard self.ensureJITForGameLaunch() else { return }
                     self.windowsEnvironment.configureWine(prefix: mountPath)
                     self.mountExternalDrives(prefix: mountPath)
-                    let effectiveProfile = profile ?? WindowsGameProfile(id: destination.path, title: destination.deletingPathExtension().lastPathComponent)
+                    var effectiveProfile = profile ?? WindowsGameProfile(id: destination.path, title: destination.deletingPathExtension().lastPathComponent)
+                    let machine = destination.path.withCString { ideck_native_pe_machine($0) }
+                    effectiveProfile.runtime.detectedArchitecture = machine == 0x014c ? "x86"
+                        : machine == 0x8664 ? "x64" : machine == 0xA641 ? "ARM64EC" : "unknown"
+                    let apiBits = WindowsEnvironment.graphicsAPIs(of: destination)
+                    effectiveProfile.runtime.detectedGraphicsAPIs = WindowsEnvironment.describeGraphicsAPIs(apiBits)
+                        .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+                    if apiBits & UInt32(IDECK_API_D3D12) != 0 && (apiBits & UInt32(IDECK_API_D3D11) != 0 || apiBits & UInt32(IDECK_API_D3D10) != 0) {
+                        effectiveProfile.runtime.detectedDirectX = "Direct3D 10/11 + 12"
+                        effectiveProfile.runtime.selectedGraphicsBackend = "Automatic (DXMT + D3D12 available)"
+                    } else if apiBits & UInt32(IDECK_API_D3D12) != 0 {
+                        effectiveProfile.runtime.detectedDirectX = "Direct3D 12"
+                        effectiveProfile.runtime.selectedGraphicsBackend = "Madeira D3D12"
+                    } else if apiBits & UInt32(IDECK_API_D3D11) != 0 || apiBits & UInt32(IDECK_API_D3D10) != 0 {
+                        effectiveProfile.runtime.detectedDirectX = apiBits & UInt32(IDECK_API_D3D11) != 0 ? "Direct3D 11" : "Direct3D 10"
+                        effectiveProfile.runtime.selectedGraphicsBackend = "DXMT"
+                    } else if apiBits & UInt32(IDECK_API_D3D9) != 0 {
+                        effectiveProfile.runtime.detectedDirectX = "Direct3D 9"
+                        effectiveProfile.runtime.selectedGraphicsBackend = "WineD3D"
+                    } else if apiBits & UInt32(IDECK_API_OPENGL) != 0 {
+                        effectiveProfile.runtime.detectedDirectX = "OpenGL"
+                        effectiveProfile.runtime.selectedGraphicsBackend = "Wine OpenGL"
+                    } else {
+                        effectiveProfile.runtime.detectedDirectX = "automatic"
+                        effectiveProfile.runtime.selectedGraphicsBackend = "automatic"
+                    }
+                    switch effectiveProfile.runtime.graphicsBackendPreference {
+                    case "DXMT" where apiBits & (UInt32(IDECK_API_D3D10) | UInt32(IDECK_API_D3D11)) != 0:
+                        effectiveProfile.runtime.selectedGraphicsBackend = "DXMT"
+                    case "WineD3D" where apiBits & (UInt32(IDECK_API_D3D10) | UInt32(IDECK_API_D3D11) | UInt32(IDECK_API_D3D9)) != 0:
+                        effectiveProfile.runtime.selectedGraphicsBackend = "WineD3D"
+                    case "Madeira D3D12" where apiBits & UInt32(IDECK_API_D3D12) != 0:
+                        effectiveProfile.runtime.selectedGraphicsBackend = "Madeira D3D12"
+                    case "VKD3D-Proton" where apiBits & UInt32(IDECK_API_D3D12) != 0:
+                        effectiveProfile.runtime.selectedGraphicsBackend = "VKD3D-Proton"
+                    default:
+                        break
+                    }
+                    let profileToSave = effectiveProfile
+                    DispatchQueue.main.async {
+                        WindowsLibraryStore().save(profileToSave)
+                    }
+                    SteamLog.event("[game-profile] detected architecture=\(effectiveProfile.runtime.detectedArchitecture), APIs=\(effectiveProfile.runtime.detectedGraphicsAPIs.joined(separator: ", ")), backend=\(effectiveProfile.runtime.selectedGraphicsBackend)")
                     self.windowsEnvironment.applyGameProfile(effectiveProfile)
                     // Store installers: Wine's services.exe never answered its RPC clients
                     // under madsync, so the service manager and msiexec's custom actions
