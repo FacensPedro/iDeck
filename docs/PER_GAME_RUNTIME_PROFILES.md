@@ -17,6 +17,8 @@ read as a migration fallback and is rewritten under the new identity when saved.
 - Wine DLL overrides, validated before being emitted as `WINEDLLOVERRIDES`.
 - Additional library package identifiers (metadata only until a verified installer
   and ABI/licence manifest exists).
+- Missing DLLs and wrong-architecture dependencies reported by the existing PE
+  dependency scanner, persisted against the active game profile.
 - Soft memory planning budget in MiB.
 - Last detected PE architecture, graphics API imports, DirectX family and backend.
 - Graphics backend preference (Automatic, DXMT, WineD3D, Madeira D3D12, or VKD3D-Proton).
