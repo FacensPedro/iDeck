@@ -12,7 +12,7 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         models = self.read("iDeck/WindowsLibraryModels.swift")
         self.assertIn("struct WindowsGameRuntimeSettings: Codable, Equatable", models)
         self.assertIn("var runtime: WindowsGameRuntimeSettings", models)
-        self.assertIn("resolutionDefaults, runtime", models)
+        self.assertIn("resolutionDefaults, automaticFixes, runtime", models)
         self.assertIn("decodeIfPresent(WindowsGameRuntimeSettings.self", models)
         self.assertIn("validatedFEXOptions", models)
         self.assertIn("validatedDLLOverrides", models)
