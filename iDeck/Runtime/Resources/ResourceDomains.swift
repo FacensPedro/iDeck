@@ -97,10 +97,16 @@ enum ResourceDomains {
         if profile.runtime.memoryLimitMiB > 0 { plan.memoryBudgetMiB = profile.runtime.memoryLimitMiB }
         switch effective(.fex, availableMiB: budgetedAvailableMiB) {
         case .economy:
-            if profile.cpuCount == 0 { plan.cpuCount = min(4, cores) }
-            plan.reducedX87 = true
+            if profile.cpuCount == 0 && profile.runtime.validatedFEXOptions["MADEIRA_CPU_COUNT"] == nil {
+                plan.cpuCount = min(4, cores)
+            }
+            if profile.runtime.validatedFEXOptions["FEX_X87REDUCEDPRECISION"] == nil {
+                plan.reducedX87 = true
+            }
         case .performance:
-            plan.reducedX87 = true
+            if profile.runtime.validatedFEXOptions["FEX_X87REDUCEDPRECISION"] == nil {
+                plan.reducedX87 = true
+            }
         case .automatic:
             break
         }
