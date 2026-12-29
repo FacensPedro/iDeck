@@ -19,6 +19,7 @@ read as a migration fallback and is rewritten under the new identity when saved.
   and ABI/licence manifest exists).
 - Soft memory planning budget in MiB.
 - Last detected PE architecture, graphics API imports, DirectX family and backend.
+- Graphics backend preference (Automatic, DXMT, WineD3D, Madeira D3D12, or VKD3D-Proton).
 
 The existing profile already stores launch arguments, resolution, scaling, JIT pool,
 CPU count, FEX code-check mode, D3D12 renderer and MetalFX/frame settings.
@@ -34,6 +35,11 @@ installed runtime and Wine DLL loading:
 - D3D10/11: DXMT.
 - D3D12: Madeira D3D12 or the configured VKD3D-Proton route.
 - OpenGL: the current Wine OpenGL/Mesa route.
+
+A profile's backend preference can route D3D10/11 through DXMT or WineD3D and can
+prefer one of the available D3D12 renderers when the game's engine exposes a known
+API-selection argument. If no safe engine switch exists, iDeck logs the limitation and
+leaves the game's own selection unchanged. Explicit per-DLL overrides take precedence.
 
 A profile's FEX overrides are restricted to known iDeck/FEX variables. DLL names and
 override modes are validated to prevent arbitrary environment injection. The previous
