@@ -16,6 +16,8 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         self.assertIn("decodeIfPresent(WindowsGameRuntimeSettings.self", models)
         self.assertIn("validatedFEXOptions", models)
         self.assertIn("validatedDLLOverrides", models)
+        self.assertIn("graphicsBackendPreference", models)
+        self.assertIn("graphicsBackendChoices", models)
         self.assertIn("private enum CodingKeys: String, CodingKey", models)
         self.assertIn("private static func parseAssignments", models)
         self.assertIn("resolvingSymlinksInPath().standardizedFileURL.path.lowercased()", models)
@@ -24,6 +26,8 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
     def test_runtime_applies_only_allowlisted_per_game_environment(self):
         runtime = self.read("iDeck/Runtime/WindowsEnvironment+Profile.swift")
         self.assertIn("profile.runtime.validatedFEXOptions", runtime)
+        self.assertIn("sessionGraphicsBackendPreference = profile.runtime.graphicsBackendPreference", runtime)
+        self.assertIn('dllOverrides[name] = "builtin"', runtime)
         self.assertIn('for key in ["FEX_SMCCHECKS", "MADEIRA_FEX_AVX"]', runtime)
         self.assertNotIn('unsetenv("MADEIRA_CPU_COUNT")', runtime)
         self.assertIn('setenv("WINEDLLOVERRIDES"', runtime)
@@ -52,6 +56,7 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         self.assertIn("$profile.runtime.fexOptionsText", form)
         self.assertIn("$profile.runtime.dllOverridesText", form)
         self.assertIn("Additional library package IDs", form)
+        self.assertIn("$profile.runtime.graphicsBackendPreference", form)
 
 
 if __name__ == "__main__":
