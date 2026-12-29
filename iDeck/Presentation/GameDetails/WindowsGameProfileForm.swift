@@ -54,6 +54,9 @@ struct WindowsGameProfileForm: View {
                                value: profile.runtime.detectedGraphicsAPIs.isEmpty
                                     ? tr("Not scanned") : profile.runtime.detectedGraphicsAPIs.joined(separator: ", "),
                                icon: "rectangle.3.group", iconColor: .teal)
+                DetailValueRow(title: tr("Detected DirectX"),
+                               value: profile.runtime.detectedDirectX,
+                               icon: "cube.transparent", iconColor: .indigo)
                 DetailValueRow(title: tr("Selected backend"),
                                value: profile.runtime.selectedGraphicsBackend,
                                icon: "display", iconColor: .indigo)
