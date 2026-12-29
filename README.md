@@ -47,7 +47,8 @@ Installing your own `.exe` or `.msi` programs is not offered.
 | --- | --- |
 | 64-bit games | Yes |
 | 32-bit games | Yes, in builds with WoW64 |
-| DirectX 9 | Through WineD3D (`d3d9.dll`) |\n| DirectX 10 and 11 | Through DXMT and Metal |
+| DirectX 9 | Through WineD3D (`d3d9.dll`) |
+| DirectX 10 and 11 | Through DXMT and Metal |
 | DirectX 12 | Through Madeira D3D12, or vkd3d-proton per game when included; more limited than DirectX 11 |
 | Vulkan and OpenGL | Per-game options; limited |
 | Unreal Engine 4 / 5 | Starts games directly and has an optional performance mode; demanding UE5 games may not run |
