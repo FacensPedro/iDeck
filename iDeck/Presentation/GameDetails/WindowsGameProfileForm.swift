@@ -40,6 +40,47 @@ struct WindowsGameProfileForm: View {
                 DetailToggleRow(title: tr("Fast synchronization"), isOn: $profile.fastSync, showsDivider: false,
                                 icon: "bolt.fill", iconColor: .yellow)
             }
+            DetailCard(title: tr("Runtime overrides"), footer: tr("Overrides apply only to this game's Wine process. Unsupported Wine builds and unverified libraries are not loaded.")) {
+                TextField(tr("Wine build ID (bundled by default)"), text: $profile.runtime.wineBuildID)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 46)
+                TextField(tr("Memory limit in MiB (0 = automatic)"), text: Binding(
+                    get: { profile.runtime.memoryLimitMiB == 0 ? "" : String(profile.runtime.memoryLimitMiB) },
+                    set: { profile.runtime.memoryLimitMiB = max(0, Int($0) ?? 0) }
+                ))
+                    .keyboardType(.numberPad)
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 46)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(tr("FEX options (KEY=VALUE, one per line)")).font(.caption).foregroundColor(.secondary)
+                    TextEditor(text: $profile.runtime.fexOptionsText)
+                        .frame(minHeight: 76)
+                        .scrollContentBackground(.hidden)
+                        .foregroundColor(.white)
+                }
+                .padding(.horizontal, 12)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(tr("DLL overrides (name=native/builtin, one per line)")).font(.caption).foregroundColor(.secondary)
+                    TextEditor(text: $profile.runtime.dllOverridesText)
+                        .frame(minHeight: 76)
+                        .scrollContentBackground(.hidden)
+                        .foregroundColor(.white)
+                }
+                .padding(.horizontal, 12)
+                TextField(tr("Additional library package IDs, comma-separated"), text: Binding(
+                    get: { profile.runtime.additionalLibraries.joined(separator: ", ") },
+                    set: { profile.runtime.additionalLibraries = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty } }
+                ))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 46)
+            }
             DetailCard(title: tr("Launch arguments")) {
                 TextField(tr("Example: -windowed"), text: $profile.arguments)
                     .textInputAutocapitalization(.never)
