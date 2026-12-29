@@ -97,7 +97,7 @@ class MadeiraGraphicsAndLuaJITBackportTests(unittest.TestCase):
         for relative in ("build/vulkan-ios/backend.c", "build/win32u-unix/vulkan_ios.c",
                          "build/win32u-unix/vulkan_surface_ios.c", "build/win32u-unix/opengl_ios.c"):
             self.assertFalse((ROOT / relative).exists(), relative)
-        self.assertIn("f19336c12d44a7b64ec0af8f75cab0bdab47aa26",
+        self.assertIn("5f713734a4cd1e74cd77f674a4e78de1a736ed2b",
                       (ROOT / "scripts/fetch_madeira_sources.sh").read_text())
 
     def test_toolchain_cache_restores_after_pinned_checkout_and_isolated_prs(self):
