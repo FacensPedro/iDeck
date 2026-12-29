@@ -20,6 +20,8 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         self.assertIn("graphicsBackendChoices", models)
         self.assertIn("missingDependencies", models)
         self.assertIn("DependencyCheck.profileKey(id)", models)
+        self.assertIn("func removeProfile(for id: String)", models)
+        self.assertIn("removeObject(forKey: DependencyCheck.profileKey(id))", models)
         self.assertIn("private enum CodingKeys: String, CodingKey", models)
         self.assertIn("private static func parseAssignments", models)
         self.assertIn("resolvingSymlinksInPath().standardizedFileURL.path.lowercased()", models)
