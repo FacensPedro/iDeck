@@ -250,8 +250,9 @@ extension SystemCoordinator {
                     default:
                         break
                     }
+                    let profileToSave = effectiveProfile
                     DispatchQueue.main.async {
-                        WindowsLibraryStore().save(effectiveProfile)
+                        WindowsLibraryStore().save(profileToSave)
                     }
                     SteamLog.event("[game-profile] detected architecture=\(effectiveProfile.runtime.detectedArchitecture), APIs=\(effectiveProfile.runtime.detectedGraphicsAPIs.joined(separator: ", ")), backend=\(effectiveProfile.runtime.selectedGraphicsBackend)")
                     self.windowsEnvironment.applyGameProfile(effectiveProfile)
