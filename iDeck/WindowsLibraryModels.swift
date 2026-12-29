@@ -14,6 +14,26 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
     var detectedDirectX: String = "automatic"
     var selectedGraphicsBackend: String = "automatic"
 
+    private enum CodingKeys: String, CodingKey {
+        case wineBuildID, fexOptions, dllOverrides, additionalLibraries, memoryLimitMiB
+        case detectedArchitecture, detectedGraphicsAPIs, detectedDirectX, selectedGraphicsBackend
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        wineBuildID = (try? values.decode(String.self, forKey: .wineBuildID)) ?? "bundled"
+        fexOptions = (try? values.decode([String: String].self, forKey: .fexOptions)) ?? [:]
+        dllOverrides = (try? values.decode([String: String].self, forKey: .dllOverrides)) ?? [:]
+        additionalLibraries = (try? values.decode([String].self, forKey: .additionalLibraries)) ?? []
+        memoryLimitMiB = max(0, (try? values.decode(Int.self, forKey: .memoryLimitMiB)) ?? 0)
+        detectedArchitecture = (try? values.decode(String.self, forKey: .detectedArchitecture)) ?? "unknown"
+        detectedGraphicsAPIs = (try? values.decode([String].self, forKey: .detectedGraphicsAPIs)) ?? []
+        detectedDirectX = (try? values.decode(String.self, forKey: .detectedDirectX)) ?? "automatic"
+        selectedGraphicsBackend = (try? values.decode(String.self, forKey: .selectedGraphicsBackend)) ?? "automatic"
+    }
+
     private static let allowedFEXKeys: Set<String> = [
         "FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS",
         "MADEIRA_CPU_COUNT", "MADEIRA_FEX_AVX"
