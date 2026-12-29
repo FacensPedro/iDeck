@@ -20,7 +20,9 @@ class AutomaticWindowsRuntimeSettingsTests(unittest.TestCase):
         self.assertIn('"Install Microsoft Visual C++?"', LOCALIZATION)
 
     def test_default_wine_dll_loading(self):
-        self.assertNotIn('setenv("WINEDLLOVERRIDES"', ENVIRONMENT)
+        self.assertIn("var dllOverrides = profile.runtime.validatedDLLOverrides", ENVIRONMENT)
+        self.assertIn("if dllOverrides.isEmpty", ENVIRONMENT)
+        self.assertIn('unsetenv("WINEDLLOVERRIDES")', ENVIRONMENT)
 
 
 if __name__ == "__main__":
