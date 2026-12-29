@@ -28,11 +28,15 @@ CPU count, FEX code-check mode, D3D12 renderer and MetalFX/frame settings.
 
 ## Launch behavior
 
-Before launching a game executable, including one started through a store launcher,
-iDeck reads its PE machine type and graphics imports. It records x86/x64/ARM64EC,
-Direct3D/OpenGL imports and the corresponding backend classification. The standalone
-library path also writes the detected values into the profile JSON; store launches
-persist them in profile-keyed metadata that is overlaid when the profile is reopened. The actual backend remains governed by the
+Before launching a direct game executable, iDeck reads its PE machine type and
+graphics imports. It records x86/x64/ARM64EC, Direct3D/OpenGL imports and the
+corresponding backend classification. The standalone library path also writes the
+detected values into the profile JSON; direct store launch paths persist them in
+profile-keyed metadata that is overlaid when the profile is reopened. Madeira Dock's
+Steam path starts `DockHost.exe` or `cmd.exe`, not the final game executable; those
+helper processes are deliberately excluded so they cannot overwrite a game's profile
+with the host's architecture or dependencies. Detecting the final Steam child process
+remains a separate integration task. The actual backend remains governed by the
 installed runtime and Wine DLL loading:
 
 - D3D9: WineD3D.
