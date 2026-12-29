@@ -2,10 +2,12 @@ diff --git a/build/ntdll-unix/virtual_ios.c b/build/ntdll-unix/virtual_ios.c
 index 462adc9a..b901e30f 100644
 --- a/build/ntdll-unix/virtual_ios.c
 +++ b/build/ntdll-unix/virtual_ios.c
-@@ -1189,6 +1189,31 @@
+@@ -1189,8 +1189,33 @@
  }
  
  static void ios_swap_heat_tick( void );   /* swap-heat (opt-in), after the swap tier's core */
+ #include "pool_room_ios.h"   /* pool-room: unused code memory does not count */
+ 
 +/* iDeck: the app frees the JIT pool when its Windows session ends (MadeiraWinePool
 + * release) while this process keeps running. The warmer kept the old addresses and
 + * read the unmapped RW alias at the next cycle: SEGV at 0x7000000000 in
