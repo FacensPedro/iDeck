@@ -13,10 +13,13 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
     var detectedGraphicsAPIs: [String] = []
     var detectedDirectX: String = "automatic"
     var selectedGraphicsBackend: String = "automatic"
+    var graphicsBackendPreference: String = "Automatic"
+    static let graphicsBackendChoices = ["Automatic", "DXMT", "WineD3D", "Madeira D3D12", "VKD3D-Proton"]
 
     private enum CodingKeys: String, CodingKey {
         case wineBuildID, fexOptions, dllOverrides, additionalLibraries, memoryLimitMiB
         case detectedArchitecture, detectedGraphicsAPIs, detectedDirectX, selectedGraphicsBackend
+        case graphicsBackendPreference
     }
 
     init() {}
@@ -32,6 +35,8 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
         detectedGraphicsAPIs = (try? values.decode([String].self, forKey: .detectedGraphicsAPIs)) ?? []
         detectedDirectX = (try? values.decode(String.self, forKey: .detectedDirectX)) ?? "automatic"
         selectedGraphicsBackend = (try? values.decode(String.self, forKey: .selectedGraphicsBackend)) ?? "automatic"
+        let savedBackend = (try? values.decode(String.self, forKey: .graphicsBackendPreference)) ?? "Automatic"
+        graphicsBackendPreference = Self.graphicsBackendChoices.contains(savedBackend) ? savedBackend : "Automatic"
     }
 
     private static let allowedFEXKeys: Set<String> = [
