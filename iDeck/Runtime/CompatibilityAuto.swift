@@ -115,7 +115,16 @@ enum AVXAuto {
         AppLog.record("[avx] \(game) stopped on an illegal instruction: AVX/AVX2 translation on for it")
         return true
     }
-   /// Per-game repeat-failure policy for supported fixes. A matching correction is
+    static func disable(_ game: String) {
+        var games = UserDefaults.standard.stringArray(forKey: key) ?? []
+        games.removeAll { $0 == game }
+        if games.isEmpty { UserDefaults.standard.removeObject(forKey: key) }
+        else { UserDefaults.standard.set(games, forKey: key) }
+        AppLog.record("[avx] \\(game): automatic AVX translation reverted")
+    }
+}
+
+/// Per-game repeat-failure policy for supported fixes. A matching correction is
 /// tried only after two occurrences, and reverted if the same failure returns.
 enum AutomaticCompatibilityFixes {
     static let requiredRepeatFailures = 2
@@ -208,14 +217,6 @@ enum AutomaticCompatibilityFixes {
     }
 }
 
- static func disable(_ game: String) {
-        var games = UserDefaults.standard.stringArray(forKey: key) ?? []
-        games.removeAll { $0 == game }
-        if games.isEmpty { UserDefaults.standard.removeObject(forKey: key) }
-        else { UserDefaults.standard.set(games, forKey: key) }
-        AppLog.record("[avx] \(game): automatic AVX translation reverted")
-    }
-}
 
 /// 3.4: games built for AVX/AVX2 are found before their first start, so they get AVX
 /// translation at once instead of stopping on an illegal instruction (c000001d) and
