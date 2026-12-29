@@ -61,6 +61,24 @@ extension WindowsEnvironment {
             AppLog.record("[graphics] \(binary.lastPathComponent) needs Direct3D 12, which this IPA cannot run: "
                           + "it was built with the d3d11 profile. Use an IPA built with the unified profile.")
         }
+        if d3d11 && d3d12 {
+            switch sessionGraphicsBackendPreference {
+            case "DXMT", "WineD3D":
+                if let argument = Self.engineAPIArgument(binary: binary, preferD3D12: false) {
+                    SteamLog.event("[graphics] per-game preference: \(sessionGraphicsBackendPreference), passing \(argument)")
+                    return [argument]
+                }
+                AppLog.record("[graphics] \(binary.lastPathComponent) has no recognised engine switch; its own Direct3D selection is retained despite the per-game \(sessionGraphicsBackendPreference) preference.")
+            case "Madeira D3D12", "VKD3D-Proton":
+                if let argument = Self.engineAPIArgument(binary: binary, preferD3D12: true) {
+                    SteamLog.event("[graphics] per-game preference: \(sessionGraphicsBackendPreference), passing \(argument)")
+                    return [argument]
+                }
+                AppLog.record("[graphics] \(binary.lastPathComponent) has no recognised engine switch; its own Direct3D selection is retained despite the per-game D3D12 preference.")
+            default:
+                break
+            }
+        }
         // Automatic choice, per game. Wine loads whichever Direct3D the game
         // calls, so only a game able to use both has a choice to make:
         // it keeps its own choice when this IPA runs both, and is switched to
