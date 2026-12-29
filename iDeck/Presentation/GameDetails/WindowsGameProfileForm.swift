@@ -57,6 +57,11 @@ struct WindowsGameProfileForm: View {
                 DetailValueRow(title: tr("Selected backend"),
                                value: profile.runtime.selectedGraphicsBackend,
                                icon: "display", iconColor: .indigo)
+                DetailValueRow(title: tr("Missing dependencies"),
+                               value: profile.runtime.missingDependencies.isEmpty
+                                    ? tr("None currently reported")
+                                    : profile.runtime.missingDependencies.joined(separator: ", "),
+                               icon: "exclamationmark.triangle", iconColor: profile.runtime.missingDependencies.isEmpty ? .green : .orange)
                 TextField(tr("Wine build ID (bundled is currently available)"), text: $profile.runtime.wineBuildID)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
