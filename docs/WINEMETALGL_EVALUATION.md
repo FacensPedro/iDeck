@@ -38,7 +38,7 @@ it does not contain the Wine PE/Unix modules. The macOS ARM64 Unix module cannot
 assumed to be iOS-loadable merely because its CPU architecture matches.
 
 Therefore, the remaining iDeck work is to port the ARM64 Wine-module build to the
-iOS SDK and the pinned Madeira Wine 11.4 headers, then verify the Unix module's
+iOS SDK and the pinned Madeira Wine 11.22 headers, then verify the Unix module's
 Mach-O platform, deployment target, dependencies, and Wine driver ABI. The exact
 current iDeck artifacts must include:
 
@@ -60,7 +60,7 @@ Zink configuration based only on the presence of a Metal core library.
    dependency notices in the IPA's licence manifest.
 2. Build and test the iOS ARM64 core with the upstream iOS staging script.
 3. Port the upstream ARM64 Wine-module build to iOS and build against the exact
-   Wine 11.4 Madeira fork, producing the ARM64EC, i386 WoW64 and native ARM64 guest
+   Wine 11.22 Madeira fork, producing the ARM64EC, i386 WoW64 and native ARM64 guest
    lanes plus an iOS-compatible ARM64 Unix module.
 4. Add a dedicated `opengl = winemetalgl` per-game runtime option. It must not
    affect DXMT or D3D12 DLL routing.
