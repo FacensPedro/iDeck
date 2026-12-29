@@ -6,7 +6,7 @@ import Darwin
 import UIKit
 
 extension WindowsEnvironment {
-    func clearPreviousProfileDLLOOverrides() {
+    func clearPreviousProfileDLLOverrides() {
         guard !sessionProfileDLLOverrideNames.isEmpty else { return }
         let current = getenv("WINEDLLOVERRIDES").map { String(cString: $0) } ?? ""
         let retained = current.split(separator: ";").filter { entry in
