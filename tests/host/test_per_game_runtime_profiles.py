@@ -56,7 +56,7 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         self.assertIn('WindowsGameRuntimeSettings.detectionKey("architecture"', environment)
         self.assertIn('WindowsGameRuntimeSettings.detectionKey("apis"', environment)
         self.assertIn('let isRuntimeHelper = ["dockhost.exe", "cmd.exe"]', environment)
-        self.assertIn("profileID: isRuntimeHelper ? nil : sessionProfileID", environment)
+        self.assertIn("profileID: isRuntimeHelper ? nil : self.sessionProfileID", environment)
         self.assertIn("overlayRuntimeDetection(on: &profile)", models)
         self.assertIn("overlayRuntimeDetection(on: &saved)", models)
 
