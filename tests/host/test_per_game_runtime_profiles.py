@@ -18,6 +18,8 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         self.assertIn("validatedDLLOverrides", models)
         self.assertIn("graphicsBackendPreference", models)
         self.assertIn("graphicsBackendChoices", models)
+        self.assertIn("missingDependencies", models)
+        self.assertIn("DependencyCheck.profileKey(stableID)", models)
         self.assertIn("private enum CodingKeys: String, CodingKey", models)
         self.assertIn("private static func parseAssignments", models)
         self.assertIn("resolvingSymlinksInPath().standardizedFileURL.path.lowercased()", models)
@@ -34,6 +36,9 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         self.assertIn('unsetenv("WINEDLLOVERRIDES")', runtime)
         self.assertIn('profile.runtime.wineBuildID != "bundled"', runtime)
         self.assertIn("not installed; using the bundled Wine build", runtime)
+        dependencies = self.read("iDeck/SessionCompatibility.swift")
+        self.assertIn("profileID: String? = nil", dependencies)
+        self.assertIn("UserDefaults.standard.set(Array(dependencies), forKey: key)", dependencies)
 
     def test_launch_persists_pe_architecture_and_detected_graphics_backend(self):
         launch = self.read("iDeck/Application/SystemCoordinator+Launch.swift")
@@ -57,6 +62,7 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         self.assertIn("$profile.runtime.dllOverridesText", form)
         self.assertIn("Additional library package IDs", form)
         self.assertIn("$profile.runtime.graphicsBackendPreference", form)
+        self.assertIn("profile.runtime.missingDependencies.joined(separator: \", \")", form)
 
 
 if __name__ == "__main__":
