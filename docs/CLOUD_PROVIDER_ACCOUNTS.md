@@ -40,3 +40,8 @@ After signing into a provider, enable its File Provider in iOS Files (where requ
 ## Platform limitation
 
 This mode writes to the cloud provider's Files folder; it is not a remote block device. Each File Provider controls caching, hydration, upload scheduling and range-read behavior. It may materialize game data locally while a download is in progress or when Wine/FEX opens an executable or maps a resource. iDeck cannot guarantee zero local cache or remote-only execution. A separate provider-specific virtual filesystem and Wine/FEX I/O integration would be needed for that.
+
+
+## Wine runtime on iOS
+
+Initial Setup installs the Madeira Wine x64/x86 Windows runtime components used by iDeck. These are not a desktop Linux Wine executable: iOS requires the native Darwin-hosted runtime bundled and integrated with Madeira. A generic Linux Wine build cannot run directly as an iOS app.
