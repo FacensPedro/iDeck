@@ -12,6 +12,7 @@ class WindowsEnvironment {
     var sessionVulkanMode = "Automatic"
     var sessionD3D12Renderer = "Madeira D3D12"
     var sessionGraphicsBackendPreference = "Automatic"
+    var sessionProfileID = ""
     var sessionUseRecommended = true
     var sessionCodeChecks = "Automatic"
     var sessionJITPoolMiB = 0
@@ -218,7 +219,7 @@ class WindowsEnvironment {
         // As Madeira's launch: the JIT pool from StikJITHelper, exported, and the
         // debugger detached, before the wineserver and Wine start.
         DispatchQueue.global(qos: .userInitiated).async {
-          if let check = DependencyCheck.run(program: binary, prefix: MadeiraDock.prefix) {
+          if let check = DependencyCheck.run(program: binary, prefix: MadeiraDock.prefix, profileID: sessionProfileID) {
               // iDeck Auto DLL Manager: missing DLLs from their official source, cached.
               // 3.3: off the main thread, so a DLL whose component is not cached yet is
               // downloaded and put in place before this start (it waited for the next one).
