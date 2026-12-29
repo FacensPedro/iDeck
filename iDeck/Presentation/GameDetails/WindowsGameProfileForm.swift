@@ -71,7 +71,7 @@ struct WindowsGameProfileForm: View {
                     .foregroundColor(.white)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 46)
-                TextField(tr("Memory limit in MiB (0 = automatic)"), text: Binding(
+                TextField(tr("Soft memory budget in MiB (0 = automatic)"), text: Binding(
                     get: { profile.runtime.memoryLimitMiB == 0 ? "" : String(profile.runtime.memoryLimitMiB) },
                     set: { profile.runtime.memoryLimitMiB = max(0, Int($0) ?? 0) }
                 ))
