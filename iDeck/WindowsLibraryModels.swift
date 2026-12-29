@@ -46,7 +46,7 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
 
     private static let allowedFEXKeys: Set<String> = [
         "FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS",
-        "MADEIRA_CPU_COUNT", "MADEIRA_FEX_AVX"
+        "MADEIRA_CPU_COUNT"
     ]
 
     var validatedFEXOptions: [String: String] {
