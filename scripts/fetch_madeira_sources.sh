@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEST="${1:-$ROOT/vendor/Madeira}"
-REV="${IDECK_MADEIRA_REV:-f19336c12d44a7b64ec0af8f75cab0bdab47aa26}"
+REV="${IDECK_MADEIRA_REV:-5f713734a4cd1e74cd77f674a4e78de1a736ed2b}"
 
 command -v git >/dev/null || { echo "git is required" >&2; exit 1; }
 if [ ! -d "$DEST/.git" ]; then
