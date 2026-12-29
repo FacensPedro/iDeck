@@ -6,6 +6,19 @@ import Darwin
 import UIKit
 
 extension WindowsEnvironment {
+    func clearPreviousProfileDLLOOverrides() {
+        guard !sessionProfileDLLOverrideNames.isEmpty else { return }
+        let current = getenv("WINEDLLOVERRIDES").map { String(cString: $0) } ?? ""
+        let retained = current.split(separator: ";").filter { entry in
+            let name = entry.split(separator: "=", maxSplits: 1).first.map(String.init)?.lowercased() ?? ""
+            return !sessionProfileDLLOverrideNames.contains(name)
+        }
+        let value = retained.joined(separator: ";")
+        if value.isEmpty { unsetenv("WINEDLLOVERRIDES") }
+        else { setenv("WINEDLLOVERRIDES", value, 1) }
+        sessionProfileDLLOverrideNames.removeAll()
+    }
+
     func applyGameProfile(_ profile: WindowsGameProfile) {
         sessionProfileID = profile.id
         applyMadeiraLaunchEnvironment(profile)
@@ -51,21 +64,28 @@ extension WindowsEnvironment {
         for (key, value) in profile.runtime.validatedFEXOptions {
             setenv(key, value, 1)
         }
-        var dllOverrides = profile.runtime.validatedDLLOverrides
+        var profileOverrides = profile.runtime.validatedDLLOverrides
         // The backend preference supplies defaults; explicit per-DLL overrides win.
         if sessionGraphicsBackendPreference == "WineD3D" {
-            for name in ["d3d10core", "d3d11", "dxgi"] where dllOverrides[name] == nil {
-                dllOverrides[name] = "builtin"
+            for name in ["d3d10core", "d3d11", "dxgi"] where profileOverrides[name] == nil {
+                profileOverrides[name] = "builtin"
             }
         } else if sessionGraphicsBackendPreference == "DXMT" {
-            for name in ["d3d10core", "d3d11", "dxgi"] where dllOverrides[name] == nil {
-                dllOverrides[name] = "native"
+            for name in ["d3d10core", "d3d11", "dxgi"] where profileOverrides[name] == nil {
+                profileOverrides[name] = "native"
             }
         }
-        if dllOverrides.isEmpty {
+        var mergedOverrides: [String: String] = [:]
+        for entry in sessionBaseDLLOverrides.split(separator: ";") {
+            let parts = entry.split(separator: "=", maxSplits: 1).map(String.init)
+            if parts.count == 2 { mergedOverrides[parts[0].lowercased()] = parts[1].lowercased() }
+        }
+        for (name, mode) in profileOverrides { mergedOverrides[name] = mode }
+        sessionProfileDLLOverrideNames = Set(profileOverrides.keys)
+        if mergedOverrides.isEmpty {
             unsetenv("WINEDLLOVERRIDES")
         } else {
-            let value = dllOverrides.keys.sorted().map { "\($0)=\(dllOverrides[$0]!)" }.joined(separator: ";")
+            let value = mergedOverrides.keys.sorted().map { "\($0)=\(mergedOverrides[$0]!)" }.joined(separator: ";")
             setenv("WINEDLLOVERRIDES", value, 1)
         }
         if profile.runtime.wineBuildID != "bundled" {
