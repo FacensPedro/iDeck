@@ -35,5 +35,27 @@ class HostTrapTests(unittest.TestCase):
         self.assertLess(read, COORDINATOR.index("wineLogStartOffset = nil", read))
 
 
+
+class BottomNavigationTests(unittest.TestCase):
+    def test_sidebar_is_replaced_by_a_liquid_glass_bottom_bar(self):
+        main = (ROOT / "iDeck/MainView.swift").read_text()
+        navigation = (ROOT / "iDeck/Presentation/Library/WindowsWorkspaceView+Sidebar.swift").read_text()
+        self.assertIn('.safeAreaInset(edge: .bottom', main)
+        self.assertIn('bottomNavigationBar', main)
+        self.assertIn('enum WorkspaceTab', navigation)
+        self.assertIn('tr("Library")', navigation)
+        self.assertIn('tr("Stores")', navigation)
+        self.assertIn('tr("Settings")', navigation)
+        self.assertIn('glassEffect(.regular, in: Capsule())', navigation)
+        self.assertNotIn('Image("iDeckLogo")', navigation)
+        self.assertNotIn('sidebarRow', navigation)
+        self.assertNotIn('UpdatesPage', (ROOT / "iDeck/Presentation/Settings/SettingsView+General.swift").read_text())
+
+    def test_store_selection_is_grouped_inside_the_stores_tab(self):
+        navigation = (ROOT / "iDeck/Presentation/Library/WindowsWorkspaceView+Sidebar.swift").read_text()
+        self.assertIn('[GameStore.steam, .gog, .epic, .ea, .ubisoft]', navigation)
+        self.assertIn('var storesPage: some View', navigation)
+
+
 if __name__ == "__main__":
     unittest.main()

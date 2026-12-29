@@ -12,11 +12,16 @@ class UnrealEngineSupportTest(unittest.TestCase):
         launch = (ROOT / "iDeck/WindowsEnvironment.swift").read_text()
         self.assertIn("let binary = bethesdaGame ?? unrealProgram ?? vulkanOrRequested", launch)
 
-    def test_performance_mode_is_optional_and_reaches_both_starts(self):
-        self.assertIn("guard UserDefaults.standard.bool(forKey: performanceStorageKey)", SOURCE)
-        self.assertIn("UnrealEngine.performanceSwitch(", (ROOT / "iDeck/WindowsEnvironment.swift").read_text())
+    def test_unreal_performance_mode_is_removed(self):
+        self.assertNotIn("performanceStorageKey", SOURCE)
+        self.assertNotIn("performanceSwitch", SOURCE)
+        launch = (ROOT / "iDeck/WindowsEnvironment.swift").read_text()
+        self.assertNotIn("UnrealEngine.performanceSwitch", launch)
         dock = (ROOT / "iDeck/Application/SystemCoordinator+Dock.swift").read_text()
-        self.assertIn("UnrealEngine.withPerformanceSwitch(", dock)
+        self.assertNotIn("UnrealEngine.withPerformanceSwitch", dock)
+        settings = (ROOT / "iDeck/Presentation/Settings/SettingsView+System.swift").read_text()
+        self.assertNotIn('settingsSection(title: "Unreal Engine 4 / 5")', settings)
+        self.assertNotIn("unrealPerformance", (ROOT / "iDeck/SettingsView.swift").read_text())
 
 
 if __name__ == "__main__":

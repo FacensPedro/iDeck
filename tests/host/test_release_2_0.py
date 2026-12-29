@@ -14,13 +14,14 @@ class Release20Tests(unittest.TestCase):
         self.assertIn("\"achievements\"", read("GameDetailComponents.swift"))
         self.assertIn("SteamAchievementsCard(appID: steamAppID, showsEmpty: true)", read("Presentation/GameDetails/GameSettingsPage.swift"))
 
-    def test_easy_anti_cheat_blocked_in_every_store(self):
+    def test_easy_anti_cheat_and_enigma_do_not_block_installation(self):
         models = read("WindowsLibraryModels.swift")
-        for appID in ("252950", "1097150", "1222730"):
-            self.assertIn(appID, models)
-        self.assertIn('"fortnite"', models)
-        for store in ("SteamManager.swift", "GOGLibrary.swift", "EpicLibrary.swift", "EALibrary.swift"):
-            self.assertIn("AntiCheatPolicy.isBlocked", read(store), store)
+        self.assertIn("enum AntiCheatPolicy", models)
+        self.assertRegex(models, r"static func isBlocked\(title:.*?\) -> Bool \{\s*false\s*\}")
+        self.assertRegex(models, r"static func isBlocked\(profileID:.*?\) -> Bool \{\s*false\s*\}")
+        self.assertNotIn("enum EnigmaCurator", models)
+        self.assertNotIn("EnigmaCurator.refresh()", read("MainView.swift"))
+
 
     def test_game_language_follows_ideck(self):
         self.assertIn("AppLanguage.chosenCode", read("SwiftSteam/Library/SteamAppInfo.swift"))

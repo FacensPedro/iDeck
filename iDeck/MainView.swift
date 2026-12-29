@@ -123,10 +123,7 @@ struct WindowsWorkspaceView: View {
     @State var shelf: ShelfItem = .store(ShelfItem.savedStore)
     /// 3.4: the page of the library's one tab, Home (the stores) or Installed; the
     /// library opens on Installed.
-    @AppStorage("library.page.v2") var librarySection: LibrarySection = .installed
-    @State var isUpdatesPresented = false
-    /// Installed's categories that are minimized, comma-separated ("windows,xbox").
-    @AppStorage("library.sidebarCollapsed") var sidebarCollapsed = false
+    @State var selectedTab: WorkspaceTab = .library
     /// The last store tab chosen, kept across view rebuilds and app restarts.
     @AppStorage("library.lastStore") var lastStore = "steam"
     @State var prefixPath: URL?
@@ -219,49 +216,6 @@ struct WindowsWorkspaceView: View {
 
     var isCompact: Bool { horizontalSizeClass == .compact }
 
-    /// Blur of the cover of a game that cannot be installed (Easy Anti-Cheat).
-    static let uninstalledCoverBlur: CGFloat = 1.5
-
-    /// Madeira's library lattice: 20 pt between columns, 18 pt between rows.
-    var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: isCompact ? 110 : 154, maximum: 220), spacing: 20)]
-    }
-
-    func cardTitle(_ title: String) -> some View {
-        Text(title)
-            .font(.subheadline.weight(.semibold))
-            .foregroundColor(textColor)
-            // Long names wrap to a second line; the height is always two lines, so
-            // every card is the same size whatever its title's length.
-            .lineLimit(2, reservesSpace: true)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .top)
-            .accessibilityLabel(title)
-    }
-
-    /// In place of the Install button on a game that needs Easy Anti-Cheat: only the
-    /// struck-through symbol, in the middle of the cover, not tappable.
-    var antiCheatCoverBadge: some View {
-        Image(systemName: "arrow.down")
-            .font(.system(size: 20, weight: .bold))
-            .foregroundColor(.white.opacity(0.75))
-            .frame(width: 46, height: 46)
-            .overlay(
-                Capsule()
-                    .fill(Color(red: 1.0, green: 0.36, blue: 0.34))
-                    .frame(width: 34, height: 3.5)
-                    .rotationEffect(.degrees(-45))
-            )
-            .background(.ultraThinMaterial, in: Circle())
-            .background(Circle().fill(Color.black.opacity(0.5)))
-            .overlay(Circle().strokeBorder(Color(red: 1.0, green: 0.42, blue: 0.4).opacity(0.6), lineWidth: 1))
-            .shadow(color: .black.opacity(0.4), radius: 8, y: 3)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-            .allowsHitTesting(false)
-            .accessibilityLabel(tr(AntiCheatPolicy.shortMessage))
-    }
-
     /// A collapsible "owned games" header (store, count, chevron).
     func ownedHeader(_ title: String, collapsed: Binding<Bool>) -> some View {
         Button {
@@ -288,28 +242,22 @@ struct WindowsWorkspaceView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             shelfBackdrop
-            // 3.3: a sidebar (iDeck, Installed, Install .exe, Stores, Settings) beside the page.
-            HStack(spacing: 0) {
-                sidebar
-                if isUpdatesPresented {
-                    // 3.4: Updates is a tab of its own, beside the library.
-                    UpdatesPage()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 22) {
-                        sectionPage
-                    }
-                    .frame(maxWidth: 1000)
-                    .padding(.horizontal, isCompact ? 14 : 28)
-                    .padding(.top, isCompact ? 16 : 28)
-                    .padding(.bottom, 30)
-                    .frame(maxWidth: .infinity)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    sectionPage
                 }
-                }
+                .frame(maxWidth: 1000)
+                .padding(.horizontal, isCompact ? 14 : 28)
+                .padding(.top, isCompact ? 16 : 28)
+                .padding(.bottom, 22)
+                .frame(maxWidth: .infinity)
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            bottomNavigationBar
+        }
         .sheet(isPresented: $isSettingsPresented, onDismiss: {
+            if selectedTab == .settings { selectedTab = .library }
             if let client = pendingStore {
                 pendingStore = nil
                 coordinator.openStoreClient(client)
@@ -352,7 +300,6 @@ struct WindowsWorkspaceView: View {
         }
         .onAppear {
             epicLibrary.start()
-            Task { await EnigmaCurator.refresh() }
             eaLibrary.start()
         }
         .task(id: gogLibrary.isSignedIn) {

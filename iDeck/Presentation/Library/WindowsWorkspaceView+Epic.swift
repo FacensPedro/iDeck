@@ -77,12 +77,8 @@ extension WindowsWorkspaceView {
                     Button { selectedEpicGame = SelectedEpicGame(id: game.appName) } label: {
                         GOGArtworkView(urls: [game.cover].compactMap { $0 }, fallbackColor: secondaryColor, fill: true)
                             .libraryCoverFrame()
-                            .blur(radius: installed == nil && AntiCheatPolicy.isBlocked(title: game.title, epicAppName: game.appName) ? Self.uninstalledCoverBlur : 0)
                     }
                     .buttonStyle(.plain)
-                    if installed == nil && AntiCheatPolicy.isBlocked(title: game.title, epicAppName: game.appName) {
-                        antiCheatCoverBadge
-                    }
                 }
                 .libraryCoverFrame()
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

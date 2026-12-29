@@ -43,10 +43,6 @@ extension WindowsWorkspaceView {
                         .libraryCoverFrame()
                         .contentShape(Rectangle())
                         .onTapGesture { selectedEAGame = game }
-                        .blur(radius: installed == nil && AntiCheatPolicy.isBlocked(title: game.title) ? Self.uninstalledCoverBlur : 0)
-                    if installed == nil && AntiCheatPolicy.isBlocked(title: game.title) {
-                        antiCheatCoverBadge
-                    }
                 }
                 .libraryCoverFrame()
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

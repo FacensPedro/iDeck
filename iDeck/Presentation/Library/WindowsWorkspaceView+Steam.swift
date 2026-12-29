@@ -15,12 +15,8 @@ extension WindowsWorkspaceView {
                     Button { selectedSteamGame = SelectedSteamGame(game: game) } label: {
                         SteamGameArtworkView(game: game)
                             .libraryCoverFrame()
-                            .blur(radius: !installed && AntiCheatPolicy.isBlocked(title: game.name, steamAppID: game.appID) ? Self.uninstalledCoverBlur : 0)
                     }
                     .buttonStyle(.plain)
-                    if !installed && AntiCheatPolicy.isBlocked(title: game.name, steamAppID: game.appID) {
-                        antiCheatCoverBadge
-                    }
                 }
                 .libraryCoverFrame()
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

@@ -189,6 +189,9 @@ struct GameSessionView: View {
         if status == "Preparing Wine prefix..." || status == "Preparing Windows Environment..." {
             return (0.20, "Preparing Wine prefix")
         }
+        if status == "Preparing JIT..." {
+            return (0.38, "Preparing JIT")
+        }
         if status == "Launching Steam game..." || status == "Launching Steam client..." ||
            status == "Launching Windows app..." {
             return (0.45, "Starting Wine and FEX")

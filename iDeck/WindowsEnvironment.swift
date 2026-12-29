@@ -212,9 +212,6 @@ class WindowsEnvironment {
            !launchArguments.contains(where: { $0.lowercased() == "-nohmd" }) {
             launchArguments.append("-nohmd")
         }
-        if let lighter = UnrealEngine.performanceSwitch(program: binary, arguments: launchArguments) {
-            launchArguments.append(lighter)
-        }
         let architectureTranslator = BoxTranslator()
         // As Madeira's launch: the JIT pool from StikJITHelper, exported, and the
         // debugger detached, before the wineserver and Wine start.
