@@ -120,7 +120,7 @@ enum AVXAuto {
         games.removeAll { $0 == game }
         if games.isEmpty { UserDefaults.standard.removeObject(forKey: key) }
         else { UserDefaults.standard.set(games, forKey: key) }
-        AppLog.record("[avx] \\(game): automatic AVX translation reverted")
+        AppLog.record("[avx] \(game): automatic AVX translation reverted")
     }
 }
 
