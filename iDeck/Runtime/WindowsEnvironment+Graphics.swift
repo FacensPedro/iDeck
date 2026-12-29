@@ -52,21 +52,41 @@ extension WindowsEnvironment {
     /// returns the engine switch for the game's API preference, if any.
     func prepareGraphicsAPI(binary: URL) -> [String] {
         let bits = Self.graphicsAPIs(of: binary)
+        let d3d10 = bits & UInt32(IDECK_API_D3D10) != 0
         let d3d11 = bits & UInt32(IDECK_API_D3D11) != 0
+        let d3d10or11 = d3d10 || d3d11
         let d3d12 = bits & UInt32(IDECK_API_D3D12) != 0
         let d3d12Available = MadeiraBundleIdentity.d3d12Available
         SteamLog.event("[graphics] \(binary.lastPathComponent) uses: \(Self.describeGraphicsAPIs(bits)); "
-                       + "this IPA: D3D11 (DXMT) yes, D3D12 (Madeira) \(d3d12Available ? "yes" : "no")")
-        if d3d12 && !d3d11 && !d3d12Available {
+                       + "this IPA: D3D10/11 (DXMT) yes, D3D12 (Madeira) \(d3d12Available ? "yes" : "no")")
+        if d3d12 && !d3d10or11 && !d3d12Available {
             AppLog.record("[graphics] \(binary.lastPathComponent) needs Direct3D 12, which this IPA cannot run: "
                           + "it was built with the d3d11 profile. Use an IPA built with the unified profile.")
+        }
+        if d3d10or11 && d3d12 {
+            switch sessionGraphicsBackendPreference {
+            case "DXMT", "WineD3D":
+                if let argument = Self.engineAPIArgument(binary: binary, preferD3D12: false) {
+                    SteamLog.event("[graphics] per-game preference: \(sessionGraphicsBackendPreference), passing \(argument)")
+                    return [argument]
+                }
+                AppLog.record("[graphics] \(binary.lastPathComponent) has no recognised engine switch; its own Direct3D selection is retained despite the per-game \(sessionGraphicsBackendPreference) preference.")
+            case "Madeira D3D12", "VKD3D-Proton":
+                if let argument = Self.engineAPIArgument(binary: binary, preferD3D12: true) {
+                    SteamLog.event("[graphics] per-game preference: \(sessionGraphicsBackendPreference), passing \(argument)")
+                    return [argument]
+                }
+                AppLog.record("[graphics] \(binary.lastPathComponent) has no recognised engine switch; its own Direct3D selection is retained despite the per-game D3D12 preference.")
+            default:
+                break
+            }
         }
         // Automatic choice, per game. Wine loads whichever Direct3D the game
         // calls, so only a game able to use both has a choice to make:
         // it keeps its own choice when this IPA runs both, and is switched to
         // Direct3D 11 (DXMT) through its engine when this IPA has no D3D12.
-        guard d3d11 && d3d12 else {
-            SteamLog.event("[graphics] automatic: \(d3d12 ? "Direct3D 12 (Madeira)" : d3d11 ? "Direct3D 11 (DXMT)" : "no D3D11 or D3D12 import detected; runtime selection remains automatic")")
+        guard d3d10or11 && d3d12 else {
+            SteamLog.event("[graphics] automatic: \(d3d12 ? "Direct3D 12 (Madeira)" : d3d10or11 ? "Direct3D 10/11 (DXMT)" : "no D3D11 or D3D12 import detected; runtime selection remains automatic")")
             return []
         }
         guard !d3d12Available else {
