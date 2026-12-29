@@ -15,8 +15,8 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
     var selectedGraphicsBackend: String = "automatic"
 
     private static let allowedFEXKeys: Set<String> = [
-        "FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS", "FEX_MAXINST",
-        "FEX_AVX", "MADEIRA_CPU_COUNT", "MADEIRA_FEX_AVX"
+        "FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS",
+        "MADEIRA_CPU_COUNT", "MADEIRA_FEX_AVX"
     ]
 
     var validatedFEXOptions: [String: String] {
@@ -31,7 +31,7 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
             let name = item.key.lowercased()
             let mode = item.value.lowercased()
             guard name.range(of: #"^[a-z0-9_.-]+$"#, options: .regularExpression) != nil,
-                  ["native", "builtin", "native,builtin", "builtin,native", "disabled"].contains(mode) else { return }
+                  ["native", "builtin", "native,builtin", "builtin,native"].contains(mode) else { return }
             result[name] = mode
         }
     }
