@@ -20,9 +20,15 @@ struct WindowsGameProfileForm: View {
                 DetailPickerRow(title: tr("Code checks"), selection: $profile.codeChecks,
                                 choices: WindowsGameProfile.codeCheckModes,
                                 icon: "checkmark.shield.fill", iconColor: .orange)
-                DetailButtonRow(title: tr("Reset to Recommended"), systemImage: "arrow.counterclockwise",
-                                showsDivider: false) {
+                DetailButtonRow(title: tr("Reset to Recommended"), systemImage: "arrow.counterclockwise") {
                     GameRecommendations.applySwitches(for: profile.id, to: &profile)
+                }
+                DetailButtonRow(title: tr("Restore Default Profile"), systemImage: "arrow.uturn.backward",
+                                showsDivider: false) {
+                    let id = profile.id
+                    let title = profile.title
+                    let artwork = profile.artworkFilename
+                    profile = WindowsGameProfile(id: id, title: title, artworkFilename: artwork)
                 }
             }
             DetailCard(title: tr("Performance")) {
@@ -41,7 +47,17 @@ struct WindowsGameProfileForm: View {
                                 icon: "bolt.fill", iconColor: .yellow)
             }
             DetailCard(title: tr("Runtime overrides"), footer: tr("Overrides apply only to this game's Wine process. Unsupported Wine builds and unverified libraries are not loaded.")) {
-                TextField(tr("Wine build ID (bundled by default)"), text: $profile.runtime.wineBuildID)
+                DetailValueRow(title: tr("Detected architecture"),
+                               value: profile.runtime.detectedArchitecture.uppercased(),
+                               icon: "cpu", iconColor: .blue)
+                DetailValueRow(title: tr("Detected APIs"),
+                               value: profile.runtime.detectedGraphicsAPIs.isEmpty
+                                    ? tr("Not scanned") : profile.runtime.detectedGraphicsAPIs.joined(separator: ", "),
+                               icon: "rectangle.3.group", iconColor: .teal)
+                DetailValueRow(title: tr("Selected backend"),
+                               value: profile.runtime.selectedGraphicsBackend,
+                               icon: "display", iconColor: .indigo)
+                TextField(tr("Wine build ID (bundled is currently available)"), text: $profile.runtime.wineBuildID)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .foregroundColor(.white)
