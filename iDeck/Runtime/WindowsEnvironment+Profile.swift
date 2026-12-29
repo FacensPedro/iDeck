@@ -6,7 +6,21 @@ import Darwin
 import UIKit
 
 extension WindowsEnvironment {
+    func clearPreviousProfileDLLOverrides() {
+        guard !sessionProfileDLLOverrideNames.isEmpty else { return }
+        let current = getenv("WINEDLLOVERRIDES").map { String(cString: $0) } ?? ""
+        let retained = current.split(separator: ";").filter { entry in
+            let name = entry.split(separator: "=", maxSplits: 1).first.map(String.init)?.lowercased() ?? ""
+            return !sessionProfileDLLOverrideNames.contains(name)
+        }
+        let value = retained.joined(separator: ";")
+        if value.isEmpty { unsetenv("WINEDLLOVERRIDES") }
+        else { setenv("WINEDLLOVERRIDES", value, 1) }
+        sessionProfileDLLOverrideNames.removeAll()
+    }
+
     func applyGameProfile(_ profile: WindowsGameProfile) {
+        sessionProfileID = profile.id
         applyMadeiraLaunchEnvironment(profile)
         Self.applyGameLanguage(profileID: profile.id)
         // A previous Madeira Dock launch leaves its host switches in the
@@ -40,6 +54,46 @@ extension WindowsEnvironment {
         }
         UserDefaults.standard.set(profile.id, forKey: FullCodeChecksAuto.lastGameKey)
         sessionJITPoolMiB = profile.jitPoolMiB
+        // Clear profile-owned process variables before applying the next game's settings.
+        // applyMadeiraLaunchEnvironment above owns the profile's x87 and CPU
+        // defaults. Clear only optional custom switches here so those defaults
+        // cannot be accidentally erased by an empty override dictionary.
+        for key in ["FEX_SMCCHECKS"] {
+            unsetenv(key)
+        }
+        for (key, value) in profile.runtime.validatedFEXOptions {
+            setenv(key, value, 1)
+        }
+        var profileOverrides = profile.runtime.validatedDLLOverrides
+        // The backend preference supplies defaults; explicit per-DLL overrides win.
+        if profile.runtime.graphicsBackendPreference == "WineD3D" {
+            for name in ["d3d10core", "d3d11", "dxgi"] where profileOverrides[name] == nil {
+                profileOverrides[name] = "builtin"
+            }
+        } else if profile.runtime.graphicsBackendPreference == "DXMT" {
+            for name in ["d3d10core", "d3d11", "dxgi"] where profileOverrides[name] == nil {
+                profileOverrides[name] = "native"
+            }
+        }
+        var mergedOverrides: [String: String] = [:]
+        for entry in sessionBaseDLLOverrides.split(separator: ";") {
+            let parts = entry.split(separator: "=", maxSplits: 1).map(String.init)
+            if parts.count == 2 { mergedOverrides[parts[0].lowercased()] = parts[1].lowercased() }
+        }
+        for (name, mode) in profileOverrides { mergedOverrides[name] = mode }
+        sessionProfileDLLOverrideNames = Set(profileOverrides.keys)
+        if mergedOverrides.isEmpty {
+            unsetenv("WINEDLLOVERRIDES")
+        } else {
+            let value = mergedOverrides.keys.sorted().map { "\($0)=\(mergedOverrides[$0]!)" }.joined(separator: ";")
+            setenv("WINEDLLOVERRIDES", value, 1)
+        }
+        if profile.runtime.wineBuildID != "bundled" {
+            SteamLog.event("[wine-launch] requested Wine build \(profile.runtime.wineBuildID) is not installed; using the bundled Wine build")
+        }
+        if !profile.runtime.additionalLibraries.isEmpty {
+            SteamLog.event("[wine-launch] profile lists additional libraries; installation is not automatic until each package's ABI and licence are verified")
+        }
         // Detailed logs without the tools that slow a game. MADEIRA_QUIET keeps the
         // PC sampler (it suspends the game thread ~500 times a second) and the
         // per-present lines off; Wine's ERR lines and boot logging are not affected by
@@ -51,6 +105,12 @@ extension WindowsEnvironment {
         setenv("MONO_LOG_LEVEL", "warning", 0)
         sessionVulkanMode = profile.vulkanMode
         sessionD3D12Renderer = profile.d3d12Renderer
+        sessionGraphicsBackendPreference = profile.runtime.graphicsBackendPreference
+        if sessionGraphicsBackendPreference == "Madeira D3D12" {
+            sessionD3D12Renderer = "Madeira D3D12"
+        } else if sessionGraphicsBackendPreference == "VKD3D-Proton" {
+            sessionD3D12Renderer = "VKD3D-Proton"
+        }
         sessionOpenGLBackend = profile.openGLBackend
         setenv("IDECK_DISPLAY_SCALING", RuntimeConfiguration.SurfaceMode(saved: profile.surfaceScaling).rawValue, 1)
         // 3.1: always automatic. The choices (in Settings and on each game's page) are
