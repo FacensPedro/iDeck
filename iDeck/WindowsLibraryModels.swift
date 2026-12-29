@@ -3,6 +3,59 @@ import Combine
 import UIKit
 import ImageIO
 
+struct WindowsGameRuntimeSettings: Codable, Equatable {
+    var wineBuildID: String = "bundled"
+    var fexOptions: [String: String] = [:]
+    var dllOverrides: [String: String] = [:]
+    var additionalLibraries: [String] = []
+    var memoryLimitMiB: Int = 0
+    var detectedArchitecture: String = "unknown"
+    var detectedGraphicsAPIs: [String] = []
+    var detectedDirectX: String = "automatic"
+    var selectedGraphicsBackend: String = "automatic"
+
+    private static let allowedFEXKeys: Set<String> = [
+        "FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS", "FEX_MAXINST",
+        "FEX_AVX", "MADEIRA_CPU_COUNT", "MADEIRA_FEX_AVX"
+    ]
+
+    var validatedFEXOptions: [String: String] {
+        fexOptions.filter { key, value in
+            Self.allowedFEXKeys.contains(key) && value.count <= 64
+                && value.range(of: #"^[A-Za-z0-9_.-]+$"#, options: .regularExpression) != nil
+        }
+    }
+
+    var validatedDLLOverrides: [String: String] {
+        dllOverrides.reduce(into: [:]) { result, item in
+            let name = item.key.lowercased()
+            let mode = item.value.lowercased()
+            guard name.range(of: #"^[a-z0-9_.-]+$"#, options: .regularExpression) != nil,
+                  ["native", "builtin", "native,builtin", "builtin,native", "disabled"].contains(mode) else { return }
+            result[name] = mode
+        }
+    }
+
+    var fexOptionsText: String {
+        get { fexOptions.keys.sorted().map { "\($0)=\(fexOptions[$0] ?? "")" }.joined(separator: "\n") }
+        set { fexOptions = Self.parseAssignments(newValue) }
+    }
+
+    var dllOverridesText: String {
+        get { dllOverrides.keys.sorted().map { "\($0)=\(dllOverrides[$0] ?? "")" }.joined(separator: "\n") }
+        set { dllOverrides = Self.parseAssignments(newValue) }
+    }
+
+    private static func parseAssignments(_ text: String) -> [String: String] {
+        Dictionary(text.split(whereSeparator: \.isNewline).compactMap { line -> (String, String)? in
+            let parts = line.split(separator: "=", maxSplits: 1).map(String.init)
+            guard parts.count == 2 else { return nil }
+            return (parts[0].trimmingCharacters(in: .whitespaces),
+                    parts[1].trimmingCharacters(in: .whitespaces))
+        }, uniquingKeysWith: { _, newest in newest })
+    }
+}
+
 struct WindowsGameProfile: Codable, Equatable, Identifiable {
     var id: String
     var title: String
@@ -88,9 +141,10 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
     static let codeCheckModes = ["Automatic", "Fast", "Compatible"]
     var artworkFilename: String? = nil
     var updatedAt: Date = Date()
+    var runtime: WindowsGameRuntimeSettings = WindowsGameRuntimeSettings()
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, arguments, resolution, surfaceScaling, graphicsAPI, controllerAPI, metalFXEnabled, fpsLimit, avxEnabled, keepChildProcessesRunning, artworkFilename, updatedAt, vulkanMode, openGLBackend, useRecommended, launchThroughSteam, codeChecks, d3d12Renderer, reducedX87, cpuCount, jitPoolMiB, anisotropyLimit, frameGeneration, metalFXPerformance, reportNVIDIA, fastSync, resolutionDefaults
+        case id, title, arguments, resolution, surfaceScaling, graphicsAPI, controllerAPI, metalFXEnabled, fpsLimit, avxEnabled, keepChildProcessesRunning, artworkFilename, updatedAt, vulkanMode, openGLBackend, useRecommended, launchThroughSteam, codeChecks, d3d12Renderer, reducedX87, cpuCount, jitPoolMiB, anisotropyLimit, frameGeneration, metalFXPerformance, reportNVIDIA, fastSync, resolutionDefaults, runtime
     }
 
     static let vulkanModes = ["Automatic", "On", "Off"]
@@ -156,6 +210,7 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
         metalFXPerformance = (try? values.decodeIfPresent(Bool.self, forKey: .metalFXPerformance)) ?? false
         reportNVIDIA = (try? values.decodeIfPresent(Bool.self, forKey: .reportNVIDIA)) ?? false
         fastSync = (try? values.decodeIfPresent(Bool.self, forKey: .fastSync)) ?? true
+        runtime = (try? values.decodeIfPresent(WindowsGameRuntimeSettings.self, forKey: .runtime)) ?? WindowsGameRuntimeSettings()
     }
 }
 
