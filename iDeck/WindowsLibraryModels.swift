@@ -661,6 +661,10 @@ final class WindowsLibraryStore: ObservableObject {
 
     func removeProfile(for id: String) {
         profiles.removeValue(forKey: id)
+        for field in ["architecture", "apis", "directx", "backend"] {
+            UserDefaults.standard.removeObject(forKey: WindowsGameRuntimeSettings.detectionKey(field, profileID: id))
+        }
+        UserDefaults.standard.removeObject(forKey: DependencyCheck.profileKey(id))
         persistProfiles()
     }
 
