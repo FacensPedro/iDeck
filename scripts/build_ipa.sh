@@ -256,7 +256,7 @@ if [[ -n "${IDECK_WINE_LINUX_DIR:-}" ]]; then
     codesign --force --sign - --timestamp=none "$APP/Frameworks/$name.framework"
   done
   cp LICENSES/WineLinux-NOTICE.txt "$APP/WineLinux-NOTICE.txt"
-  cp LICENSE "$APP/WineLinux-GPL-3.0.txt"
+  cp LICENSES/Madeira-COPYING "$APP/WineLinux-GPL-3.0.txt"
 fi
 
 VPN_EXE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/PlugIns/VPNExtension.appex/Info.plist")"
