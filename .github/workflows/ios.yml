@@ -481,9 +481,8 @@ jobs:
       IDECK_BUNDLE_WINE_MONO: '0'
       IDECK_BUNDLE_VCRUNTIME: '0'
       # The profile (always unified): DXMT + Madeira D3D12 ("d3d12" payload).
-      # The Wine Linux variant leaves out D3D12 and Apple's converter (see build_ipa.sh).
-      IDECK_GRAPHICS_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.wine_linux && 'd3d11' || 'unified' }}
-      IDECK_MADEIRA_GRAPHICS: ${{ github.event_name == 'workflow_dispatch' && inputs.wine_linux && 'd3d11' || 'd3d12' }}
+      IDECK_GRAPHICS_PROFILE: unified
+      IDECK_MADEIRA_GRAPHICS: d3d12
       IDECK_ACCEPT_METAL_CONVERTER_LICENSE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.accept_converter_license) || (github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
 
     steps:
@@ -516,6 +515,13 @@ jobs:
           print(f"Verified manual release request v{version} matches the project version.")
           PY
 
+
+      # The Wine Linux variant leaves out D3D12 and Apple's converter (see build_ipa.sh).
+      - name: Use the D3D11 profile for the Wine Linux variant
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.wine_linux }}
+        run: |
+          echo "IDECK_GRAPHICS_PROFILE=d3d11" >> "$GITHUB_ENV"
+          echo "IDECK_MADEIRA_GRAPHICS=d3d11" >> "$GITHUB_ENV"
 
       - name: Setup Xcode
         uses: maxim-lobanov/setup-xcode@v1
