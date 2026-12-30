@@ -349,34 +349,6 @@ extension WindowsEnvironment {
             }
         }
     }
-}
-
-/// Games able to use Direct3D 11 and 12 whose Direct3D 12 session (madeira-d3d12)
-/// failed: their engine switch selects Direct3D 11 (DXMT) at every later launch. Kept by
-/// program path (the last 64), in UserDefaults under `key`.
-enum D3D12Fallback {
-    static let key = "graphics.d3d12Fallback.v1"
-    /// The Wine log line of a session that loaded Direct3D 12 (trace+loaddll), lower-cased.
-    static let loadedMarker = "d3d12.dll\" at"
-
-    static func isOn(_ binary: URL) -> Bool {
-        (UserDefaults.standard.stringArray(forKey: key) ?? []).contains(binary.path)
-    }
-
-    /// After a failed session: records the program when it can use both APIs, ran on
-    /// Direct3D 12 and has a switch to leave it. Returns whether it was recorded now.
-    @discardableResult
-    static func note(_ binary: URL, loadedD3D12: Bool) -> Bool {
-        guard loadedD3D12, !isOn(binary) else { return false }
-        let bits = WindowsEnvironment.graphicsAPIs(of: binary)
-        guard bits & UInt32(IDECK_API_D3D11) != 0, bits & UInt32(IDECK_API_D3D12) != 0,
-              WindowsEnvironment.engineAPIArgument(binary: binary, preferD3D12: false) != nil else { return false }
-        var list = UserDefaults.standard.stringArray(forKey: key) ?? []
-        list.append(binary.path)
-        UserDefaults.standard.set(Array(list.suffix(64)), forKey: key)
-        SteamLog.event("[graphics] \(binary.lastPathComponent): its Direct3D 12 session failed; Direct3D 11 (DXMT) from the next launch")
-        return true
-    }
 
     /// Saves what the game's program imports (architecture, graphics APIs, the backend
     /// that serves them) for the game's settings page.
@@ -412,5 +384,33 @@ enum D3D12Fallback {
         UserDefaults.standard.set(apis, forKey: WindowsGameRuntimeSettings.detectionKey("apis", profileID: sessionProfileID))
         UserDefaults.standard.set(directX, forKey: WindowsGameRuntimeSettings.detectionKey("directx", profileID: sessionProfileID))
         UserDefaults.standard.set(backend, forKey: WindowsGameRuntimeSettings.detectionKey("backend", profileID: sessionProfileID))
+    }
+}
+
+/// Games able to use Direct3D 11 and 12 whose Direct3D 12 session (madeira-d3d12)
+/// failed: their engine switch selects Direct3D 11 (DXMT) at every later launch. Kept by
+/// program path (the last 64), in UserDefaults under `key`.
+enum D3D12Fallback {
+    static let key = "graphics.d3d12Fallback.v1"
+    /// The Wine log line of a session that loaded Direct3D 12 (trace+loaddll), lower-cased.
+    static let loadedMarker = "d3d12.dll\" at"
+
+    static func isOn(_ binary: URL) -> Bool {
+        (UserDefaults.standard.stringArray(forKey: key) ?? []).contains(binary.path)
+    }
+
+    /// After a failed session: records the program when it can use both APIs, ran on
+    /// Direct3D 12 and has a switch to leave it. Returns whether it was recorded now.
+    @discardableResult
+    static func note(_ binary: URL, loadedD3D12: Bool) -> Bool {
+        guard loadedD3D12, !isOn(binary) else { return false }
+        let bits = WindowsEnvironment.graphicsAPIs(of: binary)
+        guard bits & UInt32(IDECK_API_D3D11) != 0, bits & UInt32(IDECK_API_D3D12) != 0,
+              WindowsEnvironment.engineAPIArgument(binary: binary, preferD3D12: false) != nil else { return false }
+        var list = UserDefaults.standard.stringArray(forKey: key) ?? []
+        list.append(binary.path)
+        UserDefaults.standard.set(Array(list.suffix(64)), forKey: key)
+        SteamLog.event("[graphics] \(binary.lastPathComponent): its Direct3D 12 session failed; Direct3D 11 (DXMT) from the next launch")
+        return true
     }
 }
