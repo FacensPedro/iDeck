@@ -14,9 +14,9 @@ permissions:
 
 jobs:
   libraries:
-    name: Engine libraries and ObeliskCore.framework for iOS
+    name: Engine libraries and frameworks for iOS
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v5
       - uses: maxim-lobanov/setup-xcode@v1
@@ -29,5 +29,36 @@ jobs:
           done
           # Mesa's code generators, run by meson's own Python.
           python3 -m pip install --break-system-packages mako pyyaml packaging
+      # The same LLVM 15 for iOS that iOS Build compiles, shared through its cache.
+      - name: Restore the iOS LLVM toolchain
+        id: toolchains
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            vendor/Madeira/toolchains/llvm-mingw-20260421-ucrt-macos-universal
+            vendor/Madeira/toolchains/llvm-ios-build
+          key: madeira-toolchains-v2-xcode27-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/prepare_madeira_toolchains.sh', 'scripts/llvm_ios_sdk.py') }}
+          restore-keys: |
+            madeira-toolchains-v2-xcode27-${{ runner.os }}-${{ runner.arch }}-
+      - name: Prepare the iOS LLVM toolchain
+        run: |
+          mkdir -p vendor/Madeira
+          bash scripts/prepare_madeira_toolchains.sh
+      - name: Save the iOS LLVM toolchain
+        if: ${{ steps.toolchains.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            vendor/Madeira/toolchains/llvm-mingw-20260421-ucrt-macos-universal
+            vendor/Madeira/toolchains/llvm-ios-build
+          key: ${{ steps.toolchains.outputs.cache-primary-key }}
       - name: Build from the pinned sources
-        run: bash scripts/build_wine_linux_engine.sh "$RUNNER_TEMP/wine-linux"
+        run: |
+          IDECK_LLVM_IOS="$PWD/vendor/Madeira/toolchains/llvm-ios-build" \
+            bash scripts/build_wine_linux_engine.sh "$RUNNER_TEMP/wine-linux"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wine-linux-frameworks
+          path: |
+            ${{ runner.temp }}/wine-linux/build/core-ios/ObeliskCore.framework
+            ${{ runner.temp }}/wine-linux/build/DXMTNative.framework
