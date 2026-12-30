@@ -52,6 +52,8 @@ jobs:
             vendor/Madeira/toolchains/llvm-mingw-20260421-ucrt-macos-universal
             vendor/Madeira/toolchains/llvm-ios-build
           key: ${{ steps.toolchains.outputs.cache-primary-key }}
+      - name: Install the Metal shader compiler
+        run: xcrun -sdk iphoneos metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
       - name: Build from the pinned sources
         run: |
           IDECK_LLVM_IOS="$PWD/vendor/Madeira/toolchains/llvm-ios-build" \
