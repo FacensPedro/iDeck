@@ -448,7 +448,11 @@ final class WindowsLibraryStore: ObservableObject {
     func profileID(for url: URL) -> String {
         // Use the canonical executable path, not only its basename: two unrelated
         // games commonly ship Game.exe and must never share a profile.
+        // iOS renames the app's container folders (UUIDs) on every install, so they
+        // are left out: the game keeps its profile after an update.
         let path = url.resolvingSymlinksInPath().standardizedFileURL.path.lowercased()
+            .replacingOccurrences(of: "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+                                  with: "*", options: .regularExpression)
         let token = Data(path.utf8).base64EncodedString()
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "+", with: "-")

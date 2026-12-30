@@ -66,13 +66,10 @@ extension WindowsEnvironment {
         }
         var profileOverrides = profile.runtime.validatedDLLOverrides
         // The backend preference supplies defaults; explicit per-DLL overrides win.
-        if profile.runtime.graphicsBackendPreference == "WineD3D" {
+        // DXMT is this runtime's builtin d3d11: "native" would refuse to load it.
+        if ["DXMT", "WineD3D"].contains(profile.runtime.graphicsBackendPreference) {
             for name in ["d3d10core", "d3d11", "dxgi"] where profileOverrides[name] == nil {
                 profileOverrides[name] = "builtin"
-            }
-        } else if profile.runtime.graphicsBackendPreference == "DXMT" {
-            for name in ["d3d10core", "d3d11", "dxgi"] where profileOverrides[name] == nil {
-                profileOverrides[name] = "native"
             }
         }
         var mergedOverrides: [String: String] = [:]

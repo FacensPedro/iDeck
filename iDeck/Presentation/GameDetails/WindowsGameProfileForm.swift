@@ -7,6 +7,10 @@ import SwiftUI
 /// launch arguments, controls, graphics and display.
 struct WindowsGameProfileForm: View {
     @Binding var profile: WindowsGameProfile
+
+    private static func libraryIDs(_ text: String) -> [String] {
+        text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
     @ObservedObject private var input = InputManager.shared
     @AppStorage("controllerLeftSensitivity") private var leftSensitivity = 1.0
     @AppStorage("controllerRightSensitivity") private var rightSensitivity = 1.0
@@ -86,29 +90,28 @@ struct WindowsGameProfileForm: View {
                     .frame(minHeight: 46)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(tr("FEX options (KEY=VALUE, one per line)")).font(.caption).foregroundColor(.secondary)
-                    TextEditor(text: $profile.runtime.fexOptionsText)
-                        .frame(minHeight: 76)
-                        .scrollContentBackground(.hidden)
-                        .foregroundColor(.white)
+                    DraftTextInput(value: $profile.runtime.fexOptionsText, multiline: true) {
+                        var copy = WindowsGameRuntimeSettings()
+                        copy.fexOptionsText = $0
+                        return copy.fexOptionsText
+                    }
                 }
                 .padding(.horizontal, 12)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(tr("DLL overrides (name=native/builtin, one per line)")).font(.caption).foregroundColor(.secondary)
-                    TextEditor(text: $profile.runtime.dllOverridesText)
-                        .frame(minHeight: 76)
-                        .scrollContentBackground(.hidden)
-                        .foregroundColor(.white)
+                    DraftTextInput(value: $profile.runtime.dllOverridesText, multiline: true) {
+                        var copy = WindowsGameRuntimeSettings()
+                        copy.dllOverridesText = $0
+                        return copy.dllOverridesText
+                    }
                 }
                 .padding(.horizontal, 12)
-                TextField(tr("Additional library package IDs, comma-separated"), text: Binding(
+                DraftTextInput(title: tr("Additional library package IDs, comma-separated"),
+                               value: Binding(
                     get: { profile.runtime.additionalLibraries.joined(separator: ", ") },
-                    set: { profile.runtime.additionalLibraries = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty } }
-                ))
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .foregroundColor(.white)
+                    set: { profile.runtime.additionalLibraries = Self.libraryIDs($0) }
+                )) { Self.libraryIDs($0).joined(separator: ", ") }
                     .padding(.horizontal, 16)
-                    .frame(minHeight: 46)
             }
             DetailCard(title: tr("Launch arguments")) {
                 TextField(tr("Example: -windowed"), text: $profile.arguments)
@@ -186,5 +189,36 @@ struct ControllerSliderRow: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+    }
+}
+
+/// Keeps what is being typed. The setting only stores complete entries, so binding
+/// the field to it directly erased a line before its "=" could be typed.
+private struct DraftTextInput: View {
+    var title = ""
+    @Binding var value: String
+    var multiline = false
+    /// What `value` reads back as after storing a text.
+    let stored: (String) -> String
+    @State private var draft = ""
+
+    var body: some View {
+        Group {
+            if multiline {
+                TextEditor(text: $draft)
+                    .frame(minHeight: 76)
+                    .scrollContentBackground(.hidden)
+            } else {
+                TextField(title, text: $draft)
+                    .frame(minHeight: 46)
+            }
+        }
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .foregroundColor(.white)
+        .onAppear { draft = value }
+        .onChange(of: draft) { _, text in if stored(text) != value { value = text } }
+        // A change from outside (Restore Default Profile).
+        .onChange(of: value) { _, new in if stored(draft) != new { draft = new } }
     }
 }

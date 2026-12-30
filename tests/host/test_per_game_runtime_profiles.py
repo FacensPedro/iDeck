@@ -27,6 +27,14 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         self.assertIn("resolvingSymlinksInPath().standardizedFileURL.path.lowercased()", models)
         self.assertIn("let legacyID = \"windows:\" + url.lastPathComponent.lowercased()", models)
 
+    def test_profiles_survive_updates_and_fields_keep_drafts(self):
+        models = self.read("iDeck/WindowsLibraryModels.swift")
+        self.assertIn('with: "*", options: .regularExpression', models)
+        runtime = self.read("iDeck/Runtime/WindowsEnvironment+Profile.swift")
+        self.assertNotIn('profileOverrides[name] = "native"', runtime)
+        form = self.read("iDeck/Presentation/GameDetails/WindowsGameProfileForm.swift")
+        self.assertIn("DraftTextInput(value: $profile.runtime.fexOptionsText", form)
+
     def test_runtime_applies_only_allowlisted_per_game_environment(self):
         runtime = self.read("iDeck/Runtime/WindowsEnvironment+Profile.swift")
         self.assertIn("profile.runtime.validatedFEXOptions", runtime)
