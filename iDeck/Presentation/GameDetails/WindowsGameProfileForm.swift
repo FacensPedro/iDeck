@@ -8,8 +8,13 @@ import SwiftUI
 struct WindowsGameProfileForm: View {
     @Binding var profile: WindowsGameProfile
 
-    private static func libraryIDs(_ text: String) -> [String] {
-        text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    private func library(_ id: String) -> Binding<Bool> {
+        Binding(
+            get: { profile.runtime.additionalLibraries.contains(id) },
+            set: { on in
+                profile.runtime.additionalLibraries.removeAll { $0 == id }
+                if on { profile.runtime.additionalLibraries.append(id) }
+            })
     }
     @ObservedObject private var input = InputManager.shared
     @AppStorage("controllerLeftSensitivity") private var leftSensitivity = 1.0
@@ -106,12 +111,14 @@ struct WindowsGameProfileForm: View {
                     }
                 }
                 .padding(.horizontal, 12)
-                DraftTextInput(title: tr("Additional library package IDs, comma-separated"),
-                               value: Binding(
-                    get: { profile.runtime.additionalLibraries.joined(separator: ", ") },
-                    set: { profile.runtime.additionalLibraries = Self.libraryIDs($0) }
-                )) { Self.libraryIDs($0).joined(separator: ", ") }
+                Text(tr("Extra libraries, downloaded from Microsoft and put next to the game at its next start."))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
                     .padding(.horizontal, 16)
+                ForEach(AutoDLLManager.packages, id: \.id) { item in
+                    DetailToggleRow(title: item.title, isOn: library(item.id),
+                                    icon: "shippingbox.fill", iconColor: .brown)
+                }
             }
             DetailCard(title: tr("Launch arguments")) {
                 TextField(tr("Example: -windowed"), text: $profile.arguments)

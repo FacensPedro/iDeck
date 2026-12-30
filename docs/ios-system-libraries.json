@@ -264,8 +264,8 @@
       "top_api": [
         "DispatchQueue",
         "dispatch_get_main_queue",
-        "dispatch_async",
         "DispatchSemaphore",
+        "dispatch_async",
         "DispatchSource"
       ],
       "used": true,
@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 151,
+      "files": 152,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,

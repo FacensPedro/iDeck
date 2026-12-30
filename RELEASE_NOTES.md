@@ -8,6 +8,8 @@
 - Initial Setup includes the Wine runtime installation and validation step.
 - Settings can download Wine Gecko on any network.
 - Installers that look for Visual C++ 2010, 2012 or 2013 now see them as installed.
+- A game's page can use WineMetalGL for OpenGL (experimental) and add Microsoft DirectX libraries.
+- iDeck now finds the program Steam starts for a game, and uses it for DLL checks and Direct3D choices.
 
 ### Version
 - Updated the application version to 0.2.0 (build 200).

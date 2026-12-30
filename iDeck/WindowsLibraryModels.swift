@@ -189,7 +189,7 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
     }
 
     static let vulkanModes = ["Automatic", "On", "Off"]
-    static let openGLBackends = ["Automatic", "Desktop OpenGL", "OpenGL ES"]
+    static let openGLBackends = ["Automatic", "Desktop OpenGL", "WineMetalGL", "OpenGL ES"]
 
     init(id: String, title: String, arguments: String = "", resolution: String = "1280x720", surfaceScaling: String = "fit", graphicsAPI: String = "Automatic", controllerAPI: String = "Automatic", metalFXEnabled: Bool = false, fpsLimit: String = "30", avxEnabled: Bool = false, keepChildProcessesRunning: Bool = false, artworkFilename: String? = nil, updatedAt: Date = Date(), vulkanMode: String = "Automatic", openGLBackend: String = "Automatic") {
         self.id = id
@@ -672,6 +672,7 @@ final class WindowsLibraryStore: ObservableObject {
             UserDefaults.standard.removeObject(forKey: WindowsGameRuntimeSettings.detectionKey(field, profileID: id))
         }
         UserDefaults.standard.removeObject(forKey: DependencyCheck.profileKey(id))
+        UserDefaults.standard.removeObject(forKey: SteamGameProcess.key(id))
         persistProfiles()
     }
 

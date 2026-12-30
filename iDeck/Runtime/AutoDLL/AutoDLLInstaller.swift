@@ -118,6 +118,49 @@ extension AutoDLLManager {
         return line
     }
 
+    /// Copies the packages the game's page asks for next to its program, downloading
+    /// their component from its publisher first. Files already there are left alone,
+    /// and every copy is recorded, so Undo automatic DLLs removes it. Not for the
+    /// main thread.
+    static func installPackages(_ ids: [String], program: URL) {
+        let wanted = packages.filter { item in ids.contains { $0.lowercased() == item.id } }
+        let unknown = ids.filter { id in !packages.contains { $0.id == id.lowercased() } }
+        if !unknown.isEmpty {
+            AppLog.record("[auto-dll] unknown library package: " + unknown.joined(separator: ", "))
+        }
+        guard !wanted.isEmpty, let machine = DependencyCheck.read(program)?.machine else { return }
+        let architecture: UInt16 = machine == 0x014C ? 0x014C : 0x8664
+        let fm = FileManager.default
+        let folder = program.deletingLastPathComponent()
+        var copied: [String] = []
+        for item in wanted {
+            if !isCached(item.component) {
+                let done = DispatchSemaphore(value: 0)
+                Task.detached(priority: .userInitiated) {
+                    do { try await prepare(item.component) } catch {
+                        AppLog.record("[auto-dll] \(item.component.title): download failed: \(error.localizedDescription)")
+                    }
+                    done.signal()
+                }
+                _ = done.wait(timeout: .now() + 180)
+            }
+            guard isCached(item.component) else {
+                AppLog.record("[auto-dll] \(item.id): not downloaded yet; installed at a later start")
+                continue
+            }
+            for name in item.dlls {
+                let source = cacheFolder(item.component, machine: architecture).appendingPathComponent(name + ".dll")
+                let target = folder.appendingPathComponent(name + ".dll")
+                guard !fm.fileExists(atPath: target.path), isValidDLL(source, machine: architecture),
+                      (try? fm.copyItem(at: source, to: target)) != nil else { continue }
+                copied.append(target.path)
+            }
+        }
+        guard !copied.isEmpty else { return }
+        saveLedger(ledger() + [Installed(program: program.path, files: copied, date: Date())])
+        AppLog.record("[auto-dll] \(program.lastPathComponent): \(copied.count) package DLL(s) installed")
+    }
+
     /// The program the last launch checked, for a failed start's Wine log.
     nonisolated(unsafe) static var lastProgram: URL?
 

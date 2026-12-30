@@ -61,10 +61,11 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
     def test_store_and_standalone_launches_persist_detected_runtime_metadata(self):
         environment = self.read("iDeck/WindowsEnvironment.swift")
         models = self.read("iDeck/WindowsLibraryModels.swift")
-        self.assertIn('WindowsGameRuntimeSettings.detectionKey("architecture"', environment)
-        self.assertIn('WindowsGameRuntimeSettings.detectionKey("apis"', environment)
+        graphics = self.read("iDeck/Runtime/WindowsEnvironment+Graphics.swift")
+        self.assertIn('WindowsGameRuntimeSettings.detectionKey("architecture"', graphics)
+        self.assertIn('WindowsGameRuntimeSettings.detectionKey("apis"', graphics)
         self.assertIn('let isRuntimeHelper = ["dockhost.exe", "cmd.exe"]', environment)
-        self.assertIn("profileID: isRuntimeHelper ? nil : self.sessionProfileID", environment)
+        self.assertIn("profileID: subject == nil || self.sessionProfileID.isEmpty ? nil : self.sessionProfileID", environment)
         self.assertIn("overlayRuntimeDetection(on: &profile)", models)
         self.assertIn("overlayRuntimeDetection(on: &saved)", models)
 
@@ -82,7 +83,7 @@ class PerGameRuntimeProfileTests(unittest.TestCase):
         self.assertIn("Restore Default Profile", form)
         self.assertIn("$profile.runtime.fexOptionsText", form)
         self.assertIn("$profile.runtime.dllOverridesText", form)
-        self.assertIn("Additional library package IDs", form)
+        self.assertIn("AutoDLLManager.packages", form)
         self.assertIn("$profile.runtime.graphicsBackendPreference", form)
         self.assertIn("profile.runtime.missingDependencies.joined(separator: \", \")", form)
 

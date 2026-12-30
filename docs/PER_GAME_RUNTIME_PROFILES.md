@@ -15,8 +15,9 @@ read as a migration fallback and is rewritten under the new identity when saved.
 - Wine build identifier (the current iDeck IPA only ships the bundled Wine build).
 - Allow-listed FEX/Madeira environment overrides.
 - Wine DLL overrides, validated before being emitted as `WINEDLLOVERRIDES`.
-- Additional library package identifiers (metadata only until a verified installer
-  and ABI/licence manifest exists).
+- Additional library packages (D3DX9, D3DX10, D3DX11, HLSL compiler, X3DAudio,
+  XAPOFX), taken from Microsoft's DirectX End-User Runtime (June 2010), downloaded
+  from Microsoft and copied next to the game's program.
 - Missing DLLs and wrong-architecture dependencies reported by the existing PE
   dependency scanner, persisted against the active game profile.
 - Soft memory planning budget in MiB.
@@ -33,10 +34,12 @@ graphics imports. It records x86/x64/ARM64EC, Direct3D/OpenGL imports and the
 corresponding backend classification. The standalone library path also writes the
 detected values into the profile JSON; direct store launch paths persist them in
 profile-keyed metadata that is overlaid when the profile is reopened. Madeira Dock's
-Steam path starts `DockHost.exe` or `cmd.exe`, not the final game executable; those
-helper processes are deliberately excluded so they cannot overwrite a game's profile
-with the host's architecture or dependencies. Detecting the final Steam child process
-remains a separate integration task. The actual backend remains governed by the
+Steam path starts `DockHost.exe` or `cmd.exe`, not the final game executable. iDeck
+reads the child processes Wine logs (`NtCreateUserProcess`), takes the one in the
+game's install folder (Unreal's `-Shipping` program first, crash reporters and setup
+helpers left out) and records its architecture and APIs. From the next start on, the
+library packages, the DLL check and the Direct3D routing use that program; the first
+start of a game does not know it yet. The actual backend remains governed by the
 installed runtime and Wine DLL loading:
 
 - D3D9: WineD3D.
@@ -46,8 +49,11 @@ installed runtime and Wine DLL loading:
 
 A profile's backend preference can route D3D10/11 through DXMT or WineD3D and can
 prefer one of the available D3D12 renderers when the game's engine exposes a known
-API-selection argument. If no safe engine switch exists, iDeck logs the limitation and
-leaves the game's own selection unchanged. Explicit per-DLL overrides take precedence.
+API-selection argument. With no engine switch, a game that uses both Direct3D 11 and 12
+and should run on 11 gets `d3d12.dll` turned off for the session, but only when neither
+its program nor a library next to it imports `d3d12.dll` directly. Games with no switch
+that import it, and preferences for Direct3D 12, are left as the game chooses. Explicit
+per-DLL overrides take precedence.
 
 A profile's FEX overrides are restricted to known iDeck/FEX variables. DLL names and
 override modes are validated to prevent arbitrary environment injection. The previous
@@ -63,13 +69,12 @@ plan. It does not pretend to impose a hard memory cap on the Wine process.
 
 - Multiple Wine builds are not shipped or selectable yet. A non-bundled Wine build ID
   is logged and safely falls back to the bundled Wine.
-- Additional library IDs are saved but not installed automatically. Existing
-  `DependencyCheck` and `AutoDLLManager` remain the verified dependency resolution
-  path; no arbitrary DLL or framework is downloaded.
+- Only the listed library packages can be installed; no arbitrary DLL or framework is
+  downloaded. XInput, XAudio2 and XACT stay Wine's own.
 - A detected API import is a heuristic, not proof of every runtime API a game may
   dynamically load. The runtime must retain its safe automatic fallback.
-- Store-managed Steam launchers may start a child executable; detection of the
-  standalone executable does not prove the final child game's architecture or API.
+- Steam's child process is read from the log while the session runs; a game started by
+  Steam gets no engine command-line switch from iDeck.
 - Per-game runtime settings are not a substitute for per-game Wine prefixes. The
   current Wine prefix lifecycle remains owned by the existing runtime.
 

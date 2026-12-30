@@ -496,6 +496,10 @@ if [[ "$REBUILD" == "1" ]]; then
   # OpenGL (Mesa OSMesa + Zink) and Vulkan (MoltenVK) host runtimes for gl/.
   bash "$ROOT/scripts/build_madeira_gl_vulkan.sh" "$MD"
 
+  # WineMetalGL (OpenGL on Metal), the optional `wmgl` OpenGL backend: its official
+  # iOS library, checked against the SHA-256 pinned in Madeira's own script.
+  bash "$MD/build/winemetalgl-ios/fetch.sh"
+
   # Madeira Dock host (dockhost.exe, x86-64 PE) for starting Steam games
   # through Valve's client. Optional: without it the app hides the option.
   if [[ -x "$MD/build/madeira-dock/build.sh" && -f "$MD/madeira-dock/src/main.c" ]]; then
@@ -523,7 +527,8 @@ for file in \
   "$MD/app/Madeira/vulkan/arm64ec-windows/winevulkan.dll" \
   "$MD/app/Madeira/vulkan/arm64ec-windows/vulkan-1.dll" \
   "$MD/app/Madeira/gl/libMoltenVK.dylib" \
-  "$MD/app/Madeira/gl/libOSMesa.dylib"; do
+  "$MD/app/Madeira/gl/libOSMesa.dylib" \
+  "$MD/app/Madeira/gl/libwinemetalgl.dylib"; do
   [[ -s "$file" ]] || { echo "ERROR: missing compiled native/PE component: $file" >&2; exit 2; }
 done
 

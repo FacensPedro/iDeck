@@ -70,7 +70,7 @@ extension WindowsEnvironment {
                     SteamLog.event("[graphics] per-game preference: \(sessionGraphicsBackendPreference), passing \(argument)")
                     return [argument]
                 }
-                AppLog.record("[graphics] \(binary.lastPathComponent) has no recognised engine switch; its own Direct3D selection is retained despite the per-game \(sessionGraphicsBackendPreference) preference.")
+                routeDirect3DWithoutEngineSwitch(binary: binary)
             case "Madeira D3D12", "VKD3D-Proton":
                 if let argument = Self.engineAPIArgument(binary: binary, preferD3D12: true) {
                     SteamLog.event("[graphics] per-game preference: \(sessionGraphicsBackendPreference), passing \(argument)")
@@ -96,16 +96,40 @@ extension WindowsEnvironment {
                 SteamLog.event("[graphics] automatic: Direct3D 11 (DXMT), passing \(argument): its Direct3D 12 session failed before")
                 return [argument]
             }
+            routeDirect3DWithoutEngineSwitch(binary: binary)
             SteamLog.event("[graphics] automatic: the game chooses between Direct3D 11 and 12; both are available")
             return []
         }
         guard let argument = Self.engineAPIArgument(binary: binary, preferD3D12: false) else {
+            routeDirect3DWithoutEngineSwitch(binary: binary)
             AppLog.record("[graphics] \(binary.lastPathComponent) can use Direct3D 12, which this IPA cannot run, "
                           + "and has no known engine switch (Unity or Unreal) to select Direct3D 11.")
             return []
         }
         SteamLog.event("[graphics] automatic: Direct3D 11 (DXMT), passing \(argument): this IPA has no Direct3D 12")
         return [argument]
+    }
+
+    /// For a game with no engine switch that loads Direct3D 12 only when it finds it:
+    /// d3d12.dll is turned off for the session, so it takes its Direct3D 11 path. A
+    /// program or library that imports d3d12.dll directly would stop loading, so then
+    /// nothing is changed.
+    func routeDirect3DWithoutEngineSwitch(binary: URL) {
+        let bits = Self.graphicsAPIs(of: binary)
+        guard bits & UInt32(IDECK_API_D3D12) != 0,
+              bits & (UInt32(IDECK_API_D3D10) | UInt32(IDECK_API_D3D11)) != 0 else { return }
+        let wantsD3D11 = ["DXMT", "WineD3D"].contains(sessionGraphicsBackendPreference)
+            || (sessionGraphicsBackendPreference == "Automatic" && !MadeiraBundleIdentity.d3d12Available)
+        guard wantsD3D11, Self.engineAPIArgument(binary: binary, preferD3D12: false) == nil,
+              !sessionProfileDLLOverrideNames.contains("d3d12") else { return }
+        guard !DependencyCheck.folderImports("d3d12.dll", nextTo: binary) else {
+            AppLog.record("[graphics] \(binary.lastPathComponent) imports d3d12.dll directly; Direct3D 12 stays on")
+            return
+        }
+        let current = getenv("WINEDLLOVERRIDES").map { String(cString: $0) } ?? ""
+        guard !current.split(separator: ";").contains("d3d12=") else { return }
+        setenv("WINEDLLOVERRIDES", current.isEmpty ? "d3d12=" : current + ";d3d12=", 1)
+        SteamLog.event("[graphics] \(binary.lastPathComponent): d3d12.dll off for this session, so the game uses Direct3D 11")
     }
 
     /// C:\ path of a file inside the prefix's drive_c, or nil.
@@ -264,6 +288,7 @@ extension WindowsEnvironment {
         }
         switch sessionOpenGLBackend {
         case "Desktop OpenGL": lines.append("gl-backend = zink")
+        case "WineMetalGL": lines.append("gl-backend = wmgl")
         case "OpenGL ES": lines.append("gl-backend = gles")
         default: break
         }
@@ -351,5 +376,41 @@ enum D3D12Fallback {
         UserDefaults.standard.set(Array(list.suffix(64)), forKey: key)
         SteamLog.event("[graphics] \(binary.lastPathComponent): its Direct3D 12 session failed; Direct3D 11 (DXMT) from the next launch")
         return true
+    }
+
+    /// Saves what the game's program imports (architecture, graphics APIs, the backend
+    /// that serves them) for the game's settings page.
+    func recordDetection(of program: URL) {
+        let machine = program.path.withCString { ideck_native_pe_machine($0) }
+        guard !sessionProfileID.isEmpty, machine != 0 else { return }
+        let architecture = machine == 0x014c ? "x86"
+            : machine == 0x8664 ? "x64" : machine == 0xA641 ? "ARM64EC" : "unknown"
+        let bits = WindowsEnvironment.graphicsAPIs(of: program)
+        let apis = WindowsEnvironment.describeGraphicsAPIs(bits).split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        let hasD3D10Or11 = bits & UInt32(IDECK_API_D3D10) != 0 || bits & UInt32(IDECK_API_D3D11) != 0
+        let hasD3D12 = bits & UInt32(IDECK_API_D3D12) != 0
+        let directX = hasD3D12 && hasD3D10Or11 ? "Direct3D 10/11 + 12"
+            : hasD3D12 ? "Direct3D 12"
+            : bits & UInt32(IDECK_API_D3D11) != 0 ? "Direct3D 11"
+            : bits & UInt32(IDECK_API_D3D10) != 0 ? "Direct3D 10"
+            : bits & UInt32(IDECK_API_D3D9) != 0 ? "Direct3D 9"
+            : bits & UInt32(IDECK_API_OPENGL) != 0 ? "OpenGL" : "automatic"
+        var backend = hasD3D12 && hasD3D10Or11 ? "Game-selected (DXMT / D3D12)"
+            : hasD3D12 ? sessionD3D12Renderer
+            : hasD3D10Or11 ? "DXMT"
+            : bits & UInt32(IDECK_API_D3D9) != 0 ? "WineD3D"
+            : bits & UInt32(IDECK_API_OPENGL) != 0 ? "Wine OpenGL" : "automatic"
+        switch sessionGraphicsBackendPreference {
+        case "DXMT" where hasD3D10Or11: backend = "DXMT (requested)"
+        case "WineD3D" where hasD3D10Or11 || bits & UInt32(IDECK_API_D3D9) != 0: backend = "WineD3D (requested)"
+        case "Madeira D3D12" where hasD3D12: backend = "Madeira D3D12 (requested)"
+        case "VKD3D-Proton" where hasD3D12: backend = "VKD3D-Proton (requested)"
+        default: break
+        }
+        UserDefaults.standard.set(architecture, forKey: WindowsGameRuntimeSettings.detectionKey("architecture", profileID: sessionProfileID))
+        UserDefaults.standard.set(apis, forKey: WindowsGameRuntimeSettings.detectionKey("apis", profileID: sessionProfileID))
+        UserDefaults.standard.set(directX, forKey: WindowsGameRuntimeSettings.detectionKey("directx", profileID: sessionProfileID))
+        UserDefaults.standard.set(backend, forKey: WindowsGameRuntimeSettings.detectionKey("backend", profileID: sessionProfileID))
     }
 }

@@ -69,7 +69,7 @@ class MadeiraBundleTests(unittest.TestCase):
                 vulkan = base / "vulkan/arm64ec-windows" / name
                 vulkan.parent.mkdir(parents=True, exist_ok=True)
                 vulkan.write_bytes(make_64bit_pe(0x8664, chpe=True))
-        for name in ("libMoltenVK.dylib", "libOSMesa.dylib"):
+        for name in ("libMoltenVK.dylib", "libOSMesa.dylib", "libwinemetalgl.dylib"):
             library = self.app / "gl" / name
             library.parent.mkdir(parents=True, exist_ok=True)
             library.write_bytes(bytes.fromhex("cffaedfe0c000001") + bytes(64))

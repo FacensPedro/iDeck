@@ -164,7 +164,10 @@ extension SystemCoordinator {
                     self.activeSteamGameID = running ? game.appID : nil
                     self.activeSteamPrefix = running ? standardizedPrefix : nil
                     self.dockSessionActive = running && !installsOnly
-                    if running && !installsOnly { self.watchDockReport() }
+                    if running && !installsOnly {
+                        self.watchDockReport()
+                        self.watchSteamGameProcess(folder: gameFolder, profileID: self.windowsEnvironment.sessionProfileID)
+                    }
                     if self.windowsStatus == "Launching Steam game..." {
                         self.setWindowsStatus(running
                             ? (installsOnly ? "Installing Steam prerequisites..." : "Wine started; waiting for game...")
@@ -200,6 +203,30 @@ extension SystemCoordinator {
         windowsStatusBeforeClose = nil
         setWindowsStatus(message)
         return true
+    }
+
+    /// Finds the program Steam started for this game in the Wine log, for the game's
+    /// settings page and the next start's library and DLL checks.
+    private func watchSteamGameProcess(folder: URL, profileID: String, remaining: Int = 60) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            guard let self, remaining > 0, ideck_wineprocess_running(), !profileID.isEmpty,
+                  self.windowsEnvironment.sessionProfileID == profileID,
+                  let log = Self.wineLogURL, let offset = self.wineLogStartOffset else { return }
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                let images = SteamGameProcess.images(inLog: SteamGameProcess.sessionText(log, from: offset))
+                let program = SteamGameProcess.gameImage(images, gameFolderName: folder.lastPathComponent)
+                    .flatMap { SteamGameProcess.resolve($0, in: folder) }
+                DispatchQueue.main.async {
+                    guard let self, self.windowsEnvironment.sessionProfileID == profileID else { return }
+                    if let program, program != SteamGameProcess.remembered(folder: folder, profileID: profileID) {
+                        SteamGameProcess.remember(program, folder: folder, profileID: profileID)
+                        self.windowsEnvironment.recordDetection(of: program)
+                        SteamLog.event("[game-profile] Steam started \(program.lastPathComponent) for this game")
+                    }
+                    self.watchSteamGameProcess(folder: folder, profileID: profileID, remaining: remaining - 1)
+                }
+            }
+        }
     }
 
     /// Follows the host's numeric report and shows its failure, if any.

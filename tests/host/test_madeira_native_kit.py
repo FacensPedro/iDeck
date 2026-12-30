@@ -58,6 +58,7 @@ class MadeiraNativeKitTests(unittest.TestCase):
             "resources/vulkan/arm64ec-windows/vulkan-1.dll": b"MZ vulkan-1",
             "resources/gl/libMoltenVK.dylib": bytes.fromhex("cffaedfe") + b"MoltenVK",
             "resources/gl/libOSMesa.dylib": bytes.fromhex("cffaedfe") + b"OSMesa",
+            "resources/gl/libwinemetalgl.dylib": bytes.fromhex("cffaedfe") + b"WineMetalGL",
             "resources/licenses/MoltenVK-Apache-2.0.txt": b"Apache-2.0",
             "resources/licenses/Mesa-license.rst": b"MIT",
             "resources/d3d12/libmetalirconverter.dylib": b"dummy-not-production",

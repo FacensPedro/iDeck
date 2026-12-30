@@ -28,6 +28,29 @@ extension AutoDLLManager {
 
     static let catalog: [Component] = [directX]
 
+    /// A library set a game's page can ask for: files of a catalog component.
+    struct Package {
+        let id: String
+        let title: String
+        let component: Component
+        let dlls: [String]
+    }
+
+    /// Only plain libraries, which work from the game's folder. XInput, XAudio2 and
+    /// XACT stay Wine's: Microsoft's need a driver or COM registration.
+    static let packages: [Package] = [
+        libraryPackage("d3dx9", "Direct3D 9 extensions (D3DX9)", "d3dx9_"),
+        libraryPackage("d3dx10", "Direct3D 10 extensions (D3DX10)", "d3dx10_"),
+        libraryPackage("d3dx11", "Direct3D 11 extensions (D3DX11)", "d3dx11_"),
+        libraryPackage("d3dcompiler", "HLSL compiler (d3dcompiler_33-43)", "d3dcompiler_"),
+        libraryPackage("x3daudio", "X3DAudio", "x3daudio1_"),
+        libraryPackage("xapofx", "XAPOFX audio effects", "xapofx1_"),
+    ]
+
+    private static func libraryPackage(_ id: String, _ title: String, _ prefix: String) -> Package {
+        Package(id: id, title: title, component: directX, dlls: directX.dlls.filter { $0.hasPrefix(prefix) })
+    }
+
     static func component(for dll: String) -> Component? {
         let name = dll.lowercased().replacingOccurrences(of: ".dll", with: "")
         return catalog.first { $0.dlls.contains(name) }

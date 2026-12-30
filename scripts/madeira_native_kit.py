@@ -112,7 +112,7 @@ BASIC_FOLDERS = ("aarch64-windows", "arm64ec-windows", "nls", "legal", "licenses
 GL_VULKAN_RUNTIME = 1
 GL_VULKAN_FILES = (
     "vulkan/arm64ec-windows/winevulkan.dll", "vulkan/arm64ec-windows/vulkan-1.dll",
-    "gl/libMoltenVK.dylib", "gl/libOSMesa.dylib",
+    "gl/libMoltenVK.dylib", "gl/libOSMesa.dylib", "gl/libwinemetalgl.dylib",
     "licenses/MoltenVK-Apache-2.0.txt", "licenses/Mesa-license.rst",
 )
 D3D12_FOLDERS = ("d3d12",)
