@@ -134,6 +134,10 @@ extension SystemCoordinator {
             setWindowsStatus("A Windows session is already running. Close it before starting another game.")
             return false
         }
+        if WineLinuxSession.used {
+            setWindowsStatus("Cannot launch: close iDeck and open it again after a Wine Linux game.")
+            return false
+        }
         refreshJITStatus()
         // The StikDebug-compatible script iDeck sends (universal.jitscript) must be
         // in the app: without it, neither StikDebug nor the built-in path can prepare

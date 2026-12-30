@@ -1,0 +1,12 @@
+iDeck Wine Linux variant
+
+This IPA contains ObeliskCore.framework and DXMTNative.framework, the Wine Linux
+engine: Madeira's port by @twentyrru of Zagrios's Obelisk (voile-lkd, Neptune),
+with FEX (MIT) and DXMT (LGPL). The engine and its glue are GPL-3.0; the IPA as a
+whole is distributed under GPL-3.0 and does not contain Apple's Metal Shader
+Converter. The complete corresponding source is this repository at the built
+commit; scripts/build_wine_linux_engine.sh fetches every pinned upstream source
+and patch.
+
+The Linux runtime (Voile, by Zagrios) is not part of this IPA: the app downloads
+it from Zagrios's GitHub release when you choose to install Wine Linux.

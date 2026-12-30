@@ -245,6 +245,14 @@
 		F3A0000000000000000000B2 /* DockReset.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A0000000000000000000B2 /* DockReset.swift */; };
 		F3A0000000000000000000B3 /* DockStartProgram.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A0000000000000000000B3 /* DockStartProgram.swift */; };
 		F3A0000000000000000000D7 /* MadeiraGameCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A0000000000000000000D7 /* MadeiraGameCatalog.swift */; };
+		F3D000000000000000000001 /* WineLinuxRuntimeArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D000000000000000000001 /* WineLinuxRuntimeArchive.swift */; };
+		F3D000000000000000000002 /* WineLinuxRuntimeModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D000000000000000000002 /* WineLinuxRuntimeModel.swift */; };
+		F3D000000000000000000003 /* WineLinuxCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D000000000000000000003 /* WineLinuxCore.swift */; };
+		F3D000000000000000000004 /* WineLinuxSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D000000000000000000004 /* WineLinuxSession.swift */; };
+		F3D000000000000000000005 /* WineLinuxFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D000000000000000000005 /* WineLinuxFiles.swift */; };
+		F3D000000000000000000006 /* WineLinuxInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D000000000000000000006 /* WineLinuxInput.swift */; };
+		F3D000000000000000000007 /* WineLinuxGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D000000000000000000007 /* WineLinuxGameView.swift */; };
+		F3D000000000000000000008 /* WineLinuxLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D000000000000000000008 /* WineLinuxLaunch.swift */; };
 		F3A0000000000000000000B4 /* SteamRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A0000000000000000000B4 /* SteamRuntime.swift */; };
 		F3A0000000000000000000B5 /* IDeckDockGlue.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A0000000000000000000B5 /* IDeckDockGlue.swift */; };
 		F3A000000000000000000015 /* ResourceGovernor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A000000000000000000015 /* ResourceGovernor.swift */; };
@@ -470,6 +478,14 @@
 		F4A0000000000000000000B2 /* DockReset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Vendor/Madeira/DockReset.swift"; sourceTree = "<group>"; };
 		F4A0000000000000000000B3 /* DockStartProgram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Vendor/Madeira/DockStartProgram.swift"; sourceTree = "<group>"; };
 		F4A0000000000000000000D7 /* MadeiraGameCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Vendor/Madeira/MadeiraGameCatalog.swift"; sourceTree = "<group>"; };
+		F4D000000000000000000001 /* WineLinuxRuntimeArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WineLinux/WineLinuxRuntimeArchive.swift"; sourceTree = "<group>"; };
+		F4D000000000000000000002 /* WineLinuxRuntimeModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WineLinux/WineLinuxRuntimeModel.swift"; sourceTree = "<group>"; };
+		F4D000000000000000000003 /* WineLinuxCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WineLinux/WineLinuxCore.swift"; sourceTree = "<group>"; };
+		F4D000000000000000000004 /* WineLinuxSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WineLinux/WineLinuxSession.swift"; sourceTree = "<group>"; };
+		F4D000000000000000000005 /* WineLinuxFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WineLinux/WineLinuxFiles.swift"; sourceTree = "<group>"; };
+		F4D000000000000000000006 /* WineLinuxInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WineLinux/WineLinuxInput.swift"; sourceTree = "<group>"; };
+		F4D000000000000000000007 /* WineLinuxGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WineLinux/WineLinuxGameView.swift"; sourceTree = "<group>"; };
+		F4D000000000000000000008 /* WineLinuxLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WineLinux/WineLinuxLaunch.swift"; sourceTree = "<group>"; };
 		F4A0000000000000000000B4 /* SteamRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Vendor/Madeira/SteamRuntime.swift"; sourceTree = "<group>"; };
 		F4A0000000000000000000B5 /* IDeckDockGlue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MadeiraDock/IDeckDockGlue.swift"; sourceTree = "<group>"; };
 		F4A000000000000000000015 /* ResourceGovernor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResourceGovernor.swift; sourceTree = "<group>"; };
@@ -911,6 +927,14 @@
 				F3A0000000000000000000B2 /* DockReset.swift in Sources */,
 				F3A0000000000000000000B3 /* DockStartProgram.swift in Sources */,
 				F3A0000000000000000000D7 /* MadeiraGameCatalog.swift in Sources */,
+				F3D000000000000000000001 /* WineLinuxRuntimeArchive.swift in Sources */,
+				F3D000000000000000000002 /* WineLinuxRuntimeModel.swift in Sources */,
+				F3D000000000000000000003 /* WineLinuxCore.swift in Sources */,
+				F3D000000000000000000004 /* WineLinuxSession.swift in Sources */,
+				F3D000000000000000000005 /* WineLinuxFiles.swift in Sources */,
+				F3D000000000000000000006 /* WineLinuxInput.swift in Sources */,
+				F3D000000000000000000007 /* WineLinuxGameView.swift in Sources */,
+				F3D000000000000000000008 /* WineLinuxLaunch.swift in Sources */,
 				F3A0000000000000000000B4 /* SteamRuntime.swift in Sources */,
 				F3A0000000000000000000B5 /* IDeckDockGlue.swift in Sources */,
 				F3A000000000000000000015 /* ResourceGovernor.swift in Sources */,
@@ -1225,6 +1249,14 @@
 				F4A0000000000000000000B2 /* DockReset.swift */,
 				F4A0000000000000000000B3 /* DockStartProgram.swift */,
 				F4A0000000000000000000D7 /* MadeiraGameCatalog.swift */,
+				F4D000000000000000000001 /* WineLinuxRuntimeArchive.swift */,
+				F4D000000000000000000002 /* WineLinuxRuntimeModel.swift */,
+				F4D000000000000000000003 /* WineLinuxCore.swift */,
+				F4D000000000000000000004 /* WineLinuxSession.swift */,
+				F4D000000000000000000005 /* WineLinuxFiles.swift */,
+				F4D000000000000000000006 /* WineLinuxInput.swift */,
+				F4D000000000000000000007 /* WineLinuxGameView.swift */,
+				F4D000000000000000000008 /* WineLinuxLaunch.swift */,
 				F4A0000000000000000000B4 /* SteamRuntime.swift */,
 				F4A0000000000000000000B5 /* IDeckDockGlue.swift */,
 				F4A000000000000000000015 /* ResourceGovernor.swift */,

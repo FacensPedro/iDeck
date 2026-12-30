@@ -347,9 +347,13 @@ struct IDeckFirstRunSetupView: View {
             if !MadeiraRuntime.available {
                 note("This IPA does not include the Windows runtime. Install an iDeck IPA with the native Madeira runtime.", warning: true)
             }
-            Text("This installs the Madeira Wine x64 and x86 runtime files used by iDeck. A generic desktop Linux Wine build is not used by the iOS runtime.")
+            Text("This installs the Madeira Wine x64 and x86 runtime files used by iDeck.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            if WineLinuxSession.bundled {
+                Divider()
+                WineLinuxRuntimeCard()
+            }
         }
     }
 

@@ -42,6 +42,13 @@ struct WindowsGameProfileForm: View {
                     profile = WindowsGameProfile(id: id, title: title, artworkFilename: artwork)
                 }
             }
+            if WineLinuxSession.bundled {
+                DetailCard(title: tr("Engine"), footer: tr("Wine Linux is experimental: 64-bit DirectX 11 games, with their own Windows folders and saves. Close iDeck before switching engines.")) {
+                    DetailPickerRow(title: tr("Engine"), selection: $profile.runtime.engine,
+                                    choices: WindowsGameRuntimeSettings.engineChoices, showsDivider: false,
+                                    icon: "engine.combustion.fill", iconColor: .orange)
+                }
+            }
             DetailCard(title: tr("Performance")) {
                 // 0: iDeck decides (every core the device gives the game), shown as Automatic.
                 DetailPickerRow(title: tr("CPU cores"), selection: Binding(

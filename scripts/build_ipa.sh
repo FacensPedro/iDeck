@@ -238,6 +238,27 @@ mkdir -p "$APP/Frameworks"
 cp rust/ideck-rppairing/lib/LICENSES-rppairing-crates.txt "$APP/LICENSES-rppairing-crates.txt"
 cp LICENSES/idevice-MIT.txt "$APP/idevice-MIT.txt"
 
+# Wine Linux variant: the second engine's two frameworks. The engine is GPL-3.0
+# without the converter exception, so it is never packaged with Apple's Metal
+# Shader Converter (the D3D11 profile does not include it).
+if [[ -n "${IDECK_WINE_LINUX_DIR:-}" ]]; then
+  [[ "${IDECK_REQUIRE_MADEIRA:-0}" == "1" && "$IDECK_MADEIRA_GRAPHICS" == "d3d11" ]] \
+    || { echo "ERROR: the Wine Linux variant needs the native D3D11 profile." >&2; exit 2; }
+  if find "$APP" -name 'libmetalirconverter*' | grep -q .; then
+    echo "ERROR: the Wine Linux variant must not contain the Metal Shader Converter." >&2
+    exit 2
+  fi
+  for framework in core-ios/ObeliskCore.framework DXMTNative.framework; do
+    name="$(basename "$framework" .framework)"
+    [[ -s "$IDECK_WINE_LINUX_DIR/$framework/$name" ]] || { echo "ERROR: missing $framework" >&2; exit 2; }
+    ditto "$IDECK_WINE_LINUX_DIR/$framework" "$APP/Frameworks/$name.framework"
+    chmod 755 "$APP/Frameworks/$name.framework/$name"
+    codesign --force --sign - --timestamp=none "$APP/Frameworks/$name.framework"
+  done
+  cp LICENSES/WineLinux-NOTICE.txt "$APP/WineLinux-NOTICE.txt"
+  cp LICENSE "$APP/WineLinux-GPL-3.0.txt"
+fi
+
 VPN_EXE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/PlugIns/VPNExtension.appex/Info.plist")"
 APP_EXE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
 embed_entitlements "$APP/PlugIns/VPNExtension.appex/$VPN_EXE" VPNExtension/VPNExtension.entitlements

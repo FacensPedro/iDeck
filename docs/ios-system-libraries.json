@@ -230,7 +230,7 @@
         "iDeck/Application/SystemCoordinator+Dock.swift",
         "iDeck/Application/SystemCoordinator+JIT.swift"
       ],
-      "files": 40,
+      "files": 41,
       "framework": "Darwin",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 151,
+      "files": 156,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -398,7 +398,7 @@
         "iDeck/PrefixInstaller.swift",
         "iDeck/SteamCloud.swift"
       ],
-      "files": 6,
+      "files": 7,
       "framework": "Compression",
       "group": "Files & storage",
       "linked_by_madeira": false,
@@ -406,10 +406,10 @@
       "status": "public",
       "top_api": [
         "compression_stream",
-        "compression_decode_buffer",
         "compression_stream_destroy",
         "compression_stream_init",
-        "compression_stream_process"
+        "compression_stream_process",
+        "compression_decode_buffer"
       ],
       "used": true,
       "used_via": "iDeck"
@@ -544,9 +544,10 @@
       "audit": "direct",
       "audit_note": "",
       "examples": [
-        "iDeck/RuntimeConfiguration.swift"
+        "iDeck/RuntimeConfiguration.swift",
+        "iDeck/WineLinux/WineLinuxInput.swift"
       ],
-      "files": 1,
+      "files": 2,
       "framework": "CoreGraphics",
       "group": "Graphics",
       "linked_by_madeira": false,
@@ -554,8 +555,8 @@
       "status": "public",
       "top_api": [
         "CGSize",
-        "CGRect",
         "CGPoint",
+        "CGRect",
         "CGFloat"
       ],
       "used": true,
@@ -732,14 +733,15 @@
       "used_via": "Madeira"
     },
     {
-      "api_symbols": 3,
+      "api_symbols": 4,
       "audit": "direct",
       "audit_note": "",
       "examples": [
         "iDeck/NativeRuntime/WindowsRendererView.swift",
-        "iDeck/SystemCoordinator.swift"
+        "iDeck/SystemCoordinator.swift",
+        "iDeck/WineLinux/WineLinuxGameView.swift"
       ],
-      "files": 2,
+      "files": 4,
       "framework": "QuartzCore",
       "group": "Graphics",
       "linked_by_madeira": true,
@@ -747,6 +749,7 @@
       "status": "public (Core Animation)",
       "top_api": [
         "CAMetalLayer",
+        "CATransaction",
         "CADisplayLink",
         "CAFrameRateRange"
       ],
@@ -762,7 +765,7 @@
         "iDeck/BugReportView.swift",
         "iDeck/CloudStorage.swift"
       ],
-      "files": 57,
+      "files": 60,
       "framework": "SwiftUI",
       "group": "Interface",
       "linked_by_madeira": false,
@@ -779,7 +782,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 18,
+      "api_symbols": 30,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -787,7 +790,7 @@
         "iDeck/Application/SystemCoordinator+JIT.swift",
         "iDeck/Application/SystemCoordinator+Launch.swift"
       ],
-      "files": 40,
+      "files": 42,
       "framework": "UIKit",
       "group": "Interface",
       "linked_by_madeira": false,
@@ -798,7 +801,7 @@
         "UIApplication",
         "UIImage",
         "UIView",
-        "UIDevice"
+        "UITouch"
       ],
       "used": true,
       "used_via": "iDeck"
@@ -944,7 +947,7 @@
         "iDeck/EALibrary.swift",
         "iDeck/EpicAPI.swift"
       ],
-      "files": 17,
+      "files": 18,
       "framework": "CryptoKit",
       "group": "Security",
       "linked_by_madeira": false,
@@ -1084,7 +1087,7 @@
       "used_via": "none"
     },
     {
-      "api_symbols": 23,
+      "api_symbols": 25,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -1092,7 +1095,7 @@
         "iDeck/NativeRuntime/DirectInputBridge.mm",
         "iDeck/NativeRuntime/WineInputBridge.swift"
       ],
-      "files": 3,
+      "files": 4,
       "framework": "GameController",
       "group": "System & devices",
       "linked_by_madeira": true,
@@ -1102,8 +1105,8 @@
         "GCController",
         "GCDualShockGamepad",
         "GCDualSenseGamepad",
-        "GCControllerDirectionPad",
-        "GCControllerButtonInput"
+        "GCControllerButtonInput",
+        "GCControllerDirectionPad"
       ],
       "used": true,
       "used_via": "iDeck + Madeira"

@@ -13,6 +13,11 @@ on:
         type: boolean
         required: false
         default: false
+      wine_linux:
+        description: "Build the Wine Linux variant: adds the second engine, D3D11 only, without the Metal Shader Converter (never published as a release)"
+        type: boolean
+        required: false
+        default: false
       release_tag:
         description: "Use auto for the verified IPA version (read from MARKETING_VERSION), a matching version tag, or leave blank to build without publishing"
         required: false
@@ -446,8 +451,15 @@ jobs:
       - name: Test IPA distribution integrity receipts
         run: python3 -m unittest discover -s tests/host -p 'test_ipa_distribution_audit.py' -v
 
+  wine-linux:
+    name: Wine Linux engine
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.wine_linux }}
+    uses: ./.github/workflows/wine-linux-engine.yml
+
   build:
     name: Build iDeck IPA
+    needs: [wine-linux]
+    if: ${{ !cancelled() && (needs.wine-linux.result == 'success' || needs.wine-linux.result == 'skipped') }}
     runs-on: xcode-27
     outputs:
       ipa_kind: ${{ steps.detect_ipa_kind.outputs.kind }}
@@ -469,8 +481,9 @@ jobs:
       IDECK_BUNDLE_WINE_MONO: '0'
       IDECK_BUNDLE_VCRUNTIME: '0'
       # The profile (always unified): DXMT + Madeira D3D12 ("d3d12" payload).
-      IDECK_GRAPHICS_PROFILE: unified
-      IDECK_MADEIRA_GRAPHICS: d3d12
+      # The Wine Linux variant leaves out D3D12 and Apple's converter (see build_ipa.sh).
+      IDECK_GRAPHICS_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.wine_linux && 'd3d11' || 'unified' }}
+      IDECK_MADEIRA_GRAPHICS: ${{ github.event_name == 'workflow_dispatch' && inputs.wine_linux && 'd3d11' || 'd3d12' }}
       IDECK_ACCEPT_METAL_CONVERTER_LICENSE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.accept_converter_license) || (github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
 
     steps:
@@ -745,8 +758,22 @@ jobs:
           path: build/i386-farm-cache
           key: madeira-i386-farm-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/prepare_madeira_toolchains.sh') }}-${{ steps.native_fp.outputs.i386 }}
 
+      - name: Refuse to publish the Wine Linux variant
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.wine_linux && inputs.release_tag != '' }}
+        run: |
+          echo "::error::The Wine Linux variant is not published as a release. Leave release_tag empty."
+          exit 2
+
+      - name: Download the Wine Linux frameworks
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.wine_linux }}
+        uses: actions/download-artifact@v8
+        with:
+          name: wine-linux-frameworks
+          path: build-wine-linux
+
       - name: Build and package iDeck.ipa
         env:
+          IDECK_WINE_LINUX_DIR: ${{ github.event_name == 'workflow_dispatch' && inputs.wine_linux && format('{0}/build-wine-linux', github.workspace) || '' }}
           IDECK_REQUIRE_MADEIRA: ${{ env.IDECK_NATIVE_BUILD }}
           IDECK_ACCEPT_METAL_CONVERTER_LICENSE: ${{ env.IDECK_ACCEPT_METAL_CONVERTER_LICENSE }}
           IDECK_PREBUILT_EXPORT: ${{ env.IDECK_NATIVE_BUILD == '1' && '1' || '0' }}
@@ -1055,7 +1082,7 @@ jobs:
     # Explicit manual releases remain available. An approved native push on main
     # may publish a new version only when .github/release-request.txt matches the
     # exact version inside the audited IPA. Repeated pushes cannot overwrite it.
-    if: ${{ needs.checks.result == 'success' && needs.build.result == 'success' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.ipa_kind == 'native')) }}
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.build.result == 'success' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.ipa_kind == 'native')) }}
     runs-on: ubuntu-26.04
     permissions:
       contents: write

@@ -16,6 +16,9 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
     var missingDependencies: [String] = []
     var graphicsBackendPreference: String = "Automatic"
     static let graphicsBackendChoices = ["Automatic", "DXMT", "WineD3D", "Madeira D3D12", "VKD3D-Proton"]
+    /// Which engine runs the game. "Wine Linux" exists only in the Wine Linux IPA.
+    var engine: String = "Wine iOS"
+    static let engineChoices = ["Wine iOS", "Wine Linux"]
     static func detectionKey(_ field: String, profileID: String) -> String {
         "windows.runtime.detected.\(field)." + profileID
     }
@@ -23,7 +26,7 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case wineBuildID, fexOptions, dllOverrides, additionalLibraries, memoryLimitMiB
         case detectedArchitecture, detectedGraphicsAPIs, detectedDirectX, selectedGraphicsBackend, missingDependencies
-        case graphicsBackendPreference
+        case graphicsBackendPreference, engine
     }
 
     init() {}
@@ -42,6 +45,8 @@ struct WindowsGameRuntimeSettings: Codable, Equatable {
         missingDependencies = (try? values.decode([String].self, forKey: .missingDependencies)) ?? []
         let savedBackend = (try? values.decode(String.self, forKey: .graphicsBackendPreference)) ?? "Automatic"
         graphicsBackendPreference = Self.graphicsBackendChoices.contains(savedBackend) ? savedBackend : "Automatic"
+        let savedEngine = (try? values.decode(String.self, forKey: .engine)) ?? "Wine iOS"
+        engine = Self.engineChoices.contains(savedEngine) ? savedEngine : "Wine iOS"
     }
 
     private static let allowedFEXKeys: Set<String> = [

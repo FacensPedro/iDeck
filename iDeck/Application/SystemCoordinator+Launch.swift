@@ -155,6 +155,11 @@ extension SystemCoordinator {
             return
         }
 
+        if WineLinuxSession.bundled, let profile, profile.runtime.engine == "Wine Linux", !installerSession {
+            launchOnWineLinux(executable: url, id: profile.id, title: profile.title, arguments: profile.arguments)
+            return
+        }
+
         setWindowsStatus("Preparing executable...")
         let fileManager = FileManager.default
         let hasScope = url.startAccessingSecurityScopedResource()
@@ -380,6 +385,16 @@ extension SystemCoordinator {
         }
         let executableURL = selected.url
         let entryArguments = selected.arguments
+        if WineLinuxSession.bundled, profile.runtime.engine == "Wine Linux" {
+            // No Steam client on this engine: games that need it stay on Wine iOS.
+            if needsClient {
+                setWindowsStatus("Cannot launch: this game needs the Steam client, which runs only on Wine iOS. Set its Engine to Wine iOS.")
+                return
+            }
+            launchOnWineLinux(executable: executableURL, id: profile.id, title: game.name,
+                              arguments: profile.arguments.isEmpty ? entryArguments : profile.arguments)
+            return
+        }
         SteamLog.event("[steam-start] app=\(game.appID) exe=\(executableURL.lastPathComponent) cwd=\(selected.workingDirectory.lastPathComponent) source=\(selected.source)")
         if !PrefixInstaller.isPrefixInstalled(at: prefixPath) &&
             Bundle.main.url(forResource: "prefix-template", withExtension: "tar.gz") != nil {

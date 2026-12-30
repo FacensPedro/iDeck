@@ -375,6 +375,9 @@ extension SettingsView {
 
     var runtimePage: some View {
         Form {
+            if WineLinuxSession.bundled {
+                Section { WineLinuxRuntimeCard(removable: true) } header: { Text("Wine Linux") }
+            }
             settingsSection(title: tr("Windows runtime")) {
                 Button(tr("Undo automatic DLLs")) {
                     let removed = AutoDLLManager.rollbackAll()
