@@ -12,7 +12,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
-REVISION = os.environ.get("IDECK_MADEIRA_REV", "5f713734a4cd1e74cd77f674a4e78de1a736ed2b")
+REVISION = os.environ.get("IDECK_MADEIRA_REV", "230497ba900a6f5ca8d2588a76607235aa898e12")
 WINE_VERSION = "11.22"
 D3D12_FRONTEND = "arm64ec-windows/madeira_d3d12.dll"
 D3D12_LOADER = "arm64ec-windows/d3d12.dll"

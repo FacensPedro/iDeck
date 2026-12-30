@@ -110,6 +110,13 @@ class WindowsEnvironment {
                  steamAppID: UInt32? = nil, steamInstallDirectory: URL? = nil,
                  steamWorkingDirectory: URL? = nil,
                  completion: @escaping (Int) -> Void) {
+        let profileAppID = sessionProfileID.hasPrefix("steam:") ? UInt32(sessionProfileID.dropFirst(6)) : nil
+        if BlockedGames.blocks(program: requestedBinary, folder: steamInstallDirectory,
+                               steamAppID: steamAppID ?? (steamInstallDirectory == nil ? nil : profileAppID)) {
+            SteamLog.event("[launch] " + BlockedGames.message)
+            completion(-1)
+            return
+        }
         let vulkanBuild = Self.vulkanBuild(of: requestedBinary, vulkanMode: sessionVulkanMode, runtime: Self.hasGLVulkanRuntime)
         if let vulkanBuild {
             SteamLog.event("[graphics] \(requestedBinary.lastPathComponent) needs OpenGL 4.5 core, past this runtime: launching its Vulkan build \(vulkanBuild.lastPathComponent)")
@@ -214,7 +221,7 @@ class WindowsEnvironment {
         // DLLs the program needs that Wine will not find, or built for another
         // architecture: logged now, added to the reason if the session ends early.
         DependencyCheck.last = nil
-        var launchArguments = parsedArguments + engineSwitch.filter { !parsedArguments.contains($0) }
+        var launchArguments = parsedArguments + (engineSwitch.first.map(parsedArguments.contains) == true ? [] : engineSwitch)
         if let steamAppID, UnrealStartupMovies.steamAppIDs.contains(steamAppID),
            !launchArguments.contains(where: { $0.lowercased().hasPrefix("-ini:engine:") }) {
             launchArguments.append(UnrealStartupMovies.iniSwitch)

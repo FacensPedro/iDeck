@@ -48,9 +48,55 @@ extension WindowsEnvironment {
         return nil
     }
 
+    /// Whether `binary` is a Godot 4 program: its pack (inside the program, in its
+    /// "pck" section or at its end, or beside it) says engine version 4.
+    static func isGodot4(binary: URL) -> Bool {
+        func u32(_ data: Data, _ at: Int) -> UInt32 {
+            (0..<4).reduce(0) { $0 | UInt32(data[data.startIndex + at + $1]) << (8 * UInt32($1)) }
+        }
+        func read(_ handle: FileHandle, _ at: UInt64, _ count: Int) -> Data? {
+            guard (try? handle.seek(toOffset: at)) != nil, let data = try? handle.read(upToCount: count),
+                  data.count == count else { return nil }
+            return data
+        }
+        /// "GDPC", pack format, engine major version.
+        func isPack4(_ handle: FileHandle, _ at: UInt64) -> Bool {
+            guard let head = read(handle, at, 12) else { return false }
+            return u32(head, 0) == 0x4350_4447 && u32(head, 8) == 4
+        }
+        let beside = binary.deletingPathExtension().appendingPathExtension("pck")
+        if let pack = try? FileHandle(forReadingFrom: beside) {
+            defer { try? pack.close() }
+            return isPack4(pack, 0)
+        }
+        guard let program = try? FileHandle(forReadingFrom: binary) else { return false }
+        defer { try? program.close() }
+        if let dos = read(program, 0, 64), u32(dos, 0) & 0xFFFF == 0x5A4D {
+            let pe = UInt64(u32(dos, 60))
+            if let head = read(program, pe, 24), u32(head, 0) == 0x4550 {
+                let count = Int(u32(head, 4) >> 16)
+                let table = pe + 24 + UInt64(u32(head, 20) & 0xFFFF)
+                if count > 0, count <= 96, let rows = read(program, table, count * 40) {
+                    for index in 0..<count where u32(rows, index * 40) == 0x006B_6370 {
+                        return isPack4(program, UInt64(u32(rows, index * 40 + 20)))
+                    }
+                }
+            }
+        }
+        guard let end = try? program.seekToEnd(), end > 12, let tail = read(program, end - 12, 12),
+              u32(tail, 8) == 0x4350_4447 else { return false }
+        let size = UInt64(u32(tail, 0)) | UInt64(u32(tail, 4)) << 32
+        return size < end - 12 && isPack4(program, end - 12 - size)
+    }
+
     /// Logs the APIs the game uses, reports one this IPA cannot run, and
     /// returns the engine switch for the game's API preference, if any.
     func prepareGraphicsAPI(binary: URL) -> [String] {
+        // Godot 4 draws with Vulkan unless told otherwise, so without Vulkan it needs OpenGL.
+        if (sessionVulkanMode == "Off" || !Self.hasGLVulkanRuntime), Self.isGodot4(binary: binary) {
+            SteamLog.event("[graphics] \(binary.lastPathComponent) is a Godot 4 game and Vulkan is off: using OpenGL")
+            return ["--rendering-driver", "opengl3"]
+        }
         let bits = Self.graphicsAPIs(of: binary)
         let d3d10 = bits & UInt32(IDECK_API_D3D10) != 0
         let d3d11 = bits & UInt32(IDECK_API_D3D11) != 0

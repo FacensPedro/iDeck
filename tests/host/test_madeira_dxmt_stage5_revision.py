@@ -3,7 +3,7 @@ import unittest
 from support import ROOT, repo_text
 
 
-DXMT_REVISION = "759cc8db271a9096ae66b326b66ce7fdab9ee01d"
+DXMT_REVISION = "2f3a076ed1b2fc7b9bc30dbc0cc499fa8c08641a"
 
 
 class MadeiraDXMTStage5RevisionTests(unittest.TestCase):

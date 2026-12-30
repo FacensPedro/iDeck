@@ -419,7 +419,7 @@ if [[ "$REBUILD" == "1" ]]; then
 
   if [[ "$STOP_AFTER" == "dxmt" ]]; then
     python3 "$ROOT/scripts/verify_madeira_component_outputs.py" --root "$MD" --stage dxmt
-    python3 "$ROOT/scripts/verify_madeira_dxmt_stage5.py" --root "$MD" --revision "${IDECK_DXMT_REV:-759cc8db271a9096ae66b326b66ce7fdab9ee01d}"
+    python3 "$ROOT/scripts/verify_madeira_dxmt_stage5.py" --root "$MD" --revision "${IDECK_DXMT_REV:-2f3a076ed1b2fc7b9bc30dbc0cc499fa8c08641a}"
     echo "PASS: full iOS DXMT and ARM64/ARM64EC D3D11 frontends compiled; D3D12, WoW64 and packaging not attempted."
     exit 0
   fi

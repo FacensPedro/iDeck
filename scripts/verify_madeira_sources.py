@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-REVISION = "5f713734a4cd1e74cd77f674a4e78de1a736ed2b"
+REVISION = "230497ba900a6f5ca8d2588a76607235aa898e12"
 PUBLIC_MODULES = {
     "FEX": "https://github.com/camhoc/FEX.git",
     "wine": "https://github.com/camhoc/wine.git",
