@@ -1,7 +1,6 @@
 name: Wine Linux engine
 
-# Stage 1 of the second engine. Builds its native libraries on the porting
-# branch only; nothing here reaches the app, the IPA or a release.
+# The second engine, built in stages on the porting branch only; nothing here reaches the app, the IPA or a release.
 on:
   push:
     branches: [ "wine-linux-engine" ]
@@ -15,7 +14,7 @@ permissions:
 
 jobs:
   libraries:
-    name: FEX, LKD and fexdarwin for iOS
+    name: Engine libraries and ObeliskCore.framework for iOS
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
@@ -24,6 +23,11 @@ jobs:
         with:
           xcode-version: 'latest-stable'
       - name: Install build tools
-        run: command -v ninja >/dev/null || brew install ninja
+        run: |
+          for tool in ninja meson pkg-config; do
+            command -v "$tool" >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install "$tool"
+          done
+          # Mesa's code generators, run by meson's own Python.
+          python3 -m pip install --break-system-packages mako pyyaml packaging
       - name: Build from the pinned sources
         run: bash scripts/build_wine_linux_engine.sh "$RUNNER_TEMP/wine-linux"
