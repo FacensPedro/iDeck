@@ -558,6 +558,8 @@ enum Translations {
         "Download PhysX": ["pt": "Baixar PhysX", "es": "Descargar PhysX"],
         "Install PhysX": ["pt": "Instalar PhysX", "es": "Instalar PhysX"],
         "Reinstall PhysX": ["pt": "Reinstalar PhysX", "es": "Reinstalar PhysX"],
+        "Xbox games are listed only: iDeck cannot download or start them.": ["pt": "Os jogos do Xbox são só listados: o iDeck não consegue baixá-los nem abri-los.", "es": "Los juegos de Xbox solo se muestran: iDeck no puede descargarlos ni abrirlos."],
+        "Played on this account": ["pt": "Jogados nesta conta", "es": "Jugados en esta cuenta"],
         "Fast synchronization": ["pt": "Sincronização rápida", "es": "Sincronización rápida"],
         "Save memory in Unreal games": ["pt": "Economizar memória em jogos Unreal", "es": "Ahorrar memoria en juegos Unreal"],
         "Draws less of what is hidden or far away and limits texture memory. Only for Unreal Engine games; distant objects may appear later.": ["pt": "Desenha menos do que está escondido ou distante e limita a memória de texturas. Só para jogos Unreal Engine; objetos distantes podem demorar a aparecer.", "es": "Dibuja menos de lo que está oculto o lejos y limita la memoria de texturas. Solo para juegos Unreal Engine; los objetos lejanos pueden tardar en aparecer."],

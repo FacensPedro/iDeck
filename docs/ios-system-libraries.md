@@ -15,13 +15,13 @@ With the frameworks Madeira's native runtime links: 37 of 58 (63.8%). The first 
 | Audio & video | CoreAudio | 2.0 | public | no | 0 | none | - | indirect |
 | Audio & video | CoreMedia | 4.0 | public | no | 0 | Madeira | - | indirect |
 | Audio & video | VideoToolbox | 8.0 | public | no | 0 | Madeira | - | indirect |
-| Core System | Combine | 13.0 | public | yes | 6 | iDeck | 3 | direct |
+| Core System | Combine | 13.0 | public | yes | 7 | iDeck | 3 | direct |
 | Core System | CoreFoundation | 2.0 | public | no | 0 | Madeira | - | indirect |
 | Core System | CoreServices | 12.0 | public (MobileCoreServices on older) | no | 0 | none | - | not applicable |
 | Core System | Darwin | 2.0 | public (libSystem) | yes | 40 | iDeck | 57 | direct |
 | Core System | Dispatch | 4.0 | public | yes | 3 | iDeck | 21 | direct |
 | Core System | ExtensionFoundation | 26.0 | public (app extensions) | yes | 1 | iDeck | - | direct (dlopen) |
-| Core System | Foundation | 2.0 | public | yes | 154 | iDeck | 70 | direct |
+| Core System | Foundation | 2.0 | public | yes | 155 | iDeck | 70 | direct |
 | Core System | JavaScriptCore | 7.0 | public (no JIT in third-party apps) | no | 0 | none | - | not applicable |
 | Core System | MachO | 2.0 | public (libSystem) | yes | 2 | iDeck | 5 | direct |
 | Core System | SystemConfiguration | 2.0 | public | no | 0 | none | - | not applicable |
@@ -46,7 +46,7 @@ With the frameworks Madeira's native runtime links: 37 of 58 (63.8%). The first 
 | Graphics | MetalPerformanceShaders | 9.0 | public | no | 0 | none | - | not applicable |
 | Graphics | OpenGLES | 2.0 | public, deprecated | no | 0 | Madeira | - | indirect |
 | Graphics | QuartzCore | 2.0 | public (Core Animation) | yes | 2 | iDeck + Madeira | 3 | direct |
-| Interface | SwiftUI | 13.0 | public | yes | 57 | iDeck | 18 | direct |
+| Interface | SwiftUI | 13.0 | public | yes | 58 | iDeck | 18 | direct |
 | Interface | UIKit | 2.0 | public | yes | 40 | iDeck | 18 | direct |
 | Network | CFNetwork | 2.0 | public | no | 0 | none | - | not applicable |
 | Network | GameKit | 3.0 | public | no | 0 | none | - | not applicable |
@@ -57,7 +57,7 @@ With the frameworks Madeira's native runtime links: 37 of 58 (63.8%). The first 
 | Security | CommonCrypto | 2.0 | public (libSystem) | yes | 4 | iDeck | 9 | direct |
 | Security | CryptoKit | 13.0 | public | yes | 17 | iDeck | 5 | direct |
 | Security | LocalAuthentication | 8.0 | public | no | 0 | none | - | not applicable |
-| Security | Security | 2.0 | public | yes | 9 | iDeck | 29 | direct |
+| Security | Security | 2.0 | public | yes | 10 | iDeck | 29 | direct |
 | System & devices | BackgroundTasks | 13.0 | public | yes | 2 | iDeck | 4 | direct |
 | System & devices | CoreHaptics | 13.0 | public | no | 0 | Madeira | - | indirect |
 | System & devices | CoreLocation | 2.0 | public, permission | no | 0 | none | - | not applicable |
@@ -135,7 +135,7 @@ With the frameworks Madeira's native runtime links: 37 of 58 (63.8%). The first 
 | AuthenticationServices | 4 | ASWebAuthenticationSession, ASPresentationAnchor, ASWebAuthenticationPresentationContextProviding, ASWebAuthenticationSessionError |
 | CommonCrypto | 9 | CC_LONG, CC_SHA1_DIGEST_LENGTH, CCCrypt, CC_SHA1, CC_SHA1_CTX |
 | CryptoKit | 5 | SHA256, AES, Insecure, HMAC, SymmetricKey |
-| Security | 29 | kSecAttrAccount, kSecAttrService, kSecClass, kSecClassGenericPassword, kSecValueData |
+| Security | 29 | kSecAttrAccount, kSecAttrService, kSecClass, kSecClassGenericPassword, SecItemDelete |
 | BackgroundTasks | 4 | BGContinuedProcessingTask, BGTaskScheduler, BGContinuedProcessingTaskRequest, BGTaskSchedulerPermittedIdentifiers |
 | GameController | 23 | GCController, GCDualShockGamepad, GCDualSenseGamepad, GCControllerDirectionPad, GCControllerButtonInput |
 | MetricKit | 4 | MXDiagnosticPayload, MXCrashDiagnostic, MXMetricManager, MXMetricManagerSubscriber |

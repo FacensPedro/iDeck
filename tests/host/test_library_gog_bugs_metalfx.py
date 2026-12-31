@@ -52,12 +52,12 @@ class LibraryPresentationTests(unittest.TestCase):
         self.assertNotIn("StoreBadge(store: store).fixedSize()", view)
         # Store artwork still appears in the store shelf and sign-in settings.
         navigation = read("iDeck/Presentation/Library/WindowsWorkspaceView+Sidebar.swift")
-        self.assertIn("Image(storeAsset(store))", navigation)
+        self.assertIn("storeImage(store)", navigation)
 
     def test_console_shelf_lists_stores_then_games(self):
         view = read("iDeck/MainView.swift")
         self.assertIn("enum ShelfItem: Hashable", view)
-        self.assertIn("ForEach([GameStore.steam, .gog, .epic, .ea, .ubisoft], id: \\.self)",
+        self.assertIn("ForEach([GameStore.steam, .gog, .epic, .ea, .ubisoft, .xbox], id: \\.self)",
                       read("iDeck/Presentation/Library/WindowsWorkspaceView+Sidebar.swift"))
         self.assertNotIn("consoleShelf", view)  # the combined Stores page picks the store
         self.assertIn("shelfContent", view)

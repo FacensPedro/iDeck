@@ -85,7 +85,7 @@ extension WindowsWorkspaceView {
         VStack(alignment: .leading, spacing: 18) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach([GameStore.steam, .gog, .epic, .ea, .ubisoft], id: \.self) { store in
+                    ForEach([GameStore.steam, .gog, .epic, .ea, .ubisoft, .xbox], id: \.self) { store in
                         storeButton(store)
                     }
                 }
@@ -106,17 +106,16 @@ extension WindowsWorkspaceView {
             }
         } label: {
             VStack(spacing: 6) {
-                Image(storeAsset(store))
-                    .renderingMode(store == .steam || store == .ea || store == .ubisoft ? .original : .template)
+                storeImage(store)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 25, height: 25)
+                    .frame(width: 34, height: 34)
                 Text(tr(shelfTitle(.store(store))))
                     .font(.caption2.weight(.medium))
                     .lineLimit(1)
             }
             .foregroundStyle(selected ? Color.primary : Color.secondary)
-            .frame(minWidth: 67, minHeight: 64)
+            .frame(minWidth: 76, minHeight: 74)
             .padding(.horizontal, 7)
             .background(
                 RoundedRectangle(cornerRadius: 13, style: .continuous)

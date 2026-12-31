@@ -463,7 +463,7 @@ class SystemCoordinator: ObservableObject {
     var pendingPhysXInstall = false
 
     /// Runs NVIDIA's two PhysX installers from one batch, in Windows.
-    func runPhysXInstaller() {
+    @MainActor func runPhysXInstaller() {
         guard let arguments = PhysXRuntime.shared.prepareInstall(),
               let shell = MadeiraDock.stageCommandShell() else {
             setWindowsStatus("Cannot install PhysX: the Windows command shell is not available.")
