@@ -1,19 +1,40 @@
 ## What's Changed
 
-- Updated the pinned Windows runtime source tree to Madeira 0.3.31, including its matching FEX, Wine, DXMT and Madeira Dock submodule revisions. Wine remains on the upstream iOS/ARM64EC 11.22 fork.
-- Updated the vendored game-compatibility catalog to Madeira 0.3.31, adding its newer per-game profiles and corrected-setting migration metadata. Games that iDeck already had settings for keep iDeck's own.
-- Retained iDeck's iOS-native runtime integration, mandatory WoW64 layout, device-specific JIT and memory policies, and iDeck-owned compatibility patches on top of the updated source tree.
-- Kept the existing per-game compatibility profiles, automatic crash diagnostics, Steam/Epic/GOG/EA/Ubisoft integrations, and game-specific fixes.
-- Cloud game installation and uninstall use the selected provider folder with guarded deletion; a failed cloud deletion preserves the installed-game record.
-- Initial Setup includes the Wine runtime installation and validation step.
+### Windows runtime
+- Updated from Madeira 0.3.6 and 0.3.30 to Madeira 0.3.31, with its matching FEX, Wine 11.22, DXMT and Madeira Dock revisions. iDeck's iOS integration, WoW64 layout, JIT and memory policies and compatibility patches are kept.
+- Madeira 0.3.31 fixes: sound crashes in Resident Evil 4 and Saints Row 2, LEGO City Undercover's start, Forza Horizon 4, an old 32-bit built-in browser, frozen movie skips and Spelunky.
+- Updated game settings catalog with Madeira's per-game profiles. Games that iDeck already had settings for keep iDeck's own.
 - Settings can download Wine Gecko on any network.
 - Installers that look for Visual C++ 2010, 2012 or 2013 now see them as installed.
-- A game's page can use WineMetalGL for OpenGL (experimental) and add Microsoft DirectX libraries.
-- Madeira 0.3.31 fixes: sound crashes in Resident Evil 4 and Saints Row 2, LEGO City Undercover's start, Forza Horizon 4, an old 32-bit built-in browser, frozen movie skips and Spelunky.
-- iDeck now finds the program Steam starts for a game, and uses it for DLL checks and Direct3D choices.
+
+### Games and graphics
+- New per-game runtime settings: Wine/FEX options, DLL overrides, graphics backend, memory budget and profile reset.
+- Experimental WineMetalGL choice for OpenGL, and Microsoft DirectX libraries that can be added to a game.
+- iDeck detects each program's architecture and graphics APIs, and records missing dependencies.
+- iDeck finds the program Steam starts for a game and uses it for DLL checks and Direct3D choices.
+- Godot 4 games use OpenGL when Vulkan is off or unavailable.
+- Per-game option to save memory in Unreal Engine games.
+- When the same supported failure happens twice, iDeck tries a matching fix, and reverts it if it does not help. A history page shows tracked games.
+- Fixed black dots in Spyro Reignited Trilogy.
+- Fixed per-game profiles being lost on app updates, the DXMT override and the override fields.
+
+### Interface and controls
 - Settings is now a page with a new design.
+- The sidebar was replaced by a bottom navigation bar.
 - Bugs & logs now copies or deletes all logs without showing them.
-- New per-game option to save memory in Unreal Engine games.
+- Pause button in the in-game menu.
+- Touch controller layouts can be copied and pasted.
+- Initial Setup includes installing and checking the Wine runtime.
+
+### Cloud storage
+- Cloud storage page with Dropbox, Google Drive and OneDrive accounts, folders from the Files app and a choice of download destination.
+- Cloud game installation and uninstall use the selected provider folder; a failed cloud deletion keeps the installed-game record.
+- Account sign-in needs the provider's app registration to be configured in the build.
+
+### Removed
+- The in-app Updates page and its update button.
+- The Unreal Engine "Performance mode" switch.
+- The install block and cover badge for games that need anti-cheat or unsupported DRM. These games may still not run.
 
 ### Version
 - Updated the application version to 0.2.0 (build 200).
