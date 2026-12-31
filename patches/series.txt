@@ -78,3 +78,6 @@ native    .      madeira-installer-click-delivery.patch
 
 # iDeck: the pool warmer stops before the app frees the JIT pool (SEGV at the RW base after a session)
 native    .      madeira-pool-warmer-forget.patch
+
+# iDeck: GetClassInfoEx without a menu name pointer must not fault with the USER lock held (DockHost abort)
+native    .      madeira-class-info-null-menu-name.patch

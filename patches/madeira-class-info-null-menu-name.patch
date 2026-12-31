@@ -1,0 +1,13 @@
+diff --git a/build/win32u-unix/class_ios.c b/build/win32u-unix/class_ios.c
+index 1050b4d..04c102a 100644
+--- a/build/win32u-unix/class_ios.c
++++ b/build/win32u-unix/class_ios.c
+@@ -1132,7 +1132,7 @@ ATOM WINAPI NtUserGetClassInfoEx( HINSTANCE instance, UNICODE_STRING *name, WNDC
+             wc->hbrBackground = wine_server_ptr_handle( class_shm->info.background );
+             wc->lpszMenuName  = wine_server_get_ptr( class_shm->info.menu_name );
+             wc->lpszClassName = name->Buffer;
+-            *menu_name        = wine_server_get_ptr( class_shm->info.menu_name );
++            if (menu_name) *menu_name = wine_server_get_ptr( class_shm->info.menu_name );
+         }
+         atom = class_shm->info.atom;
+     }
