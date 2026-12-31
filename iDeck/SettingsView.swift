@@ -47,6 +47,7 @@ struct SettingsView: View {
     @ObservedObject var cloudStorage = CloudStorageManager.shared
     @State var isCloudFolderPickerPresented = false
     @ObservedObject var powershell = PowerShellRuntime.shared
+    @ObservedObject var physx = PhysXRuntime.shared
     @State var isGOGSignInPresented = false
     @State var isEpicSignInPresented = false
     @State var isJITSetupPresented = false

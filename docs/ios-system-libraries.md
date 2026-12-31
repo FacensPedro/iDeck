@@ -15,13 +15,13 @@ With the frameworks Madeira's native runtime links: 37 of 58 (63.8%). The first 
 | Audio & video | CoreAudio | 2.0 | public | no | 0 | none | - | indirect |
 | Audio & video | CoreMedia | 4.0 | public | no | 0 | Madeira | - | indirect |
 | Audio & video | VideoToolbox | 8.0 | public | no | 0 | Madeira | - | indirect |
-| Core System | Combine | 13.0 | public | yes | 5 | iDeck | 3 | direct |
+| Core System | Combine | 13.0 | public | yes | 6 | iDeck | 3 | direct |
 | Core System | CoreFoundation | 2.0 | public | no | 0 | Madeira | - | indirect |
 | Core System | CoreServices | 12.0 | public (MobileCoreServices on older) | no | 0 | none | - | not applicable |
 | Core System | Darwin | 2.0 | public (libSystem) | yes | 40 | iDeck | 57 | direct |
 | Core System | Dispatch | 4.0 | public | yes | 3 | iDeck | 21 | direct |
 | Core System | ExtensionFoundation | 26.0 | public (app extensions) | yes | 1 | iDeck | - | direct (dlopen) |
-| Core System | Foundation | 2.0 | public | yes | 153 | iDeck | 70 | direct |
+| Core System | Foundation | 2.0 | public | yes | 154 | iDeck | 70 | direct |
 | Core System | JavaScriptCore | 7.0 | public (no JIT in third-party apps) | no | 0 | none | - | not applicable |
 | Core System | MachO | 2.0 | public (libSystem) | yes | 2 | iDeck | 5 | direct |
 | Core System | SystemConfiguration | 2.0 | public | no | 0 | none | - | not applicable |

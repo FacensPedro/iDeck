@@ -1,43 +1,13 @@
 ## What's Changed
 
-### Windows runtime
-- Updated from Madeira 0.3.6 and 0.3.30 to Madeira 0.3.31, with its matching FEX, Wine 11.22, DXMT and Madeira Dock revisions. iDeck's iOS integration, WoW64 layout, JIT and memory policies and compatibility patches are kept.
-- Madeira 0.3.31 fixes: sound crashes in Resident Evil 4 and Saints Row 2, LEGO City Undercover's start, Forza Horizon 4, an old 32-bit built-in browser, frozen movie skips and Spelunky.
-- Updated game settings catalog with Madeira's per-game profiles. Games that iDeck already had settings for keep iDeck's own.
-- Settings can download Wine Gecko on any network.
-- Installers that look for Visual C++ 2010, 2012 or 2013 now see them as installed.
-
-### Games and graphics
-- New per-game runtime settings: Wine/FEX options, DLL overrides, graphics backend, memory budget and profile reset.
-- Experimental WineMetalGL choice for OpenGL, and Microsoft DirectX libraries that can be added to a game.
-- iDeck detects each program's architecture and graphics APIs, and records missing dependencies.
-- iDeck finds the program Steam starts for a game and uses it for DLL checks and Direct3D choices.
-- Godot 4 games use OpenGL when Vulkan is off or unavailable.
-- Per-game option to save memory in Unreal Engine games.
-- When the same supported failure happens twice, iDeck tries a matching fix, and reverts it if it does not help. A history page shows tracked games.
-- Fixed black dots in Spyro Reignited Trilogy.
-- Fixed per-game profiles being lost on app updates, the DXMT override and the override fields.
-
-### Interface and controls
-- Settings is now a page with a new design.
-- The sidebar was replaced by a bottom navigation bar.
-- Bugs & logs now copies or deletes all logs without showing them.
-- Pause button in the in-game menu.
-- Touch controller layouts can be copied and pasted.
-- Initial Setup includes installing and checking the Wine runtime.
-
-### Cloud storage
-- Cloud storage page with Dropbox, Google Drive and OneDrive accounts, folders from the Files app and a choice of download destination.
-- Cloud game installation and uninstall use the selected provider folder; a failed cloud deletion keeps the installed-game record.
-- Account sign-in needs the provider's app registration to be configured in the build.
-
-### Removed
-- The in-app Updates page and its update button.
-- The Unreal Engine "Performance mode" switch.
-- The install block and cover badge for games that need anti-cheat or unsupported DRM. These games may still not run.
+- Windows runtime updated to Madeira 0.3.31 (Wine 11.22), with its game fixes and settings catalog.
+- New per-game options: graphics backend (including experimental WineMetalGL), DLL overrides, Microsoft DirectX libraries and Unreal Engine memory saving.
+- Optional NVIDIA PhysX installation in Settings.
+- Settings is now a page with a new design; Bugs & logs copies or deletes all logs.
+- Bottom navigation bar, Pause in the in-game menu, and copy and paste of touch layouts.
+- Cloud storage accounts and download destinations (needs each provider's app registration in the build).
+- Automatic fixes for repeated failures, Spyro black dots fix and per-game profiles kept across updates.
+- Removed: the in-app Updates page, the Unreal "Performance mode" switch and the anti-cheat/DRM install block.
 
 ### Version
 - Updated the application version to 0.2.0 (build 200).
-
-### Compatibility exclusions
-- The new Madeira Library/game-page artwork redesign, fireworks spinner, remote game-log uploads, Madeira VPN, frosted-glass app icon, additional Library translations, Credits shake gesture, Madeira 0.3.23 app-level changes, game-message OK/X touch-through, controller rumble, Report button, and shared auto-run settings are not included.

@@ -459,6 +459,22 @@ class SystemCoordinator: ObservableObject {
     /// Rockstar's installer, asked for in Settings and started once that sheet has closed.
     var pendingRockstarInstaller: URL?
 
+    /// NVIDIA PhysX, asked for in Settings and installed once that page has closed.
+    var pendingPhysXInstall = false
+
+    /// Runs NVIDIA's two PhysX installers from one batch, in Windows.
+    func runPhysXInstaller() {
+        guard let arguments = PhysXRuntime.shared.prepareInstall(),
+              let shell = MadeiraDock.stageCommandShell() else {
+            setWindowsStatus("Cannot install PhysX: the Windows command shell is not available.")
+            return
+        }
+        var profile = WindowsGameProfile(id: "ideck:store-physx", title: "NVIDIA PhysX")
+        profile.arguments = arguments
+        profile.keepChildProcessesRunning = true
+        launchWindowsExecutable(at: shell, profile: profile, installer: true)
+    }
+
     /// Runs Rockstar's official installer in Windows, as its player would.
     func runRockstarInstaller(_ installer: URL) {
         var profile = WindowsGameProfile(id: "ideck:store-rockstar", title: "Rockstar Games Launcher")

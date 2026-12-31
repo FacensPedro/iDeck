@@ -287,6 +287,10 @@ struct WindowsWorkspaceView: View {
 
     private func closeSettings() {
         selectedTab = .library
+        if coordinator.pendingPhysXInstall {
+            coordinator.pendingPhysXInstall = false
+            coordinator.runPhysXInstaller()
+        }
         if let installer = coordinator.pendingRockstarInstaller {
             coordinator.pendingRockstarInstaller = nil
             coordinator.runRockstarInstaller(installer)

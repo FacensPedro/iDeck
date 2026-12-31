@@ -175,9 +175,9 @@
       "examples": [
         "iDeck/GameSessionView.swift",
         "iDeck/NativeRuntime/WineMono.swift",
-        "iDeck/PowerShellRuntime.swift"
+        "iDeck/PhysXRuntime.swift"
       ],
-      "files": 5,
+      "files": 6,
       "framework": "Combine",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 153,
+      "files": 154,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,

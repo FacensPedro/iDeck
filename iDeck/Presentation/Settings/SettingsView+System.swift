@@ -373,6 +373,33 @@ extension SettingsView {
         .navigationTitle(tr("Compatibility"))
     }
 
+    private var physxSection: some View {
+        settingsSection(title: "NVIDIA PhysX") {
+            LabeledContent("PhysX", value: tr(physx.installed ? "Installed" : "Not installed"))
+                .onAppear { physx.refresh() }
+            Text(tr("Optional. Some older games need NVIDIA PhysX to start. iDeck downloads NVIDIA's installers from NVIDIA and runs them in Windows. NVIDIA's licence terms apply."))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if let error = physx.error { Text(error).font(.caption).foregroundStyle(.red) }
+            if physx.busy {
+                ProgressView(tr("Downloading PhysX..."))
+            } else if !physx.downloaded {
+                Button { physx.download() } label: {
+                    Label(tr("Download PhysX"), systemImage: "arrow.down.circle")
+                }
+            } else {
+                Button {
+                    coordinator.pendingPhysXInstall = true
+                    dismissSettings()
+                } label: {
+                    Label(tr(physx.installed ? "Reinstall PhysX" : "Install PhysX"), systemImage: "square.and.arrow.down")
+                }
+                .disabled(!PrefixInstaller.isPrefixInstalled(at: MadeiraDock.prefix)
+                          || wine_process_is_running() != 0 || wineserver_is_running() != 0)
+            }
+        }
+    }
+
     var runtimePage: some View {
         Form {
             settingsSection(title: tr("Windows runtime")) {
@@ -404,6 +431,7 @@ extension SettingsView {
                         .foregroundStyle(.orange)
                 }
             }
+            physxSection
             settingsSection(title: tr("PowerShell 7")) {
                 LabeledContent(tr("Version"), value: powershell.installed ? PowerShellRuntimePin.version
                                : (powershell.outdated ? tr("Older version installed") : tr("Not installed")))
