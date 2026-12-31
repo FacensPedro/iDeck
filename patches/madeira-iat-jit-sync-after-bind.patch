@@ -1,8 +1,8 @@
 diff --git a/build/ntdll-unix/virtual_ios.c b/build/ntdll-unix/virtual_ios.c
-index 7e23bd2..948b1a1 100644
+index a8cb5c65..54122358 100644
 --- a/build/ntdll-unix/virtual_ios.c
 +++ b/build/ntdll-unix/virtual_ios.c
-@@ -6934,10 +6934,17 @@ NTSTATUS unixcall_ios_sync_pe_write(void *args)
+@@ -9016,10 +9016,17 @@
      struct ios_sync_pe_write_params *p = args;
      void *copy;
  
@@ -22,10 +22,10 @@ index 7e23bd2..948b1a1 100644
      if (memcmp(copy, p->address, p->size)) return STATUS_UNSUCCESSFUL;
      p->synced = 1;
 diff --git a/wine/dlls/ntdll/loader.c b/wine/dlls/ntdll/loader.c
-index 50a2118..c62614a 100644
+index 4706128b..dd534768 100644
 --- a/wine/dlls/ntdll/loader.c
 +++ b/wine/dlls/ntdll/loader.c
-@@ -1935,6 +1935,37 @@ static NTSTATUS fixup_imports( WINE_MODREF *wm, LPCWSTR load_path )
+@@ -2017,6 +2017,37 @@
          else if (imp && imp->ldr.DdagNode != node_ntdll && imp->ldr.DdagNode != node_kernel32)
              add_module_dependency_after( wm->ldr.DdagNode, imp->ldr.DdagNode, dep_after );
      }

@@ -42,6 +42,13 @@ class MadeiraToolchainGateTests(unittest.TestCase):
             with self.subTest(library=lib):
                 self.assertIn(lib, source)
 
+    def test_freetype_checkout_is_forced_to_the_pinned_revision(self):
+        source = (ROOT / "scripts/prepare_madeira_dependencies.sh").read_text()
+        self.assertIn('FREETYPE_REV=42608f77f20749dd6ddc9e0536788eaad70ea4b5', source)
+        self.assertIn('git -C "$FREETYPE" fetch --no-tags origin "$FREETYPE_REV"', source)
+        self.assertIn('git -C "$FREETYPE" checkout -f --detach "$FREETYPE_REV"', source)
+        self.assertIn('git -C "$FREETYPE" rev-parse HEAD', source)
+
     def test_d3d11_native_builder_never_reuses_old_d3d12_kits(self):
         source = NATIVE.read_text()
         self.assertIn('export IDECK_MADEIRA_GRAPHICS="${IDECK_MADEIRA_GRAPHICS:-d3d11}"', source)

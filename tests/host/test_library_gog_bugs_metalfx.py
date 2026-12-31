@@ -51,14 +51,15 @@ class LibraryPresentationTests(unittest.TestCase):
         self.assertIn(".frame(maxWidth: .infinity, alignment: .center)", view)
         self.assertNotIn("StoreBadge(store: store).fixedSize()", view)
         # Store artwork still appears in the store shelf and sign-in settings.
-        self.assertIn("Image(storeAsset(store))", view)
+        navigation = read("iDeck/Presentation/Library/WindowsWorkspaceView+Sidebar.swift")
+        self.assertIn("storeImage(store)", navigation)
 
     def test_console_shelf_lists_stores_then_games(self):
         view = read("iDeck/MainView.swift")
         self.assertIn("enum ShelfItem: Hashable", view)
-        self.assertIn("ForEach([GameStore.steam, .gog, .epic, .ea], id: \\.self)",
+        self.assertIn("ForEach([GameStore.steam, .gog, .epic, .ea, .ubisoft, .xbox], id: \\.self)",
                       read("iDeck/Presentation/Library/WindowsWorkspaceView+Sidebar.swift"))
-        self.assertNotIn("consoleShelf", view)  # the sidebar picks the store
+        self.assertNotIn("consoleShelf", view)  # the combined Stores page picks the store
         self.assertIn("shelfContent", view)
         # Collapsible per-store lists were replaced by the shelf.
         self.assertNotIn('@AppStorage("library.steamOwnedCollapsed")', view)
@@ -85,7 +86,7 @@ class SettingsAndDiagnosticsTests(unittest.TestCase):
         bugs = read("iDeck/BugReportView.swift")
         self.assertIn('appendingPathComponent("iDeck-app-log.txt"', bugs)
         self.assertIn('appendingPathComponent("madeira-log.txt"', bugs)
-        self.assertIn("UIPasteboard.general.string = PrivacyRedactor.redact(report(for: [issue]))", bugs)
+        self.assertIn('try WineLogClipboard.copyText(text, named: "iDeck-logs.txt")', bugs)
         self.assertIn("static let maximumBytes: UInt64 = 512 * 1024", bugs)
         # Madeira's SteamLog writes to LogStore, which iDeck forwards to AppLog.
         self.assertIn("LogStore.shared.log(message)", read("iDeck/SwiftSteam/Helpers/SteamLog.swift"))

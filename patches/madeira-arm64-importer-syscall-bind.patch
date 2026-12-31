@@ -1,8 +1,8 @@
 diff --git a/wine/dlls/ntdll/signal_arm64ec.c b/wine/dlls/ntdll/signal_arm64ec.c
-index 9ed09f7e4d..8372e62909 100644
+index c3f79ab2..678bfa8c 100644
 --- a/wine/dlls/ntdll/signal_arm64ec.c
 +++ b/wine/dlls/ntdll/signal_arm64ec.c
-@@ -525,6 +525,32 @@ void *arm64ec_redirect_ptr( HMODULE module, void *ptr, const IMAGE_ARM64EC_METAD
+@@ -580,6 +580,32 @@
       *       have to dispatch through it. */
      {
          const unsigned char *bytes = ptr;

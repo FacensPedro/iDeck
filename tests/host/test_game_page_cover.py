@@ -16,7 +16,9 @@ class GamePageCoverTests(unittest.TestCase):
         # 3.3.1: no cover behind the library; plain black.
         self.assertIn("Color.black", backdrop)
         self.assertNotIn(".blur(", backdrop)
-        self.assertIn("shelfBackdrop\n            // 3.3: a sidebar", VIEW)
+        self.assertIn("bottomNavigationBar", VIEW)
+        self.assertIn(".safeAreaInset(edge: .bottom", VIEW)
+        self.assertNotIn("sidebarRow", VIEW)
         self.assertNotIn("launchFromCover", VIEW)
 
     def test_game_tile_opens_details_with_launch(self):

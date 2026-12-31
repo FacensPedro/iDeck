@@ -8,8 +8,7 @@ import Darwin
 @MainActor
 final class BugReportModel: ObservableObject {
     @Published private(set) var issues: [LogIssue] = []
-    /// The file QuickLook shows (`.quickLookPreview`): what would be shared, as it would be.
-    @Published var previewURL: URL?
+    @Published private(set) var isCopying = false
     @Published private(set) var wineFinding: String?
     /// The "Missing DLLs:" line of the report, from the last Wine log.
     @Published private(set) var missingModules: String?
@@ -162,80 +161,45 @@ final class BugReportModel: ObservableObject {
         }
     }
 
-    func copy(_ issue: LogIssue) {
-        UIPasteboard.general.string = PrivacyRedactor.redact(report(for: [issue]))
-        notice = tr("Bug copied to the clipboard.")
-    }
-
-    /// "Copy all bugs": the whole report as a .txt file (copyReportFile).
-    func copyAll() { copyReportFile() }
-
-    /// The whole report (header, every bug and the evidence sections) as a .txt file.
-    func copyReportFile() {
-        do {
-            try WineLogClipboard.copyText(report(for: issues), named: "iDeck-bug-report.txt")
-            notice = tr("Bug report copied as a .txt file.")
-        } catch {
-            notice = tr("Could not copy the bug report.")
-        }
-    }
-
-    func copyWineLog() {
-        guard let url = Self.wineLogURL else { return }
-        Task {
-            do {
-                try await WineLogClipboard.copyFile(from: url)
-                notice = tr("Wine log copied as a .txt file.")
-            } catch {
-                notice = tr("Could not copy Wine log.")
-            }
-        }
-    }
-
-    /// QuickLook previews (3.1): the bug report or a log exactly as Copy shares it,
-    /// compacted and with personal data removed, before it leaves the device.
-    func previewReport() {
-        do {
-            previewURL = try WineLogClipboard.redactedTextFile(report(for: issues), named: "iDeck-bug-report.txt")
-        } catch {
-            notice = tr("Could not copy the bug report.")
-        }
-    }
-
-    func previewLog(_ url: URL?, name: String) {
-        guard let url, FileManager.default.fileExists(atPath: url.path) else {
-            notice = tr("That log is empty.")
-            return
-        }
-        Task {
-            do { previewURL = try await WineLogClipboard.redactedSnapshot(from: url, name: name) }
-            catch { notice = tr("That log is empty.") }
-        }
-    }
+    var hasLogs: Bool { hasWineLog || hasAppLog || hasFailedWineLog || !issues.isEmpty }
 
     var hasFailedWineLog: Bool {
         SystemCoordinator.failedWineLogURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
     }
 
-    func copyFailedWineLog() {
-        guard let url = SystemCoordinator.failedWineLogURL else { return }
+    /// The report and every log in one .txt file, with personal data removed.
+    func copyAllLogs() {
+        guard !isCopying else { return }
+        isCopying = true
+        let header = report(for: issues)
+        let logs: [(String, URL?, Bool)] = [("Last Wine log", Self.wineLogURL, true),
+                                            ("Wine log of the last failed launch", SystemCoordinator.failedWineLogURL, true),
+                                            ("iDeck log", AppLog.fileURL, false)]
         Task {
+            let text = await Task.detached(priority: .userInitiated) { () -> String in
+                var parts = [header]
+                for (title, url, isWine) in logs {
+                    guard let url else { continue }
+                    let content: String?
+                    if isWine {
+                        // The last session without its trace lines, so the file stays readable.
+                        content = (try? Data(contentsOf: url, options: .alwaysMapped))
+                            .flatMap { $0.isEmpty ? nil : String(decoding: WineLogDigest.digest($0), as: UTF8.self) }
+                    } else {
+                        content = (try? WineLogClipboard.read(from: url))?.text
+                    }
+                    if let content { parts.append("===== " + title + " =====\n" + content) }
+                }
+                return parts.joined(separator: "\n\n")
+            }.value
             do {
-                try await WineLogClipboard.copyFile(from: url, name: "Wine-log-failed-launch")
-                notice = tr("Wine log of the failed launch copied as a .txt file.")
+                try WineLogClipboard.copyText(text, named: "iDeck-logs.txt")
+                notice = tr("All logs copied as a .txt file.")
             } catch {
-                notice = tr("Could not copy Wine log.")
+                notice = tr("Could not copy the bug report.")
             }
+            isCopying = false
         }
-    }
-
-    func copyLog(_ url: URL?) {
-        guard let url, let content = try? WineLogClipboard.read(from: url) else {
-            notice = tr("That log is empty.")
-            return
-        }
-        UIPasteboard.general.string = content.text
-        notice = tr("Log copied to the clipboard.")
     }
 
     /// Logging evidence must remain available throughout active downloads
@@ -252,15 +216,6 @@ final class BugReportModel: ObservableObject {
     static var gameLogsFolder: URL? {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
             .appendingPathComponent("logs", isDirectory: true)
-    }
-
-    /// "1.2 MB · 30/11 02:45" for a log file, nil when it is missing or empty.
-    static func details(_ url: URL?) -> String? {
-        guard let url, let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
-              let size = values.fileSize, size > 0 else { return nil }
-        let bytes = ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
-        guard let date = values.contentModificationDate else { return bytes }
-        return bytes + " · " + date.formatted(date: .abbreviated, time: .shortened)
     }
 
     func clearLogs() {

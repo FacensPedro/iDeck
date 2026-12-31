@@ -113,20 +113,14 @@ struct WindowsWorkspaceView: View {
     @ObservedObject var coordinator: SystemCoordinator
     @ObservedObject var steamLibrary: SteamOwnedGamesModel
 
-    @State private var pendingStore: SystemCoordinator.StoreClient?
-    @State var isSettingsPresented = false
     @State var searchText = ""
     /// The selected tile of the console-style shelf (a store or a game).
     /// The selected store or game. Starts on the store chosen last (2.13.3): the
     /// library view is rebuilt when iDeck comes back from StikDebug, and an EA game's
     /// launch returned to the Steam tab.
     @State var shelf: ShelfItem = .store(ShelfItem.savedStore)
-    /// 3.4: the page of the library's one tab, Home (the stores) or Installed; the
-    /// library opens on Installed.
-    @AppStorage("library.page.v2") var librarySection: LibrarySection = .installed
-    @State var isUpdatesPresented = false
-    /// Installed's categories that are minimized, comma-separated ("windows,xbox").
-    @AppStorage("library.sidebarCollapsed") var sidebarCollapsed = false
+    /// The visible section selected in the bottom navigation.
+    @State var selectedTab: WorkspaceTab = .library
     /// The last store tab chosen, kept across view rebuilds and app restarts.
     @AppStorage("library.lastStore") var lastStore = "steam"
     @State var prefixPath: URL?
@@ -219,9 +213,6 @@ struct WindowsWorkspaceView: View {
 
     var isCompact: Bool { horizontalSizeClass == .compact }
 
-    /// Blur of the cover of a game that cannot be installed (Easy Anti-Cheat).
-    static let uninstalledCoverBlur: CGFloat = 1.5
-
     /// Madeira's library lattice: 20 pt between columns, 18 pt between rows.
     var columns: [GridItem] {
         [GridItem(.adaptive(minimum: isCompact ? 110 : 154, maximum: 220), spacing: 20)]
@@ -231,36 +222,13 @@ struct WindowsWorkspaceView: View {
         Text(title)
             .font(.subheadline.weight(.semibold))
             .foregroundColor(textColor)
-            // Long names wrap to a second line; the height is always two lines, so
-            // every card is the same size whatever its title's length.
             .lineLimit(2, reservesSpace: true)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, alignment: .center)
             .accessibilityLabel(title)
     }
 
-    /// In place of the Install button on a game that needs Easy Anti-Cheat: only the
-    /// struck-through symbol, in the middle of the cover, not tappable.
-    var antiCheatCoverBadge: some View {
-        Image(systemName: "arrow.down")
-            .font(.system(size: 20, weight: .bold))
-            .foregroundColor(.white.opacity(0.75))
-            .frame(width: 46, height: 46)
-            .overlay(
-                Capsule()
-                    .fill(Color(red: 1.0, green: 0.36, blue: 0.34))
-                    .frame(width: 34, height: 3.5)
-                    .rotationEffect(.degrees(-45))
-            )
-            .background(.ultraThinMaterial, in: Circle())
-            .background(Circle().fill(Color.black.opacity(0.5)))
-            .overlay(Circle().strokeBorder(Color(red: 1.0, green: 0.42, blue: 0.4).opacity(0.6), lineWidth: 1))
-            .shadow(color: .black.opacity(0.4), radius: 8, y: 3)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-            .allowsHitTesting(false)
-            .accessibilityLabel(tr(AntiCheatPolicy.shortMessage))
-    }
 
     /// A collapsible "owned games" header (store, count, chevron).
     func ownedHeader(_ title: String, collapsed: Binding<Bool>) -> some View {
@@ -284,45 +252,58 @@ struct WindowsWorkspaceView: View {
         .accessibilityLabel(collapsed.wrappedValue ? tr("Show list") : tr("Hide list"))
     }
 
-    var body: some View {
+    /// The library and stores pages, with the navigation bar over them.
+    private var shelfPage: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             shelfBackdrop
-            // 3.3: a sidebar (iDeck, Installed, Install .exe, Stores, Settings) beside the page.
-            HStack(spacing: 0) {
-                sidebar
-                if isUpdatesPresented {
-                    // 3.4: Updates is a tab of its own, beside the library.
-                    UpdatesPage()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 22) {
-                        sectionPage
-                    }
-                    .frame(maxWidth: 1000)
-                    .padding(.horizontal, isCompact ? 14 : 28)
-                    .padding(.top, isCompact ? 16 : 28)
-                    .padding(.bottom, 30)
-                    .frame(maxWidth: .infinity)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    sectionPage
                 }
-                }
+                .frame(maxWidth: 1000)
+                .padding(.horizontal, isCompact ? 14 : 28)
+                .padding(.top, isCompact ? 16 : 28)
+                .padding(.bottom, 22)
+                .frame(maxWidth: .infinity)
             }
         }
-        .sheet(isPresented: $isSettingsPresented, onDismiss: {
-            if let client = pendingStore {
-                pendingStore = nil
-                coordinator.openStoreClient(client)
-            }
-            if let installer = coordinator.pendingRockstarInstaller {
-                coordinator.pendingRockstarInstaller = nil
-                coordinator.runRockstarInstaller(installer)
-            }
-        }) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            bottomNavigationBar
+        }
+    }
+
+    private var settingsPage: some View {
+        VStack(spacing: 0) {
             SettingsView(coordinator: coordinator, openStore: { client in
-                pendingStore = client
-                isSettingsPresented = false
-            })
+                selectedTab = .library
+                coordinator.openStoreClient(client)
+            }, onClose: closeSettings)
+            bottomNavigationBar
+                .padding(.top, 6)
+        }
+        .background(Color.black.ignoresSafeArea())
+    }
+
+    private func closeSettings() {
+        selectedTab = .library
+        if coordinator.pendingPhysXInstall {
+            coordinator.pendingPhysXInstall = false
+            coordinator.runPhysXInstaller()
+        }
+        if let installer = coordinator.pendingRockstarInstaller {
+            coordinator.pendingRockstarInstaller = nil
+            coordinator.runRockstarInstaller(installer)
+        }
+    }
+
+    var body: some View {
+        Group {
+            if selectedTab == .settings {
+                settingsPage
+            } else {
+                shelfPage
+            }
         }
         .sheet(isPresented: $isGOGSignInPresented) {
             GOGSignInView()
@@ -352,7 +333,6 @@ struct WindowsWorkspaceView: View {
         }
         .onAppear {
             epicLibrary.start()
-            Task { await EnigmaCurator.refresh() }
             eaLibrary.start()
         }
         .task(id: gogLibrary.isSignedIn) {

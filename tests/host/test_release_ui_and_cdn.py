@@ -38,7 +38,7 @@ class ReleaseInterfaceCDNTests(unittest.TestCase):
 
     def test_long_game_titles_are_truncated_and_header_is_ideck(self):
         start = VIEW.index("    func cardTitle(_ title: String)")
-        end = VIEW.index("    var antiCheatCoverBadge", start)
+        end = VIEW.index('    /// A collapsible "owned games" header', start)
         card = VIEW[start:end]
         # Long names wrap to a second line; every title reserves two lines.
         self.assertIn(".lineLimit(2, reservesSpace: true)", card)

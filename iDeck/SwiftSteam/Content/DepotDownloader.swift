@@ -42,6 +42,47 @@ struct SteamDownloadProgress: Equatable, Sendable {
     var fraction: Double { totalBytes > 0 ? min(1, Double(doneBytes) / Double(totalBytes)) : 0 }
 }
 
+
+/// Coordinates depot-file access with iOS File Provider locations.
+///
+/// Cloud folders selected from Files are not ordinary local volumes. The provider
+/// must be given a chance to materialize, merge, and publish file changes before
+/// iDeck performs POSIX random-offset I/O. This does not force a provider to offer
+/// remote range reads or guarantee that it will avoid a local working copy.
+enum SteamDepotFileCoordination {
+    enum Access { case reading, writing }
+
+    static func withAccess<T>(at path: String, access: Access,
+                              operation: (URL) throws -> T) throws -> T {
+        let requestedURL = URL(fileURLWithPath: path)
+            .standardizedFileURL.resolvingSymlinksInPath()
+        let coordinator = NSFileCoordinator(filePresenter: nil)
+        var coordinationError: NSError?
+        var operationResult: Result<T, Error>?
+
+        let accessor: (URL) -> Void = { coordinatedURL in
+            do {
+                operationResult = .success(try operation(coordinatedURL))
+            } catch {
+                operationResult = .failure(error)
+            }
+        }
+
+        switch access {
+        case .reading:
+            coordinator.coordinate(readingItemAt: requestedURL, options: [],
+                                   error: &coordinationError, byAccessor: accessor)
+        case .writing:
+            coordinator.coordinate(writingItemAt: requestedURL, options: .forMerging,
+                                   error: &coordinationError, byAccessor: accessor)
+        }
+
+        if let coordinationError { throw coordinationError }
+        guard let operationResult else { throw CocoaError(.fileReadUnknown) }
+        return try operationResult.get()
+    }
+}
+
 /// Orchestrates downloading an owned application's Windows depots from the
 /// Steam content network into a Steam library folder.
 ///
@@ -569,13 +610,15 @@ final class DepotDownloader {
     /// Create or resize a file to its manifest length. Existing bytes below
     /// that length are kept so resumed and updated installs reuse them.
     private nonisolated static func sizeFile(_ path: String, to size: UInt64) throws {
-        let fd = open(path, O_WRONLY | O_CREAT, 0o644)
-        guard fd >= 0 else { throw SteamError.chunkDownloadFailed("Cannot create a game file (errno \(errno)).") }
-        defer { close(fd) }
-        var info = stat()
-        if fstat(fd, &info) == 0, UInt64(info.st_size) == size { return }
-        guard ftruncate(fd, off_t(size)) == 0 else {
-            throw SteamError.chunkDownloadFailed("Cannot size a game file (errno \(errno)).")
+        try SteamDepotFileCoordination.withAccess(at: path, access: .writing) { coordinatedURL in
+            let fd = open(coordinatedURL.path, O_WRONLY | O_CREAT, 0o644)
+            guard fd >= 0 else { throw SteamError.chunkDownloadFailed("Cannot create a game file (errno \(errno)).") }
+            defer { close(fd) }
+            var info = stat()
+            if fstat(fd, &info) == 0, UInt64(info.st_size) == size { return }
+            guard ftruncate(fd, off_t(size)) == 0 else {
+                throw SteamError.chunkDownloadFailed("Cannot size a game file (errno \(errno)).")
+            }
         }
     }
 
@@ -672,31 +715,33 @@ final class DepotDownloader {
     /// chunk (sorted by offset) with its SHA-1. A missing or short file fails
     /// the chunks it cannot supply.
     private nonisolated static func checkFile(_ path: String, chunks: [DepotManifest.ChunkEntry]) throws -> [Bool] {
-        var results = [Bool](repeating: false, count: chunks.count)
-        let fd = open(path, O_RDONLY)
-        guard fd >= 0 else { return results }
-        defer { close(fd) }
-        _ = fcntl(fd, F_NOCACHE, 1)
-        _ = fcntl(fd, F_RDAHEAD, 1)
-        let blockSize = 16 << 20
-        var block = [UInt8](repeating: 0, count: blockSize)
-        var blockStart: UInt64 = 0, blockLength = 0
-        var digest = [UInt8](repeating: 0, count: Int(CC_SHA1_DIGEST_LENGTH))
-        for (i, chunk) in chunks.enumerated() {
-            if i % 16 == 0 { try Task.checkCancellation() }
-            let length = Int(chunk.uncompressedSize)
-            guard chunk.sha.count == Int(CC_SHA1_DIGEST_LENGTH), length > 0, length <= blockSize else { continue }
-            // Refill when this chunk is not wholly inside the block.
-            if chunk.offset < blockStart || chunk.offset + UInt64(length) > blockStart + UInt64(blockLength) {
-                blockStart = chunk.offset
-                blockLength = block.withUnsafeMutableBytes { max(0, pread(fd, $0.baseAddress, blockSize, off_t(chunk.offset))) }
-                if blockLength < length { continue }
+        try SteamDepotFileCoordination.withAccess(at: path, access: .reading) { coordinatedURL in
+            var results = [Bool](repeating: false, count: chunks.count)
+            let fd = open(coordinatedURL.path, O_RDONLY)
+            guard fd >= 0 else { return results }
+            defer { close(fd) }
+            _ = fcntl(fd, F_NOCACHE, 1)
+            _ = fcntl(fd, F_RDAHEAD, 1)
+            let blockSize = 16 << 20
+            var block = [UInt8](repeating: 0, count: blockSize)
+            var blockStart: UInt64 = 0, blockLength = 0
+            var digest = [UInt8](repeating: 0, count: Int(CC_SHA1_DIGEST_LENGTH))
+            for (i, chunk) in chunks.enumerated() {
+                if i % 16 == 0 { try Task.checkCancellation() }
+                let length = Int(chunk.uncompressedSize)
+                guard chunk.sha.count == Int(CC_SHA1_DIGEST_LENGTH), length > 0, length <= blockSize else { continue }
+                // Refill when this chunk is not wholly inside the block.
+                if chunk.offset < blockStart || chunk.offset + UInt64(length) > blockStart + UInt64(blockLength) {
+                    blockStart = chunk.offset
+                    blockLength = block.withUnsafeMutableBytes { max(0, pread(fd, $0.baseAddress, blockSize, off_t(chunk.offset))) }
+                    if blockLength < length { continue }
+                }
+                let start = Int(chunk.offset - blockStart)
+                block.withUnsafeBytes { raw in _ = CC_SHA1(raw.baseAddress! + start, CC_LONG(length), &digest) }
+                results[i] = Data(digest) == chunk.sha
             }
-            let start = Int(chunk.offset - blockStart)
-            block.withUnsafeBytes { raw in _ = CC_SHA1(raw.baseAddress! + start, CC_LONG(length), &digest) }
-            results[i] = Data(digest) == chunk.sha
+            return results
         }
-        return results
     }
 
     // MARK: - Chunks
@@ -938,15 +983,17 @@ final class DepotDownloader {
     }
 
     private nonisolated static func write(_ data: Data, to path: String, offset: UInt64) throws {
-        let fd = open(path, O_WRONLY)
-        guard fd >= 0 else { throw SteamError.chunkDownloadFailed("Cannot open a game file (errno \(errno)).") }
-        defer { close(fd) }
-        try data.withUnsafeBytes { raw in
-            var written = 0
-            while written < raw.count {
-                let n = pwrite(fd, raw.baseAddress! + written, raw.count - written, off_t(offset) + off_t(written))
-                guard n > 0 else { throw SteamError.chunkDownloadFailed("Cannot write a game file (errno \(errno)).") }
-                written += n
+        try SteamDepotFileCoordination.withAccess(at: path, access: .writing) { coordinatedURL in
+            let fd = open(coordinatedURL.path, O_WRONLY)
+            guard fd >= 0 else { throw SteamError.chunkDownloadFailed("Cannot open a game file (errno \(errno)).") }
+            defer { close(fd) }
+            try data.withUnsafeBytes { raw in
+                var written = 0
+                while written < raw.count {
+                    let n = pwrite(fd, raw.baseAddress! + written, raw.count - written, off_t(offset) + off_t(written))
+                    guard n > 0 else { throw SteamError.chunkDownloadFailed("Cannot write a game file (errno \(errno)).") }
+                    written += n
+                }
             }
         }
     }

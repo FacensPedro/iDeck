@@ -22,24 +22,32 @@ class DownloadETACoreContract(unittest.TestCase):
         self.assertIn('if let remaining = DownloadETA.label(status?.etaSeconds)', view)
         self.assertIn('Label(tr("Time left") + ": " + remaining', view)
 
-    def test_cover_has_no_install_button_and_blurs_only_anti_cheat_games(self):
+    def test_cover_has_no_anti_cheat_or_drm_block_badge(self):
         view = source("iDeck/MainView.swift")
-        # No Install button over the cover; only games blocked by Easy Anti-Cheat
-        # are blurred and show the struck-through symbol.
         self.assertNotIn("downloadCoverButton", view)
-        self.assertIn("antiCheatCoverBadge", view)
-        for line in view.splitlines():
-            if "Self.uninstalledCoverBlur : 0" in line:
-                self.assertIn("AntiCheatPolicy.isBlocked(", line)
-        self.assertNotIn("Image(\"DownloadCloud\")", view)
+        self.assertNotIn("uninstalledCoverBlur", view)
+        for store_view in (
+            "iDeck/Presentation/Library/WindowsWorkspaceView+Steam.swift",
+            "iDeck/Presentation/Library/WindowsWorkspaceView+Epic.swift",
+            "iDeck/Presentation/Library/WindowsWorkspaceView+EA.swift",
+            "iDeck/Presentation/Library/WindowsWorkspaceView+GOG.swift",
+            "iDeck/Presentation/Library/WindowsWorkspaceView+Ubisoft.swift",
+        ):
+            text = source(store_view)
+            self.assertNotIn("antiCheatCoverBadge", text)
+            self.assertNotIn("uninstalledCoverBlur", text)
+
 
     def test_first_architecture_bootstrap_is_win64_wow64(self):
         view = source("iDeck/MainView.swift")
-        # The setup prepares the x64 + x86 prefix in the Visual C++ step, installs
-        # Visual C++ and Wine Mono, and the Steam client only in the Madeira Dock step.
+        # The setup installs the Madeira Wine x64/x86 runtime separately, prepares
+        # the x64 + x86 prefix in the Visual C++ step, and installs launchers last.
         self.assertIn('func installVisualCpp()', view)
         self.assertIn('coordinator.installMadeiraDock()', view)
-        self.assertIn('case welcome, localDevVPN, jit, visualCpp, wineMono, launchers', view)
+        setup = source("iDeck/Presentation/Setup/IDeckFirstRunSetupView.swift")
+        self.assertIn('case welcome, localDevVPN, jit, wineRuntime, visualCpp, wineMono, launchers', setup)
+        self.assertIn('func installWineRuntime()', setup)
+        self.assertIn('MadeiraRuntime.packages where !MadeiraRuntime.installed(package.id)', setup)
         self.assertIn('coordinator.openMadeiraWorkspace()', view)
         self.assertNotIn('SteamVideoLibraries.fetch', view)
         self.assertNotIn('statusRow("Steam client", steamClientReady)', view)

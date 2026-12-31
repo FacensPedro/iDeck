@@ -40,6 +40,9 @@ enum UnrealStartupMovies {
         // Black blocks stayed around characters with all of the above off: skin shading and
         // heat-haze are the passes drawn around them that were still on.
         "r.SSS.Scale=0", "r.DisableDistortion=1", "r.RefractionQuality=0",
+        // Black dots on the ground: the pattern of a surface whose depth-only pass and
+        // colour pass disagree. Without the depth-only pass there is nothing to disagree with.
+        "r.EarlyZPass=0", "r.EarlyZPassMovable=0",
     ]
 
     /// Lines written by earlier builds that are taken out again. With the anti-aliasing off the
@@ -159,8 +162,6 @@ enum UnrealStartupMovies {
 
 /// What applies to any Unreal Engine 4 or 5 game, not only the ones listed above.
 enum UnrealEngine {
-    static let performanceStorageKey = "ideckUnrealPerformance"
-
     /// The project folder's shipping program behind an Unreal game's small starter program:
     /// `<install>/<Project>.exe` starts `<install>/<Project>/Binaries/Win64/<...>-Win64-Shipping.exe`.
     /// Started directly it is one x64 program less to translate, and the graphics APIs, missing
@@ -179,36 +180,58 @@ enum UnrealEngine {
         return folder.appendingPathComponent(programs[0])
     }
 
-    /// The optional lighter picture. Unreal Engine 4 ignores the Unreal Engine 5 names (Lumen,
-    /// virtual shadow maps). Anti-aliasing and ordinary shadows stay: turning them off showed
-    /// black dots in Spyro.
-    static let performanceLines = [
-        "r.ScreenPercentage=70", "r.MotionBlurQuality=0", "r.DepthOfFieldQuality=0",
-        "r.VolumetricFog=0", "r.DynamicGlobalIlluminationMethod=0", "r.ReflectionMethod=0",
-        "r.Shadow.Virtual.Enable=0",
+
+}
+
+/// "Save memory in Unreal games", a per-game choice: what is outside the view or far
+/// away costs less. Unreal Engine already leaves out what the camera cannot see; these
+/// settings also test for hidden objects, draw less far and keep less texture data in
+/// memory. It does not delete the game's objects (only a game's own code could).
+enum UnrealSaving {
+    static let lines = [
+        "r.AllowOcclusionQueries=1", "r.HZBOcclusion=1", "r.ViewDistanceScale=0.7",
+        "r.Streaming.LimitPoolSizeToVRAM=1", "r.Streaming.PoolSize=600",
+        "foliage.DensityScale=0.7", "foliage.LODDistanceScale=0.7", "grass.DensityScale=0.7",
+        "r.SkeletalMeshLODBias=1",
     ]
 
-    /// The command-line switch for `program`, or nil: the setting is off, the program is not
-    /// an Unreal shipping build, or the arguments already carry an "-ini:Engine:" switch.
-    static func performanceSwitch(program: URL, arguments: [String]) -> String? {
-        guard UserDefaults.standard.bool(forKey: performanceStorageKey),
-              program.lastPathComponent.lowercased().hasSuffix("-win64-shipping.exe"),
-              !arguments.contains(where: { $0.lowercased().hasPrefix("-ini:engine:") }) else { return nil }
-        SteamLog.event("[unreal] performance mode: \(program.lastPathComponent)")
-        return performanceIniSwitch
+    private static let prefix = "-ini:engine:"
+
+    private static func entry(_ line: String) -> String { UnrealStartupMovies.renderSection + ":" + line }
+
+    /// `ours` with the lines whose setting it does not name already.
+    private static func merged(into ours: String) -> String {
+        let missing = lines.filter { line -> Bool in
+            let name = String(line.prefix { $0 != "=" })
+            return !ours.contains(":" + name + "=")
+        }
+        return ([ours] + missing.map(entry)).joined(separator: ",")
     }
 
-    private static var performanceIniSwitch: String {
-        "-ini:Engine:" + performanceLines.map { "\(UnrealStartupMovies.renderSection):\($0)" }.joined(separator: ",")
+    /// The launch arguments with the settings. iDeck's own switch is extended (a game's
+    /// line there wins); a player's own "-ini:Engine:" is left alone.
+    static func adding(to arguments: [String]) -> [String] {
+        var result = arguments
+        if let index = result.firstIndex(where: { $0.lowercased().hasPrefix(prefix) }) {
+            if result[index].hasPrefix(UnrealStartupMovies.iniSwitch) { result[index] = merged(into: result[index]) }
+        } else {
+            result.append("-ini:Engine:" + lines.map(entry).joined(separator: ","))
+        }
+        return result
     }
 
-    /// The Steam client start, which names the game's folder and not its program.
-    static func withPerformanceSwitch(_ arguments: String, gameFolder: URL) -> String {
-        guard UserDefaults.standard.bool(forKey: performanceStorageKey),
-              !arguments.lowercased().contains("-ini:engine:"),
-              FileManager.default.fileExists(atPath: gameFolder.appendingPathComponent("Engine").path),
-              UnrealStartupMovies.projectName(in: gameFolder) != nil else { return arguments }
-        SteamLog.event("[unreal] performance mode: \(gameFolder.lastPathComponent)")
-        return arguments.isEmpty ? performanceIniSwitch : arguments + " " + performanceIniSwitch
+    /// The same for the one-string arguments of a start through Steam.
+    static func adding(to arguments: String) -> String {
+        let own = UnrealStartupMovies.iniSwitch
+        if arguments.contains(own) { return arguments.replacingOccurrences(of: own, with: merged(into: own)) }
+        if arguments.lowercased().contains(prefix) { return arguments }
+        let added = "-ini:Engine:" + lines.map(entry).joined(separator: ",")
+        return arguments.isEmpty ? added : arguments + " " + added
+    }
+
+    /// An Unreal game's folder: Engine beside the project's Binaries and Content.
+    static func isUnrealFolder(_ folder: URL) -> Bool {
+        FileManager.default.fileExists(atPath: folder.appendingPathComponent("Engine").path)
+            && UnrealStartupMovies.projectName(in: folder) != nil
     }
 }

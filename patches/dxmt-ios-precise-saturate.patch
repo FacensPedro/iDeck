@@ -1,8 +1,8 @@
 diff --git a/src/airconv/nt/dxbc_converter_base.hpp b/src/airconv/nt/dxbc_converter_base.hpp
-index 641f0c8..4c7b6e3 100644
+index ed5b5a4..55eeadb 100644
 --- a/src/airconv/nt/dxbc_converter_base.hpp
 +++ b/src/airconv/nt/dxbc_converter_base.hpp
-@@ -10,6 +10,7 @@
+@@ -30,6 +30,7 @@
  #include "air_builder.hpp"
  #include "tl/generator.hpp"
  #include "ftl.hpp"
@@ -10,7 +10,7 @@ index 641f0c8..4c7b6e3 100644
  
  namespace dxmt::dxbc {
  
-@@ -183,13 +184,27 @@ public:
+@@ -205,13 +206,27 @@
    void StoreOperandHull(const DstOperandOutput &DstOp, llvm::Value *Value);
    void StoreOperandHull(const DstOperandIndexableOutput &DstOp, llvm::Value *Value);
  
@@ -39,7 +39,7 @@ index 641f0c8..4c7b6e3 100644
            this->StoreOperand(DstOp, Value_);
          },
          DstOp
-@@ -202,7 +217,7 @@ public:
+@@ -224,7 +239,7 @@
          [=, this](auto &DstOp) {
            auto Value_ = ValueVec4;
            if (DstOp._.write_type == OperandDataType::Float && Saturate)
@@ -49,17 +49,14 @@ index 641f0c8..4c7b6e3 100644
          },
          DstOp
 diff --git a/src/dxmt/dxmt_shader_cache.cpp b/src/dxmt/dxmt_shader_cache.cpp
-index 7bc516c..cb0bd95 100644
+index d8b9c1e..eef0728 100644
 --- a/src/dxmt/dxmt_shader_cache.cpp
 +++ b/src/dxmt/dxmt_shader_cache.cpp
-@@ -62,7 +62,9 @@ ShaderCache::ShaderCache(WMTMetalVersion metal_version) {
-   std::string path = GetDXMTShaderCacheDirectory();
-   /* madeira ml1382: shaders built with DXMT_PRECISE_MINMAX=0 (fast min/max) get their own file */
+@@ -64,5 +64,7 @@
    path += str::format("shaders_", (unsigned int)metal_version,
--                      env::getEnvVar("DXMT_PRECISE_MINMAX") == "0" ? "_fastminmax" : "", ".db");
-+                      env::getEnvVar("DXMT_PRECISE_MINMAX") == "0" ? "_fastminmax" : "",
+                       env::getEnvVar("DXMT_PRECISE_MINMAX") == "0" ? "_fastminmax" : "",
+                       env::getEnvVar("MADEIRA_DXMT_TESS_LIMITS") == "1" ? "_tess2" : "",
+                       env::getEnvVar("MADEIRA_DXMT_SHADER_FIXES") == "0" ? "" : "_fix1",
 +                      /* iDeck: shaders cached before the precise saturate are built again */
-+                      env::getEnvVar("DXMT_PRECISE_SATURATE") == "0" ? "" : "_sat", ".db");
-   scache_writer_ = WMT::CacheWriter::alloc_init(path.c_str(), kDXMTShaderCacheVersion);
-   scache_reader_ = WMT::CacheReader::alloc_init(path.c_str(), kDXMTShaderCacheVersion);
-   cache_path_ = path;
++                      env::getEnvVar("DXMT_PRECISE_SATURATE") == "0" ? "" : "_sat",
+                       env::getEnvVar("MADEIRA_DXMT_TEMP_REGS") == "1" ? "_tregs" : "", ".db");

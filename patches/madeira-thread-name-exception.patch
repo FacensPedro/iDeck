@@ -1,10 +1,10 @@
 diff --git a/build/ntdll-unix/thread_ios.c b/build/ntdll-unix/thread_ios.c
-index 68dbf43..feb0c76 100644
+index 5fa24485..5a757ae7 100644
 --- a/build/ntdll-unix/thread_ios.c
 +++ b/build/ntdll-unix/thread_ios.c
-@@ -2329,6 +2329,21 @@ NTSTATUS WINAPI NtRaiseException( EXCEPTION_RECORD *rec, CONTEXT *context, BOOL
-         }
-     }
+@@ -2931,6 +2931,21 @@
+     /* [steam-api] (see ios_steam_api_diag): reads only, logs at most twice per process. */
+     if (rec && first_chance && ios_steam_api_message( rec )) ios_steam_api_diag();
  #endif
 +    /* iDeck 2.16.2: the thread-name exception is never dispatched. In an iOS WoW64
 +     * process (Assassin's Creed IV's UPC_Net thread, Fallout: New Vegas) the
@@ -21,10 +21,10 @@ index 68dbf43..feb0c76 100644
 +                      rec->ExceptionAddress );
 +        return STATUS_SUCCESS;
 +    }
-     status = send_debug_event( rec, context, first_chance, !(is_win64 || is_wow64() || is_old_wow64()) );
+     status = send_debug_event( data, rec, context, first_chance );
  
      if (status == DBG_CONTINUE || status == DBG_EXCEPTION_HANDLED)
-@@ -2362,6 +2377,21 @@ NTSTATUS WINAPI NtRaiseException( EXCEPTION_RECORD *rec, CONTEXT *context, BOOL
+@@ -2978,6 +2993,21 @@
          return NtContinue( context, FALSE );
      }
  

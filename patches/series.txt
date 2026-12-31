@@ -22,7 +22,6 @@ early     .      madeira-read-virtual-memory-safe.patch
 early     .      madeira-unix-try-mach-fault.patch
 
 # The Wine submodule
-wine      wine   wine-arm64ec-null-thread-context.patch
 wine      wine   wine-wow64win-atoms.patch
 wine      wine   wine-wow64win-winproc-callback-args.patch
 wine      wine   wine-ios-machine-identity.patch
@@ -31,7 +30,6 @@ wine      wine   wine-wow64-callback-return-no-unwind.patch
 # Madeira's 32-bit OpenGL bridge (vendor/Madeira/patches, docs/BUILDING.md): every
 # guest pointer, client context and sync object, and buffer offsets, through the
 # iOS WoW64 window. The PE opengl32.dll in the bundle is already built with it.
-wine      wine   wine-opengl-winios.patch
 # iDeck 3.4: a 32-bit program gets its own exceptions (Wow64PrepareForException called directly).
 wine      wine   wine-arm64ec-wow64-direct-exceptions.patch
 # iDeck 3.4: WcsCreateIccProfile (Qt 6's window plugin calls it; a stub killed DuckStation).
@@ -45,7 +43,6 @@ backports dxmt   dxmt-i386-debug-output.patch
 backports dxmt   dxmt-ios-event-poll-sleep.patch
 # iDeck: DXBC _sat gives 0 for NaN (black blocks around characters in Spyro)
 backports dxmt   dxmt-ios-precise-saturate.patch
-backports .      madeira-game-compat-backports.patch
 
 # FEX host features, the ARM64EC context return and the loader/JIT fixes
 native    .      madeira-arm-host-feature-probe.patch
@@ -59,7 +56,6 @@ native    .      madeira-iat-life-pe32-skip.patch
 native    .      madeira-jit-alias-lifecycle.patch
 native    .      madeira-iat-jit-sync-after-bind.patch
 native    .      madeira-ec-bind-slot-sync.patch
-native    FEX    fex-ios-alias-table-1024.patch
 native    .      madeira-ios-va-floor-page0-skip.patch
 
 # Repeated Wine sessions in one app run
@@ -70,7 +66,6 @@ late      .      madeira-mscoree-fusion-negative-cache.patch
 late      .      madeira-pipe2-ios26.patch
 
 # iDeck: accurate Win32 protection results and sandbox data paths
-native    FEX    fex-windows-protection-result.patch
 native    FEX    fex-ios-code-buffer-no-guard.patch
 native    FEX    fex-wow64-exception-decline-log.patch
 native    .      madeira-layerkit-contiguous-range.patch
@@ -80,7 +75,6 @@ native    .      madeira-fex-init-diagnostics.patch
 native    .      madeira-installer-click-delivery.patch
 
 # iDeck: the fd ledger without a TEB (32-bit boot thread, after-session reclaim)
-native    .      madeira-fdt-no-teb.patch
 
 # iDeck: the pool warmer stops before the app frees the JIT pool (SEGV at the RW base after a session)
 native    .      madeira-pool-warmer-forget.patch

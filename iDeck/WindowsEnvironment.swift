@@ -11,6 +11,12 @@ class WindowsEnvironment {
     /// The profile's Vulkan/OpenGL choices, applied when the executable is known.
     var sessionVulkanMode = "Automatic"
     var sessionD3D12Renderer = "Madeira D3D12"
+    var sessionGraphicsBackendPreference = "Automatic"
+    var sessionProfileID = ""
+    var sessionAdditionalLibraries: [String] = []
+    var sessionUnrealSaving = false
+    var sessionProfileDLLOverrideNames = Set<String>()
+    var sessionBaseDLLOverrides = ""
     var sessionUseRecommended = true
     var sessionCodeChecks = "Automatic"
     var sessionJITPoolMiB = 0
@@ -105,6 +111,13 @@ class WindowsEnvironment {
                  steamAppID: UInt32? = nil, steamInstallDirectory: URL? = nil,
                  steamWorkingDirectory: URL? = nil,
                  completion: @escaping (Int) -> Void) {
+        let profileAppID = sessionProfileID.hasPrefix("steam:") ? UInt32(sessionProfileID.dropFirst(6)) : nil
+        if BlockedGames.blocks(program: requestedBinary, folder: steamInstallDirectory,
+                               steamAppID: steamAppID ?? (steamInstallDirectory == nil ? nil : profileAppID)) {
+            SteamLog.event("[launch] " + BlockedGames.message)
+            completion(-1)
+            return
+        }
         let vulkanBuild = Self.vulkanBuild(of: requestedBinary, vulkanMode: sessionVulkanMode, runtime: Self.hasGLVulkanRuntime)
         if let vulkanBuild {
             SteamLog.event("[graphics] \(requestedBinary.lastPathComponent) needs OpenGL 4.5 core, past this runtime: launching its Vulkan build \(vulkanBuild.lastPathComponent)")
@@ -145,7 +158,16 @@ class WindowsEnvironment {
             completion(Int(EINVAL))
             return
         }
-        guard let parsedArguments = BoxTranslator.parseArguments(arguments) else {
+        let isRuntimeHelper = ["dockhost.exe", "cmd.exe"].contains(binary.lastPathComponent.lowercased())
+        // Madeira Dock starts its host, not the game: the game's program is the one an
+        // earlier session saw it start (SteamGameProcess), unknown before the first.
+        let subject: URL? = !isRuntimeHelper ? binary : steamInstallDirectory.flatMap {
+            SteamGameProcess.remembered(folder: $0, profileID: sessionProfileID)
+        }
+        if let subject { recordDetection(of: subject) }
+        guard let parsedArguments = BoxTranslator.parseArguments(gameArguments(
+            arguments, binary: binary, steamAppID: steamAppID,
+            steamInstallDirectory: steamInstallDirectory)) else {
             SteamLog.event("[wine-launch] malformed or oversized Windows launch arguments for \(binary.lastPathComponent)")
             completion(Int(EINVAL))
             return
@@ -196,13 +218,18 @@ class WindowsEnvironment {
         // The engine's own switch for the game's API preference goes last,
         // after the game's and the user's arguments.
         let engineSwitch = prepareGraphicsAPI(binary: binary)
+        if isRuntimeHelper, let subject { routeDirect3DWithoutEngineSwitch(binary: subject) }
         // DLLs the program needs that Wine will not find, or built for another
         // architecture: logged now, added to the reason if the session ends early.
         DependencyCheck.last = nil
-        var launchArguments = parsedArguments + engineSwitch.filter { !parsedArguments.contains($0) }
+        var launchArguments = parsedArguments + (engineSwitch.first.map(parsedArguments.contains) == true ? [] : engineSwitch)
         if let steamAppID, UnrealStartupMovies.steamAppIDs.contains(steamAppID),
            !launchArguments.contains(where: { $0.lowercased().hasPrefix("-ini:engine:") }) {
             launchArguments.append(UnrealStartupMovies.iniSwitch)
+        }
+        if sessionUnrealSaving, binary.path.contains("/Binaries/Win64/") {
+            launchArguments = UnrealSaving.adding(to: launchArguments)
+            SteamLog.event("[unreal] memory saving settings passed to the game")
         }
         // As the Dock start: an Unreal game with the SteamVR plugin looks for no headset.
         if let gameFolder = steamInstallDirectory ?? (unrealProgram != nil ? vulkanOrRequested.deletingLastPathComponent() : nil),
@@ -210,18 +237,19 @@ class WindowsEnvironment {
            !launchArguments.contains(where: { $0.lowercased() == "-nohmd" }) {
             launchArguments.append("-nohmd")
         }
-        if let lighter = UnrealEngine.performanceSwitch(program: binary, arguments: launchArguments) {
-            launchArguments.append(lighter)
-        }
         let architectureTranslator = BoxTranslator()
         // As Madeira's launch: the JIT pool from StikJITHelper, exported, and the
         // debugger detached, before the wineserver and Wine start.
         DispatchQueue.global(qos: .userInitiated).async {
-          if let check = DependencyCheck.run(program: binary, prefix: MadeiraDock.prefix) {
+          if let subject, !self.sessionAdditionalLibraries.isEmpty {
+              AutoDLLManager.installPackages(self.sessionAdditionalLibraries, program: subject)
+          }
+          let checked = subject ?? binary
+          if let check = DependencyCheck.run(program: checked, prefix: MadeiraDock.prefix, profileID: subject == nil || self.sessionProfileID.isEmpty ? nil : self.sessionProfileID) {
               // iDeck Auto DLL Manager: missing DLLs from their official source, cached.
               // 3.3: off the main thread, so a DLL whose component is not cached yet is
               // downloaded and put in place before this start (it waited for the next one).
-              AutoDLLManager.resolve(check, program: binary, prefix: MadeiraDock.prefix, waitForDownloads: true)
+              AutoDLLManager.resolve(check, program: checked, prefix: MadeiraDock.prefix, waitForDownloads: true)
           }
           // 3.4: Microsoft's XACT for a game whose recommendation asks for it (Bully).
           if let program = AutoDLLManager.nativeXACTProgram {

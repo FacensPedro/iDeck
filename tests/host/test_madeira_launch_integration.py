@@ -64,7 +64,8 @@ class MadeiraLaunchIntegrationTests(unittest.TestCase):
         self.assertIn('guestMachine == 0xa641', NATIVE)
 
     def test_do_not_disable_wine_directwrite(self):
-        self.assertNotIn('setenv("WINEDLLOVERRIDES"', ENVIRONMENT)
+        self.assertNotIn('dllOverrides["dwrite"]', ENVIRONMENT)
+        self.assertNotIn('dwrite=b', ENVIRONMENT)
 
 
 if __name__ == "__main__":

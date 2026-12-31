@@ -21,9 +21,9 @@ struct SettingsRow: View {
             iconView
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(assetPlain ? Color.primary : Color.white)
-                .frame(width: 28, height: 28)
-                .background(assetKeepsColors || assetPlain ? Color.clear : color,
-                            in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .frame(width: 34, height: 34)
+                .background(assetKeepsColors || assetPlain ? AnyShapeStyle(Color.clear) : AnyShapeStyle(color.gradient),
+                            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             Text(title)
             Spacer(minLength: 8)
             if let value {
@@ -43,6 +43,31 @@ struct SettingsRow: View {
         } else {
             Image(systemName: icon)
         }
+    }
+}
+
+/// The dark gradient behind the Settings pages.
+struct SettingsBackground: View {
+    var body: some View {
+        LinearGradient(colors: [Color(red: 0.07, green: 0.07, blue: 0.13), .black],
+                       startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
+    }
+}
+
+extension View {
+    /// A category page (a Form) over the same background as the Settings page.
+    func settingsSubpage() -> some View {
+        scrollContentBackground(.hidden)
+            .background(SettingsBackground())
+    }
+
+    /// The rounded card of the Settings pages.
+    func settingsCard() -> some View {
+        padding(14)
+            .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
+            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.09)))
     }
 }
 

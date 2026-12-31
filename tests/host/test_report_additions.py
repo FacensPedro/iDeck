@@ -11,7 +11,7 @@ COORDINATOR = (ROOT / "iDeck/SystemCoordinator.swift").read_text()
 
 class ReportAdditionsTests(unittest.TestCase):
     def test_report_copied_as_text_file(self):
-        self.assertIn('try WineLogClipboard.copyText(report(for: issues), named: "iDeck-bug-report.txt")', REPORT)
+        self.assertIn('try WineLogClipboard.copyText(text, named: "iDeck-logs.txt")', REPORT)
         self.assertIn("static func copyText(_ text: String, named name: String) throws {",
                       (ROOT / "iDeck/WineLogClipboard.swift").read_text())
 

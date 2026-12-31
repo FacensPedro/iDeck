@@ -27,13 +27,38 @@ enum VisualCRuntimeRegistry {
         ] }
     }
 
+    /// The keys of 2010, 2012 and 2013, for the same reason: their runtimes are
+    /// extracted too (VisualCRuntimeLegacy). 2005 and 2008 are looked up by
+    /// Windows Installer product codes, which iDeck does not register.
+    static var legacyValues: [SteamInstallValue] {
+        let releases: [(key: String, major: UInt32, build: UInt32)] = [
+            ("10.0\\VC\\VCRedist", 10, 40219),
+            ("11.0\\VC\\Runtimes", 11, 61030),
+            ("12.0\\VC\\Runtimes", 12, 40664),
+        ]
+        return releases.flatMap { release in
+            ["SOFTWARE", "SOFTWARE\\Wow6432Node"].flatMap { root in
+                ["x86", "x64"].flatMap { arch -> [SteamInstallValue] in
+                    let key = "\(root)\\Microsoft\\VisualStudio\\\(release.key)\\\(arch)"
+                    let entries: [(String, UInt32)] = [("Installed", 1), ("Major", release.major),
+                                                       ("Minor", 0), ("Bld", release.build)]
+                    return entries.map {
+                        SteamInstallValue(hive: .machine, key: key, name: $0.0, data: .dword($0.1), followsInstall: false)
+                    }
+                }
+            }
+        }
+    }
+
     /// Written while no Windows session runs, once the runtime's DLLs are in place.
     static func write(prefix: URL, documents: URL? = nil) {
         guard wine_process_is_running() == 0, wineserver_is_running() == 0,
               VisualCRuntimeBootstrap.installed(in: prefix, documents: documents) else { return }
+        var wanted = values
+        if let documents, VisualCRuntimeLegacy.installed(documents: documents) { wanted += legacyValues }
         do {
-            let changed = try EARegistry.write(values, prefix: prefix)
-            if changed > 0 { AppLog.record("[vc-runtime] \(changed) registry line(s) written: Visual C++ 2015-2022 reads as installed") }
+            let changed = try EARegistry.write(wanted, prefix: prefix)
+            if changed > 0 { AppLog.record("[vc-runtime] \(changed) registry line(s) written: Visual C++ reads as installed") }
         } catch {
             AppLog.record("[vc-runtime] registry not written: \(error.localizedDescription)")
         }

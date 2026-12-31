@@ -11,7 +11,7 @@ class FEXCodeBufferNoGuard(unittest.TestCase):
         patch = (ROOT / "patches/fex-ios-code-buffer-no-guard.patch").read_text()
         self.assertIn("+#ifndef FEX_IOS_HOST", patch)
         self.assertIn("mprotect last page of code buffer", patch)
-        self.assertIn("FEXCore/Source/Interface/Core/CPUBackend.cpp", patch)
+        self.assertIn("FEXCore/Source/Interface/Core/SharedCodeBufferManager.cpp", patch)
 
 
 if __name__ == "__main__":

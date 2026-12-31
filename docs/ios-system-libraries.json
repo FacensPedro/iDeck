@@ -175,9 +175,9 @@
       "examples": [
         "iDeck/GameSessionView.swift",
         "iDeck/NativeRuntime/WineMono.swift",
-        "iDeck/PowerShellRuntime.swift"
+        "iDeck/PhysXRuntime.swift"
       ],
-      "files": 5,
+      "files": 7,
       "framework": "Combine",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -264,8 +264,8 @@
       "top_api": [
         "DispatchQueue",
         "dispatch_get_main_queue",
-        "dispatch_async",
         "DispatchSemaphore",
+        "dispatch_async",
         "DispatchSource"
       ],
       "used": true,
@@ -289,7 +289,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 69,
+      "api_symbols": 70,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 149,
+      "files": 155,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -466,23 +466,19 @@
       "used_via": "none"
     },
     {
-      "api_symbols": 1,
+      "api_symbols": 0,
       "audit": "direct",
       "audit_note": "Bugs & logs previews the bug report and the logs as they would be shared (3.1).",
-      "examples": [
-        "iDeck/Presentation/BugReport/BugReportScreen.swift"
-      ],
-      "files": 1,
+      "examples": [],
+      "files": 0,
       "framework": "QuickLook",
       "group": "Files & storage",
       "linked_by_madeira": false,
       "minimum_ios": "4.0",
       "status": "public",
-      "top_api": [
-        "quickLookPreview"
-      ],
-      "used": true,
-      "used_via": "iDeck"
+      "top_api": [],
+      "used": false,
+      "used_via": "none"
     },
     {
       "api_symbols": 1,
@@ -754,15 +750,15 @@
       "used_via": "iDeck + Madeira"
     },
     {
-      "api_symbols": 19,
+      "api_symbols": 18,
       "audit": "direct",
       "audit_note": "",
       "examples": [
         "iDeck/ArtworkLoader.swift",
         "iDeck/BugReportView.swift",
-        "iDeck/EASignIn.swift"
+        "iDeck/CloudStorage.swift"
       ],
-      "files": 56,
+      "files": 58,
       "framework": "SwiftUI",
       "group": "Interface",
       "linked_by_madeira": false,
@@ -787,7 +783,7 @@
         "iDeck/Application/SystemCoordinator+JIT.swift",
         "iDeck/Application/SystemCoordinator+Launch.swift"
       ],
-      "files": 39,
+      "files": 40,
       "framework": "UIKit",
       "group": "Interface",
       "linked_by_madeira": false,
@@ -892,9 +888,10 @@
       "audit": "direct",
       "audit_note": "Safari's sign-in sheet (ASWebAuthenticationSession) for the EA app and Epic Games sign-ins (3.1).",
       "examples": [
+        "iDeck/CloudStorage.swift",
         "iDeck/Stores/WebSignIn.swift"
       ],
-      "files": 1,
+      "files": 2,
       "framework": "AuthenticationServices",
       "group": "Security",
       "linked_by_madeira": false,
@@ -939,11 +936,11 @@
       "audit": "direct",
       "audit_note": "",
       "examples": [
+        "iDeck/CloudStorage.swift",
         "iDeck/EALibrary.swift",
-        "iDeck/EpicAPI.swift",
-        "iDeck/EpicDownloader.swift"
+        "iDeck/EpicAPI.swift"
       ],
-      "files": 16,
+      "files": 17,
       "framework": "CryptoKit",
       "group": "Security",
       "linked_by_madeira": false,
@@ -975,15 +972,15 @@
       "used_via": "none"
     },
     {
-      "api_symbols": 27,
+      "api_symbols": 29,
       "audit": "direct",
       "audit_note": "",
       "examples": [
+        "iDeck/CloudStorage.swift",
         "iDeck/EpicAPI.swift",
-        "iDeck/GOGLibrary.swift",
-        "iDeck/MadeiraJIT/EntitlementChecker.swift"
+        "iDeck/GOGLibrary.swift"
       ],
-      "files": 8,
+      "files": 10,
       "framework": "Security",
       "group": "Security",
       "linked_by_madeira": false,
@@ -994,7 +991,7 @@
         "kSecAttrService",
         "kSecClass",
         "kSecClassGenericPassword",
-        "kSecValueData"
+        "SecItemDelete"
       ],
       "used": true,
       "used_via": "iDeck"
@@ -1188,10 +1185,10 @@
   "module": "iDeckSystemLibraries",
   "summary": {
     "catalogued": 59,
-    "coverage_percent": 50.0,
-    "coverage_with_madeira_percent": 65.5,
+    "coverage_percent": 48.3,
+    "coverage_with_madeira_percent": 63.8,
     "public": 58,
-    "used": 29,
-    "used_with_madeira": 38
+    "used": 28,
+    "used_with_madeira": 37
   }
 }

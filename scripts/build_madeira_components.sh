@@ -45,8 +45,8 @@ for component in FEX wine dxmt; do
 done
 
 [[ -s "$MD/wine/VERSION" ]] &&
-[[ "$(tr -d '\r\n' < "$MD/wine/VERSION")" == "Wine version 11.4" ]] || {
-  echo "ERROR: Madeira's pinned Wine 11.4 iOS/ARM64EC fork is required." >&2
+[[ "$(tr -d '\r\n' < "$MD/wine/VERSION")" == "Wine version 11.22" ]] || {
+  echo "ERROR: Madeira's pinned Wine 11.22 iOS/ARM64EC fork is required." >&2
   exit 2
 }
 
@@ -193,6 +193,15 @@ if [[ "$REBUILD" == "1" ]]; then
   # Compile the actual Wine implementations (never copy Microsoft DLLs,
   # fabricate stubs, or pull DLLs from untrusted websites). This remains in
   # the pinned Wine build tree and uses the same ABI as the rest of the farm.
+  # Wine 11.22's configure leaves out kerberos entirely (no make rule) when the
+  # build Mac lacks the GSSAPI headers. The PE module needs none of them, so
+  # configure the same tree again with it enabled, keeping upstream's options.
+  if ! make -C "$MD/wine/build-arm64ec" -n dlls/kerberos/arm64ec-windows/kerberos.dll >/dev/null 2>&1; then
+    (cd "$MD/wine/build-arm64ec" && \
+      PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:$PATH" \
+      ../configure --enable-archs=arm64ec --without-x --disable-tests --without-freetype \
+        --without-gnutls --enable-winegstreamer --enable-kerberos)
+  fi
   for module in msv1_0 kerberos; do
     target="dlls/$module/arm64ec-windows/$module.dll"
     PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:$PATH" \
@@ -207,7 +216,7 @@ if [[ "$REBUILD" == "1" ]]; then
   # Steam installscript.vdf runs through the genuine Wine command interpreter.
   # The upstream aarch64-windows/cmd.exe is ARM64, not an x64/ARM64EC
   # executable usable by iDeck's Windows launcher. Build it from the pinned
-  # Wine 11.4 ARM64EC tree rather than shipping a placeholder or the wrong ABI.
+  # Wine 11.22 ARM64EC tree rather than shipping a placeholder or the wrong ABI.
   cmd_target="programs/cmd/arm64ec-windows/cmd.exe"
   PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:$PATH" \
     make -C "$MD/wine/build-arm64ec" -j"$(sysctl -n hw.ncpu)" "$cmd_target"
@@ -368,6 +377,8 @@ if [[ "$REBUILD" == "1" ]]; then
   echo "== installed ARM64 wow64win.dll from the patched tree =="
 
   # DXMT has both native iOS renderer code and Windows PE frontend modules.
+  # build_macos_bridge=false: since 0.3.6 the macOS bridge wants a Homebrew
+  # LLVM 15; the iOS bridge is built on its own, so the PE builds skip it.
   if [[ ! -e "$MD/dxmt/toolchains" ]]; then
     ln -s ../toolchains "$MD/dxmt/toolchains"
   fi
@@ -375,7 +386,7 @@ if [[ "$REBUILD" == "1" ]]; then
     (cd "$MD/dxmt" && SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
       PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:/usr/bin:/opt/homebrew/bin:$PATH" \
       meson setup --cross-file build-aarch64-win.txt --native-file build-osx.txt \
-        -Dwine_build_path="$MD/wine/build-macos" build-pe)
+        -Dwine_build_path="$MD/wine/build-macos" -Dbuild_macos_bridge=false build-pe)
   fi
   (cd "$MD/dxmt" && SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
     PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:/usr/bin:/opt/homebrew/bin:$PATH" \
@@ -389,6 +400,7 @@ if [[ "$REBUILD" == "1" ]]; then
   if [[ ! -f "$MD/dxmt/build-arm64ec/build.ninja" ]]; then
     meson setup "$MD/dxmt/build-arm64ec" "$MD/dxmt" -Dbuildtype=release \
       -Dwine_build_path="$MD/wine/build-arm64ec" \
+      -Dbuild_macos_bridge=false -Dc_link_args=-lmingwex \
       --cross-file="$MD/dxmt/build-arm64ec-win.txt"
   fi
   DXMT_EC_MODULES=(winemetal/winemetal.dll dxgi/dxgi.dll d3d11/d3d11.dll d3d10/d3d10core.dll)
@@ -407,7 +419,7 @@ if [[ "$REBUILD" == "1" ]]; then
 
   if [[ "$STOP_AFTER" == "dxmt" ]]; then
     python3 "$ROOT/scripts/verify_madeira_component_outputs.py" --root "$MD" --stage dxmt
-    python3 "$ROOT/scripts/verify_madeira_dxmt_stage5.py" --root "$MD" --revision "${IDECK_MADEIRA_REV:-c2c1b03a9e36ef986c980b9eae3c14d05a372db1}"
+    python3 "$ROOT/scripts/verify_madeira_dxmt_stage5.py" --root "$MD" --revision "${IDECK_DXMT_REV:-2f3a076ed1b2fc7b9bc30dbc0cc499fa8c08641a}"
     echo "PASS: full iOS DXMT and ARM64/ARM64EC D3D11 frontends compiled; D3D12, WoW64 and packaging not attempted."
     exit 0
   fi
@@ -484,6 +496,10 @@ if [[ "$REBUILD" == "1" ]]; then
   # OpenGL (Mesa OSMesa + Zink) and Vulkan (MoltenVK) host runtimes for gl/.
   bash "$ROOT/scripts/build_madeira_gl_vulkan.sh" "$MD"
 
+  # WineMetalGL (OpenGL on Metal), the optional `wmgl` OpenGL backend: its official
+  # iOS library, checked against the SHA-256 pinned in Madeira's own script.
+  bash "$MD/build/winemetalgl-ios/fetch.sh"
+
   # Madeira Dock host (dockhost.exe, x86-64 PE) for starting Steam games
   # through Valve's client. Optional: without it the app hides the option.
   if [[ -x "$MD/build/madeira-dock/build.sh" && -f "$MD/madeira-dock/src/main.c" ]]; then
@@ -511,7 +527,8 @@ for file in \
   "$MD/app/Madeira/vulkan/arm64ec-windows/winevulkan.dll" \
   "$MD/app/Madeira/vulkan/arm64ec-windows/vulkan-1.dll" \
   "$MD/app/Madeira/gl/libMoltenVK.dylib" \
-  "$MD/app/Madeira/gl/libOSMesa.dylib"; do
+  "$MD/app/Madeira/gl/libOSMesa.dylib" \
+  "$MD/app/Madeira/gl/libwinemetalgl.dylib"; do
   [[ -s "$file" ]] || { echo "ERROR: missing compiled native/PE component: $file" >&2; exit 2; }
 done
 

@@ -76,12 +76,8 @@ extension WindowsWorkspaceView {
                     Button { selectedGOGGame = game } label: {
                         GOGArtworkView(urls: game.artworkCandidates, fallbackColor: secondaryColor, fill: true)
                             .libraryCoverFrame()
-                            .blur(radius: installed == nil && AntiCheatPolicy.isBlocked(title: game.title, gog: true) ? Self.uninstalledCoverBlur : 0)
                     }
                     .buttonStyle(.plain)
-                    if installed == nil && AntiCheatPolicy.isBlocked(title: game.title, gog: true) {
-                        antiCheatCoverBadge
-                    }
                 }
                 .libraryCoverFrame()
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

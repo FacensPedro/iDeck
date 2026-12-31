@@ -72,11 +72,9 @@ class FailedSessionWineLog(unittest.TestCase):
         end = read("iDeck/Application/SystemCoordinator+SessionEnd.swift")
         self.assertIn("Self.keepFailedSessionLog(game: endedGame ?? \"unknown\", since: wineLogStartOffset)", end)
         screen = read("iDeck/Presentation/BugReport/BugReportScreen.swift")
-        # 3.3.1: one row per log, with its own Copy button.
-        self.assertIn('logRow(tr("Wine log of the last failed launch")', screen)
-        self.assertIn("copy: { model.copyFailedWineLog() }", screen)
-        loc = read("iDeck/Localization.swift")
-        self.assertIn('"Wine log of the last failed launch": ["pt":', loc)
+        model = read("iDeck/Presentation/BugReport/BugReportModel.swift")
+        self.assertIn('("Wine log of the last failed launch", SystemCoordinator.failedWineLogURL, true)', model)
+        self.assertIn('Button { model.copyAllLogs() }', screen)
 
 
 class UbisoftIntegrity(unittest.TestCase):
@@ -133,7 +131,7 @@ class ResourceGovernorDomains(unittest.TestCase):
         rd = read("iDeck/Runtime/Resources/ResourceDomains.swift")
         self.assertIn("case fex, jit, gpu, sessions", rd)
         self.assertIn('case automatic = "Automatic", economy = "Economy", performance = "Performance"', rd)
-        self.assertIn("if profile.cpuCount == 0 { plan.cpuCount = min(4, cores) }", rd)
+        self.assertIn('if profile.cpuCount == 0 && profile.runtime.validatedFEXOptions["MADEIRA_CPU_COUNT"] == nil {', rd)
         self.assertIn("case .economy: plan.jitPoolMiB = 384", rd)
         self.assertIn("WindowsEnvironment.lowMemoryFrameLatency = true", rd)
         pbx = read("iDeck.xcodeproj/project.pbxproj")
@@ -196,21 +194,6 @@ class AuthenticationServicesAdoption(unittest.TestCase):
         self.assertIn("WebSignIn.shared.finish()", epic)
         self.assertIn('WebSignIn.shared.start(url: url, scheme: "ideck-epic-signin")', epic)
         self.assertEqual(read("iDeck.xcodeproj/project.pbxproj").count("WebSignIn.swift"), 6)
-
-
-class QuickLookAdoption(unittest.TestCase):
-    def test_preview_before_sharing(self):
-        screen = read("iDeck/Presentation/BugReport/BugReportScreen.swift")
-        self.assertIn("import QuickLook", screen)
-        self.assertIn(".quickLookPreview($model.previewURL)", screen)
-        self.assertIn('previewButton { model.previewReport() }', screen)
-        self.assertIn('preview: { model.previewLog(', screen)
-        model = read("iDeck/Presentation/BugReport/BugReportModel.swift")
-        self.assertIn("func previewReport()", model)
-        self.assertIn("try await WineLogClipboard.redactedSnapshot(from: url, name: name)", model)
-        clip = read("iDeck/WineLogClipboard.swift")
-        self.assertIn("static func redactedSnapshot(from source: URL, name: String) async throws -> URL", clip)
-        self.assertIn("PrivacyRedactor.redact(", clip)
 
 
 class StoreScreensUseProviders(unittest.TestCase):

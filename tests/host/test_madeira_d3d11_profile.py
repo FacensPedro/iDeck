@@ -60,7 +60,7 @@ class MadeiraD3D11ProfileTests(unittest.TestCase):
             (base / "nls").mkdir(exist_ok=True)
             (base / "nls/locale.nls").write_text("valid")
         (self.app / "gl").mkdir()
-        for name in ("libMoltenVK.dylib", "libOSMesa.dylib"):
+        for name in ("libMoltenVK.dylib", "libOSMesa.dylib", "libwinemetalgl.dylib"):
             (self.app / "gl" / name).write_bytes(bytes.fromhex("cffaedfe0c000001") + bytes(64))
         (self.app / "cacert.pem").write_bytes(b"-----BEGIN CERTIFICATE-----\nfixture")
         (self.app / "prefix-template.tar.gz").write_bytes(b"\x1f\x8b" + bytes(2048))

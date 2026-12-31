@@ -125,6 +125,17 @@ enum GameCompatibility {
         return load()[game]
     }
 
+    struct Entry: Identifiable {
+        let id: String
+        let profile: Profile
+    }
+
+    static func entries() -> [Entry] {
+        lock.lock(); defer { lock.unlock() }
+        return load().map { Entry(id: $0.key, profile: $0.value) }
+            .sorted { $0.profile.updated > $1.profile.updated }
+    }
+
     static func notePool(_ game: String, poolMiB: Int) {
         update(game) { $0.lastPoolMiB = poolMiB }
     }
@@ -308,6 +319,7 @@ enum DependencyCheck {
     }
 
     static let reportKey = "diagnostics.dependencyCheck"
+    static func profileKey(_ id: String) -> String { "diagnostics.dependencies.profile." + id }
     nonisolated(unsafe) static var last: Result?
 
     /// Libraries Wine or iDeck provide at session start, or that are resolved by name
@@ -397,6 +409,15 @@ enum DependencyCheck {
         return PEInfo(machine: machine, imports: imports)
     }
 
+    /// Whether the program, or a library next to it, imports `library`.
+    static func folderImports(_ library: String, nextTo program: URL) -> Bool {
+        let folder = program.deletingLastPathComponent()
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        let others = names.filter { $0.lowercased().hasSuffix(".dll") }.prefix(200)
+            .map { folder.appendingPathComponent($0) }
+        return ([program] + others).contains { read($0)?.imports.contains(library) == true }
+    }
+
     // MARK: The check
 
     /// Whether a library built for `library` loads into a program built for `program`.
@@ -481,7 +502,7 @@ enum DependencyCheck {
 
     /// The check for a launch: logged, kept for the bug report and for the session's end.
     @discardableResult
-    static func run(program: URL, prefix: URL) -> Result? {
+    static func run(program: URL, prefix: URL, profileID: String? = nil) -> Result? {
         guard let machine = read(program)?.machine, let runtime = runtimeFolder(for: machine) else { return nil }
         let system = prefix.appendingPathComponent("drive_c/windows")
             .appendingPathComponent(machine == 0x014C ? "syswow64" : "system32")
@@ -489,6 +510,15 @@ enum DependencyCheck {
         if runtime == "arm64ec-windows" { folders.append(MadeiraRuntime.file("aarch64-windows")) }
         guard let result = check(program: program, systemFolders: folders) else { return nil }
         last = result
+        if let profileID, !profileID.isEmpty {
+            let key = profileKey(profileID)
+            let dependencies = Array(Set(result.missing + result.wrongArchitecture)).sorted().prefix(64)
+            if dependencies.isEmpty {
+                UserDefaults.standard.removeObject(forKey: key)
+            } else {
+                UserDefaults.standard.set(Array(dependencies), forKey: key)
+            }
+        }
         let architecture = machine == 0x014C ? "32-bit" : "64-bit"
         let line = "\(result.program) (\(architecture)): \(result.checked) DLL(s) checked"
             + (result.problems ? ", " + result.summary : ", all found")

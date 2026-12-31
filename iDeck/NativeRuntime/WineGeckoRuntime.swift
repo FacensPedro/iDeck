@@ -33,6 +33,10 @@ enum WineGeckoRuntime {
         return (try? FileChecksum.sha256(of: url)) == pin.sha256
     }
 
+    static func cached(prefix: URL) -> Bool {
+        pins.allSatisfy { valid(cache(prefix: prefix).appendingPathComponent($0.name), for: $0) }
+    }
+
     // The manager is an actor: repeated Steam / GOG library callbacks cannot
     // download or replace the same MSI concurrently.
     static func prepareInBackground(prefix: URL) {
@@ -47,9 +51,11 @@ actor WineGeckoDownloadManager {
     private var checkedPrefixes = Set<String>()
     private let attemptKey = "ideck.wine-gecko-last-auto-attempt"
 
-    func prepare(prefix: URL) async {
+    /// `userRequested`: the Settings button. It may use a metered network and
+    /// does not wait for the next day.
+    func prepare(prefix: URL, userRequested: Bool = false) async {
         let root = prefix.standardizedFileURL
-        guard checkedPrefixes.insert(root.path).inserted else { return }
+        guard checkedPrefixes.insert(root.path).inserted || userRequested else { return }
         guard root.path == root.resolvingSymlinksInPath().standardizedFileURL.path,
               wine_process_is_running() == 0, wineserver_is_running() == 0 else { return }
 
@@ -78,7 +84,7 @@ actor WineGeckoDownloadManager {
         guard !unresolved.isEmpty else { return }
         // Mirrors Madeira v0.2.0's automatic, Wi-Fi-only retry cadence.
         let now = Date().timeIntervalSince1970
-        guard now - UserDefaults.standard.double(forKey: attemptKey) > 86_400 else { return }
+        guard userRequested || now - UserDefaults.standard.double(forKey: attemptKey) > 86_400 else { return }
         UserDefaults.standard.set(now, forKey: attemptKey)
 
         do {
@@ -89,8 +95,8 @@ actor WineGeckoDownloadManager {
             try directory.setResourceValues(excluded)
 
             let settings = URLSessionConfiguration.ephemeral
-            settings.allowsExpensiveNetworkAccess = false
-            settings.allowsConstrainedNetworkAccess = false
+            settings.allowsExpensiveNetworkAccess = userRequested
+            settings.allowsConstrainedNetworkAccess = userRequested
             settings.timeoutIntervalForRequest = 60
             settings.timeoutIntervalForResource = 900
             let session = URLSession(configuration: settings)
@@ -102,7 +108,7 @@ actor WineGeckoDownloadManager {
                     AppLog.record("[wine-gecko] Wine started while downloading; cache update postponed")
                     return
                 }
-                AppLog.record("[wine-gecko] obtaining WineHQ \(pin.name) on unmetered network")
+                AppLog.record("[wine-gecko] obtaining WineHQ \(pin.name)")
                 let (downloaded, response) = try await session.download(from: pin.url)
                 guard let http = response as? HTTPURLResponse, http.statusCode == 200,
                       http.url?.scheme == "https",

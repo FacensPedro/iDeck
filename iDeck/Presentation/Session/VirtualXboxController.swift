@@ -260,6 +260,32 @@ final class VirtualPadLayout: ObservableObject {
         save()
     }
 
+    /// The layout as text, for sharing it through the clipboard.
+    private struct Shared: Codable {
+        var iDeckPadLayout = 1
+        var opacity: Double
+        var items: [String: Item]
+    }
+
+    var sharedText: String {
+        (try? JSONEncoder().encode(Shared(opacity: opacity, items: items)))
+            .flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    }
+
+    /// Takes a shared layout. False when the text is not one.
+    func apply(sharedText: String) -> Bool {
+        guard sharedText.utf8.count < 10_000,
+              let layout = try? JSONDecoder().decode(Shared.self, from: Data(sharedText.utf8)),
+              layout.iDeckPadLayout == 1 else { return false }
+        items = layout.items.filter { Self.titles[$0.key] != nil }.mapValues { item in
+            Item(dx: min(3000, max(-3000, item.dx)), dy: min(3000, max(-3000, item.dy)),
+                 scale: min(1.8, max(0.6, item.scale)))
+        }
+        opacity = min(1, max(0.2, layout.opacity))
+        save()
+        return true
+    }
+
     private func save() {
         if let data = try? JSONEncoder().encode(items) { UserDefaults.standard.set(data, forKey: Self.key) }
     }
@@ -324,6 +350,13 @@ private struct PadEditBar: View {
             }
             HStack {
                 Button(tr("Reset")) { layout.reset() }
+                Spacer()
+                Button(tr("Copy layout")) { UIPasteboard.general.string = layout.sharedText }
+                Spacer()
+                Button(tr("Paste layout")) {
+                    layout.selected = nil
+                    _ = layout.apply(sharedText: UIPasteboard.general.string ?? "")
+                }
                 Spacer()
                 Button(tr("Done")) { layout.editing = false }.fontWeight(.semibold)
             }

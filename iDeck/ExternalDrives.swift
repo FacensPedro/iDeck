@@ -1,4 +1,4 @@
-// External folders (USB or SSD drives) for game installs.
+// External folders and cloud-provider locations selected through the iOS Files app.
 // Safety rules adapted from Madeira's ExternalStorage.swift and
 // ExternalDrives.swift (GPL-3.0-or-later, Copyright 2026 David Brookes and
 // 125hz, Madeira Converter Exception).
@@ -38,6 +38,7 @@ struct ExternalFolder: Codable, Identifiable, Equatable {
     var bookmark: Data
     var receivesInstalls = false
     var libraryID: String?
+    var cloudProvider: String?
 }
 
 enum ExternalStoragePath {
@@ -115,9 +116,17 @@ final class ExternalDrives: ObservableObject {
         do {
             let data = try Data(contentsOf: Self.store)
             guard data.count <= 4 << 20 else { throw ExternalStorageError.invalidRecord }
-            let list = try JSONDecoder().decode([ExternalFolder].self, from: data)
+            var list = try JSONDecoder().decode([ExternalFolder].self, from: data)
+            var migratedCloudProvider = false
+            for index in list.indices where list[index].cloudProvider == "icloud" {
+                list[index].cloudProvider = nil
+                migratedCloudProvider = true
+            }
             try Self.validate(list)
             folders = list
+            if migratedCloudProvider, let updated = try? JSONEncoder().encode(list) {
+                try? updated.write(to: Self.store, options: .atomic)
+            }
         } catch let error as NSError where error.domain == NSCocoaErrorDomain && error.code == NSFileReadNoSuchFileError {
         } catch {
             loadFailed = true
@@ -134,7 +143,8 @@ final class ExternalDrives: ObservableObject {
         for folder in list {
             guard try ExternalStoragePath.components(folder.name) == [folder.name],
                   letters.contains(folder.letter), !folder.bookmark.isEmpty, folder.bookmark.count <= 1 << 20,
-                  folder.libraryID.map({ UUID(uuidString: $0) != nil }) ?? true else {
+                  folder.libraryID.map({ UUID(uuidString: $0) != nil }) ?? true,
+                  folder.cloudProvider.map({ CloudStorageProvider(rawValue: $0) != nil }) ?? true else {
                 throw ExternalStorageError.invalidRecord
             }
         }
@@ -149,7 +159,7 @@ final class ExternalDrives: ObservableObject {
 
     // MARK: Registration
 
-    func add(_ url: URL) {
+    func add(_ url: URL, cloudProvider: String? = nil) {
         let scoped = url.startAccessingSecurityScopedResource()
         do {
             guard folders.count < Self.letters.count,
@@ -165,7 +175,13 @@ final class ExternalDrives: ObservableObject {
                 name = Self.safeName(url.lastPathComponent) + " \(suffix)"
                 suffix += 1
             }
-            try save(folders + [ExternalFolder(name: name, letter: letter, bookmark: bookmark, libraryID: identity)])
+            var next = folders
+            if cloudProvider != nil {
+                for index in next.indices { next[index].receivesInstalls = false }
+            }
+            try save(next + [ExternalFolder(name: name, letter: letter, bookmark: bookmark,
+                                            receivesInstalls: cloudProvider != nil,
+                                            libraryID: identity, cloudProvider: cloudProvider)])
             lastError = nil
         } catch {
             lastError = error.localizedDescription
@@ -279,23 +295,50 @@ final class ExternalDrives: ObservableObject {
 
     // MARK: Installs
 
-    /// The folder new games are installed into, when one is chosen and mounted.
-    var installRoot: URL? {
-        guard let folder = folders.first(where: \.receivesInstalls) else { return nil }
+    /// A physical external drive used while downloads are in device mode.
+    var hasInstallDestination: Bool {
+        folders.contains { $0.receivesInstalls && $0.cloudProvider == nil }
+    }
+
+    var installRoot: URL? { installRoot(provider: nil) }
+
+    func installRoot(provider: String?) -> URL? {
+        guard let folder = folders.first(where: { $0.receivesInstalls && $0.cloudProvider == provider }) else {
+            return nil
+        }
         return mounted[folder.id]
     }
 
-    var installFolderMissing: String? {
-        guard let folder = folders.first(where: \.receivesInstalls), mounted[folder.id] == nil else { return nil }
+    var installFolderMissing: String? { installFolderMissing(provider: nil) }
+
+    func installFolderMissing(provider: String?) -> String? {
+        guard let folder = folders.first(where: { $0.receivesInstalls && $0.cloudProvider == provider }),
+              mounted[folder.id] == nil else { return nil }
         return folder.name
+    }
+
+    func hasCloudInstallDestination(provider: String) -> Bool {
+        folders.contains { $0.receivesInstalls && $0.cloudProvider == provider }
+    }
+
+    func cloudInstallFolder(provider: String) -> ExternalFolder? {
+        folders.first { $0.receivesInstalls && $0.cloudProvider == provider }
+    }
+
+    func externalInstallMatches(local: URL, store: String, provider: String) -> Bool {
+        guard let root = installRoot(provider: provider) else { return false }
+        let target = root.appendingPathComponent("iDeck Games/\(store)/\(local.lastPathComponent)", isDirectory: true)
+            .standardizedFileURL.resolvingSymlinksInPath()
+        let installed = local.standardizedFileURL.resolvingSymlinksInPath()
+        return installed.path == target.path
     }
 
     /// Before a new install into `local` (a game folder inside the prefix):
     /// creates the game's folder on the chosen drive and links it into place.
     /// Returns false when the install stays on the device.
     @discardableResult
-    func prepareExternalInstall(local: URL, store: String) -> Bool {
-        guard let root = installRoot else { return false }
+    func prepareExternalInstall(local: URL, store: String, provider: String? = nil) -> Bool {
+        guard let root = installRoot(provider: provider) else { return false }
         let fm = FileManager.default
         guard !fm.fileExists(atPath: local.path),
               (try? fm.attributesOfItem(atPath: local.path)) == nil else { return false }
@@ -304,10 +347,12 @@ final class ExternalDrives: ObservableObject {
             try fm.createDirectory(at: target, withIntermediateDirectories: true)
             try fm.createDirectory(at: local.deletingLastPathComponent(), withIntermediateDirectories: true)
             try fm.createSymbolicLink(at: local, withDestinationURL: target)
-            AppLog.record("[external] \(store) install linked to external drive")
+            lastError = nil
+            AppLog.record("[external] \(store) install linked to \(provider ?? "external") storage destination")
             return true
         } catch {
-            AppLog.record("[external] install stays on device: \(error.localizedDescription)")
+            lastError = error.localizedDescription
+            AppLog.record("[external] selected storage install could not be prepared: \(error.localizedDescription)")
             return false
         }
     }

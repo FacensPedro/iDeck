@@ -18,7 +18,7 @@ class AutoDLLManager(unittest.TestCase):
         self.assertIn("static func rollbackAll() -> Int", M)
 
     def test_wired_into_launch_and_failure(self):
-        self.assertIn("AutoDLLManager.resolve(check, program: binary", (ROOT / "iDeck/WindowsEnvironment.swift").read_text())
+        self.assertIn("AutoDLLManager.resolve(check, program: checked", (ROOT / "iDeck/WindowsEnvironment.swift").read_text())
         self.assertIn("AutoDLLManager.notePending(dlls, program: program)", (ROOT / "iDeck/SystemCoordinator.swift").read_text())
         self.assertIn("AutoDLLManager.rollbackAll()", (ROOT / "iDeck/SettingsView.swift").read_text())
         self.assertEqual((ROOT / "iDeck.xcodeproj/project.pbxproj").read_text().count("AutoDLLManager.swift"), 6)

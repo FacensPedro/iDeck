@@ -3,6 +3,98 @@ import Combine
 import UIKit
 import ImageIO
 
+struct WindowsGameRuntimeSettings: Codable, Equatable {
+    var wineBuildID: String = "bundled"
+    var fexOptions: [String: String] = [:]
+    var dllOverrides: [String: String] = [:]
+    var additionalLibraries: [String] = []
+    var memoryLimitMiB: Int = 0
+    var detectedArchitecture: String = "unknown"
+    var detectedGraphicsAPIs: [String] = []
+    var detectedDirectX: String = "automatic"
+    var selectedGraphicsBackend: String = "automatic"
+    var missingDependencies: [String] = []
+    var graphicsBackendPreference: String = "Automatic"
+    static let graphicsBackendChoices = ["Automatic", "DXMT", "WineD3D", "Madeira D3D12", "VKD3D-Proton"]
+    static func detectionKey(_ field: String, profileID: String) -> String {
+        "windows.runtime.detected.\(field)." + profileID
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case wineBuildID, fexOptions, dllOverrides, additionalLibraries, memoryLimitMiB
+        case detectedArchitecture, detectedGraphicsAPIs, detectedDirectX, selectedGraphicsBackend, missingDependencies
+        case graphicsBackendPreference
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        wineBuildID = (try? values.decode(String.self, forKey: .wineBuildID)) ?? "bundled"
+        fexOptions = (try? values.decode([String: String].self, forKey: .fexOptions)) ?? [:]
+        dllOverrides = (try? values.decode([String: String].self, forKey: .dllOverrides)) ?? [:]
+        additionalLibraries = (try? values.decode([String].self, forKey: .additionalLibraries)) ?? []
+        memoryLimitMiB = max(0, (try? values.decode(Int.self, forKey: .memoryLimitMiB)) ?? 0)
+        detectedArchitecture = (try? values.decode(String.self, forKey: .detectedArchitecture)) ?? "unknown"
+        detectedGraphicsAPIs = (try? values.decode([String].self, forKey: .detectedGraphicsAPIs)) ?? []
+        detectedDirectX = (try? values.decode(String.self, forKey: .detectedDirectX)) ?? "automatic"
+        selectedGraphicsBackend = (try? values.decode(String.self, forKey: .selectedGraphicsBackend)) ?? "automatic"
+        missingDependencies = (try? values.decode([String].self, forKey: .missingDependencies)) ?? []
+        let savedBackend = (try? values.decode(String.self, forKey: .graphicsBackendPreference)) ?? "Automatic"
+        graphicsBackendPreference = Self.graphicsBackendChoices.contains(savedBackend) ? savedBackend : "Automatic"
+    }
+
+    private static let allowedFEXKeys: Set<String> = [
+        "FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS",
+        "MADEIRA_CPU_COUNT"
+    ]
+
+    var validatedFEXOptions: [String: String] {
+        fexOptions.filter { key, value in
+            guard Self.allowedFEXKeys.contains(key),
+                  value.range(of: #"^[A-Za-z0-9_.-]+$"#, options: .regularExpression) != nil else { return false }
+            switch key {
+            case "MADEIRA_CPU_COUNT":
+                guard let count = Int(value) else { return false }
+                return (1..<64).contains(count)
+            case "FEX_X87REDUCEDPRECISION", "FEX_SMCCHECKS":
+                return value == "0" || value == "1"
+            default:
+                return false
+            }
+        }
+    }
+
+    var validatedDLLOverrides: [String: String] {
+        dllOverrides.reduce(into: [:]) { result, item in
+            let name = item.key.lowercased()
+            let mode = item.value.lowercased()
+            guard name.range(of: #"^[a-z0-9_.-]+$"#, options: .regularExpression) != nil,
+                  ["native", "builtin", "native,builtin", "builtin,native"].contains(mode) else { return }
+            result[name] = mode
+        }
+    }
+
+    var fexOptionsText: String {
+        get { fexOptions.keys.sorted().map { "\($0)=\(fexOptions[$0] ?? "")" }.joined(separator: "\n") }
+        set { fexOptions = Self.parseAssignments(newValue) }
+    }
+
+    var dllOverridesText: String {
+        get { dllOverrides.keys.sorted().map { "\($0)=\(dllOverrides[$0] ?? "")" }.joined(separator: "\n") }
+        set { dllOverrides = Self.parseAssignments(newValue) }
+    }
+
+    private static func parseAssignments(_ text: String) -> [String: String] {
+        Dictionary(text.split(whereSeparator: \.isNewline).compactMap { line -> (String, String)? in
+            let parts = line.split(separator: "=", maxSplits: 1).map(String.init)
+            guard parts.count == 2 else { return nil }
+            return (parts[0].trimmingCharacters(in: .whitespaces),
+                    parts[1].trimmingCharacters(in: .whitespaces))
+        }, uniquingKeysWith: { _, newest in newest })
+    }
+}
+
 struct WindowsGameProfile: Codable, Equatable, Identifiable {
     var id: String
     var title: String
@@ -44,6 +136,8 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
     var reportNVIDIA: Bool = false
     /// Fastsync for this game (with the Fastsync engine); off exports 0.
     var fastSync: Bool = true
+    /// Unreal games: less drawn and kept in memory out of view and far away (UnrealSaving).
+    var unrealSaving: Bool = false
     static let d3d12Renderers = ["Madeira D3D12", "VKD3D-Proton"]
     var metalFXEnabled: Bool = false
     /// MetalFX at its performance scale (the game renders at half the screen) instead
@@ -80,6 +174,8 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
     var keepChildProcessesRunning: Bool = false
     /// Writes the recommended config lines of a recognised game at launch.
     var useRecommended: Bool = true
+    /// Try a known compatibility correction after the same supported failure occurs twice.
+    var automaticFixes: Bool = true
     /// Steam games: start through Valve's Windows client (Madeira Dock).
     var launchThroughSteam: Bool = false
     /// FEX code-change checks: "Automatic" (full for Unity/Mono games),
@@ -88,13 +184,14 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
     static let codeCheckModes = ["Automatic", "Fast", "Compatible"]
     var artworkFilename: String? = nil
     var updatedAt: Date = Date()
+    var runtime: WindowsGameRuntimeSettings = WindowsGameRuntimeSettings()
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, arguments, resolution, surfaceScaling, graphicsAPI, controllerAPI, metalFXEnabled, fpsLimit, avxEnabled, keepChildProcessesRunning, artworkFilename, updatedAt, vulkanMode, openGLBackend, useRecommended, launchThroughSteam, codeChecks, d3d12Renderer, reducedX87, cpuCount, jitPoolMiB, anisotropyLimit, frameGeneration, metalFXPerformance, reportNVIDIA, fastSync, resolutionDefaults
+        case id, title, arguments, resolution, surfaceScaling, graphicsAPI, controllerAPI, metalFXEnabled, fpsLimit, avxEnabled, keepChildProcessesRunning, artworkFilename, updatedAt, vulkanMode, openGLBackend, useRecommended, launchThroughSteam, codeChecks, d3d12Renderer, reducedX87, cpuCount, jitPoolMiB, anisotropyLimit, frameGeneration, metalFXPerformance, reportNVIDIA, fastSync, unrealSaving, resolutionDefaults, automaticFixes, runtime
     }
 
     static let vulkanModes = ["Automatic", "On", "Off"]
-    static let openGLBackends = ["Automatic", "Desktop OpenGL", "OpenGL ES"]
+    static let openGLBackends = ["Automatic", "Desktop OpenGL", "WineMetalGL", "OpenGL ES"]
 
     init(id: String, title: String, arguments: String = "", resolution: String = "1280x720", surfaceScaling: String = "fit", graphicsAPI: String = "Automatic", controllerAPI: String = "Automatic", metalFXEnabled: Bool = false, fpsLimit: String = "30", avxEnabled: Bool = false, keepChildProcessesRunning: Bool = false, artworkFilename: String? = nil, updatedAt: Date = Date(), vulkanMode: String = "Automatic", openGLBackend: String = "Automatic") {
         self.id = id
@@ -156,6 +253,9 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
         metalFXPerformance = (try? values.decodeIfPresent(Bool.self, forKey: .metalFXPerformance)) ?? false
         reportNVIDIA = (try? values.decodeIfPresent(Bool.self, forKey: .reportNVIDIA)) ?? false
         fastSync = (try? values.decodeIfPresent(Bool.self, forKey: .fastSync)) ?? true
+        unrealSaving = (try? values.decodeIfPresent(Bool.self, forKey: .unrealSaving)) ?? false
+        automaticFixes = (try? values.decodeIfPresent(Bool.self, forKey: .automaticFixes)) ?? true
+        runtime = (try? values.decodeIfPresent(WindowsGameRuntimeSettings.self, forKey: .runtime)) ?? WindowsGameRuntimeSettings()
     }
 }
 
@@ -257,7 +357,22 @@ final class WindowsLibraryStore: ObservableObject {
     /// import used to save "firefox" for Tor Browser) takes the shortcut's name.
     func profile(forExecutable url: URL) -> WindowsGameProfile {
         let fileTitle = url.deletingPathExtension().lastPathComponent
-        var saved = self.profile(for: profileID(for: url), title: displayName(for: url))
+        let stableID = profileID(for: url)
+        var saved: WindowsGameProfile
+        if let current = profiles[stableID] {
+            saved = current
+        } else {
+            // Migrate profiles written by older versions, which keyed every
+            // executable only by filename. The new path identity prevents future collisions.
+            let legacyID = "windows:" + url.lastPathComponent.lowercased()
+            if var legacy = profiles[legacyID] {
+                legacy.id = stableID
+                saved = legacy
+            } else {
+                saved = WindowsGameProfile(id: stableID, title: displayName(for: url))
+            }
+        }
+        overlayRuntimeDetection(on: &saved)
         if saved.title.caseInsensitiveCompare(fileTitle) == .orderedSame { saved.title = displayName(for: url) }
         return saved
     }
@@ -334,11 +449,43 @@ final class WindowsLibraryStore: ObservableObject {
     }
 
     func profileID(for url: URL) -> String {
-        "windows:" + url.lastPathComponent.lowercased()
+        // Use the canonical executable path, not only its basename: two unrelated
+        // games commonly ship Game.exe and must never share a profile.
+        // iOS renames the app's container folders (UUIDs) on every install, so they
+        // are left out: the game keeps its profile after an update.
+        let path = url.resolvingSymlinksInPath().standardizedFileURL.path.lowercased()
+            .replacingOccurrences(of: "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+                                  with: "*", options: .regularExpression)
+        let token = Data(path.utf8).base64EncodedString()
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "=", with: "")
+        return "windows:" + token
+    }
+
+    private func overlayRuntimeDetection(on profile: inout WindowsGameProfile) {
+        let defaults = UserDefaults.standard
+        let id = profile.id
+        if let value = defaults.string(forKey: WindowsGameRuntimeSettings.detectionKey("architecture", profileID: id)) {
+            profile.runtime.detectedArchitecture = value
+        }
+        if let value = defaults.stringArray(forKey: WindowsGameRuntimeSettings.detectionKey("apis", profileID: id)) {
+            profile.runtime.detectedGraphicsAPIs = value
+        }
+        if let value = defaults.string(forKey: WindowsGameRuntimeSettings.detectionKey("directx", profileID: id)) {
+            profile.runtime.detectedDirectX = value
+        }
+        if let value = defaults.string(forKey: WindowsGameRuntimeSettings.detectionKey("backend", profileID: id)) {
+            profile.runtime.selectedGraphicsBackend = value
+        }
+        let detected = defaults.stringArray(forKey: DependencyCheck.profileKey(id)) ?? []
+        if !detected.isEmpty { profile.runtime.missingDependencies = detected }
     }
 
     func profile(for id: String, title: String) -> WindowsGameProfile {
-        profiles[id] ?? WindowsGameProfile(id: id, title: title)
+        var profile = profiles[id] ?? WindowsGameProfile(id: id, title: title)
+        overlayRuntimeDetection(on: &profile)
+        return profile
     }
 
     func artworkURL(for profile: WindowsGameProfile) -> URL? {
@@ -524,6 +671,11 @@ final class WindowsLibraryStore: ObservableObject {
 
     func removeProfile(for id: String) {
         profiles.removeValue(forKey: id)
+        for field in ["architecture", "apis", "directx", "backend"] {
+            UserDefaults.standard.removeObject(forKey: WindowsGameRuntimeSettings.detectionKey(field, profileID: id))
+        }
+        UserDefaults.standard.removeObject(forKey: DependencyCheck.profileKey(id))
+        UserDefaults.standard.removeObject(forKey: SteamGameProcess.key(id))
         persistProfiles()
     }
 
@@ -835,133 +987,19 @@ enum WindowsShortcutScanner {
     }
 }
 
-/// Games that need Easy Anti-Cheat online. Its kernel/user-mode client does not run in
-/// Wine on iOS and these games refuse to start or ban without it, so iDeck does not
-/// download them. Matched by Steam App ID or by title, whatever the store.
+/// Compatibility hook for existing store/install call sites.
+/// iDeck no longer blocks downloads based on anti-cheat or DRM labels. The actual
+/// game protection checks remain unchanged and may still reject execution.
 enum AntiCheatPolicy {
-    static let steamAppIDs: Set<UInt32> = [
-        252950,   // Rocket League
-        1097150,  // Fall Guys
-        1222730,  // STAR WARS: Squadrons
-        1172470,  // Apex Legends
-        381210,   // Dead by Daylight
-        2073850,  // THE FINALS
-        386360,   // SMITE
-        444090,   // Paladins
-        594650,   // Hunt: Showdown
-    ]
-    /// Normalized titles (lowercase letters and digits only).
-    static let titles: Set<String> = [
-        "fortnite", "rocketleague", "fallguys", "starwarssquadrons", "apexlegends",
-        "deadbydaylight", "thefinals", "smite", "smite2", "paladins", "huntshowdown",
-        "huntshowdown1896",
-    ]
-
-    /// 3.4: Capcom's games with the Enigma Protector DRM, matched on the whole title only:
-    /// "residentevil" alone must not catch Resident Evil 4 or Village. Store spellings
-    /// (with and without the year, the subtitle or "Remastered") are listed.
-    static let enigmaTitles: Set<String> = [
-        "residentevil1996", "residentevildirectorscut",
-        "residentevil21998", "residentevil2original",
-        "residentevil3nemesis", "residentevil3nemesis1999",
-        "residentevil5", "residentevil5goldedition",
-        "dinocrisis", "dinocrisis2",
-        "monsterhunterrise", "monsterhunterstories", "monsterhunterstories2", "monsterhunterstories2wingsofruin",
-        "ghosttrick", "ghosttrickphantomdetective",
-        "deadrisingdeluxeremaster",
-        "onimushawarlords", "onimusha2", "onimusha2samuraisdestiny",
-        "streetfighter30thanniversarycollection",
-        "megamanzerozxlegacycollection",
-        "megamanbattlenetworklegacycollectionvol1", "megamanbattlenetworklegacycollectionvol2",
-        "megamanstarforcelegacycollection",
-        "apollojusticeaceattorneytrilogy", "aceattorneyinvestigationscollection",
-        "marvelvscapcomfightingcollectionarcadeclassics",
-        "capcomarcadestadium", "capcomarcade2ndstadium", "capcomfightingcollection2",
-        "strider", "breathoffireiv", "breathoffire4",
-    ]
-
-    /// The classic Resident Evil 1, 2 and 3 are sold on GOG under the plain names that
-    /// Steam uses for the 2002 remaster and the 2019/2020 remakes (no Enigma): blocked
-    /// only for a GOG game.
-    static let enigmaGOGOnlyTitles: Set<String> = ["residentevil", "residentevil2", "residentevil3"]
-
-    static func normalized(_ title: String) -> String {
-        String(title.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) && $0.isASCII }.map(Character.init))
+    static func isBlocked(title: String, steamAppID: UInt32? = nil,
+                          epicAppName: String? = nil, gog: Bool = false) -> Bool {
+        false
     }
 
-    /// Epic Games Store app names (the catalog id iDeck keys Epic games on).
-    static let epicAppNames: Set<String> = [
-        "fortnite",                            // Fortnite
-        "sugar",                               // Rocket League
-        "0a2d9f6403244d12969e11da6713137b",    // Fall Guys
-    ]
-
-    /// A store title often carries an edition after the name ("Fall Guys: Ultimate
-    /// Knockout", "Dead by Daylight - Deluxe"): a title that starts with a listed
-    /// name is matched too.
-    static func isBlocked(title: String, steamAppID: UInt32? = nil, epicAppName: String? = nil, gog: Bool = false) -> Bool {
-        if let steamAppID, steamAppIDs.contains(steamAppID) || EnigmaCurator.appIDs.contains(steamAppID) { return true }
-        if let epicAppName, epicAppNames.contains(epicAppName.lowercased()) { return true }
-        let name = normalized(title)
-        guard !name.isEmpty else { return false }
-        if titles.contains(name) || enigmaTitles.contains(name) { return true }
-        if gog, enigmaGOGOnlyTitles.contains(name) { return true }
-        // Short names (smite) only match exactly, so another game is not caught.
-        return titles.contains { $0.count >= 8 && name.hasPrefix($0) }
-    }
-
-    /// From a library profile id ("steam:<id>", "epic:<app>", "gog:<id>", "ea:<id>").
     static func isBlocked(profileID: String, title: String) -> Bool {
-        if profileID.hasPrefix("steam:"), let id = UInt32(profileID.dropFirst(6)) {
-            return isBlocked(title: title, steamAppID: id)
-        }
-        if profileID.hasPrefix("epic:") { return isBlocked(title: title, epicAppName: String(profileID.dropFirst(5))) }
-        if profileID.hasPrefix("gog:") { return isBlocked(title: title, gog: true) }
-        return isBlocked(title: title)
+        false
     }
 
-    static let message = "This game needs Easy Anti-Cheat or the Enigma Protector DRM, which do not run on iDeck. It cannot be installed."
-    static let shortMessage = "Anti-cheat or DRM: cannot be installed"
-}
-
-
-/// 3.4: the Steam curator "Enigma Protector" (45127428) lists the games that ship with the
-/// Enigma Protector DRM. iDeck reads its list from Steam (the store's own curator feed),
-/// keeps the app ids for a week, and blocks those games as it blocks the fixed list.
-enum EnigmaCurator {
-    static let key = "antiCheat.enigmaCurator.v1"
-    static let dateKey = "antiCheat.enigmaCurator.date.v1"
-    private static let lock = NSLock()
-    nonisolated(unsafe) private static var cached: Set<UInt32>?
-
-    static var appIDs: Set<UInt32> {
-        lock.lock(); defer { lock.unlock() }
-        if let cached { return cached }
-        let list = Set((UserDefaults.standard.array(forKey: key) as? [Int] ?? []).map { UInt32($0) })
-        cached = list
-        return list
-    }
-
-    /// Reads the curator's list again when the kept one is older than a week.
-    static func refresh() async {
-        if let date = UserDefaults.standard.object(forKey: dateKey) as? Date, Date().timeIntervalSince(date) < 7 * 86_400 { return }
-        var found = Set<UInt32>()
-        var start = 0
-        while start < 2000 {
-            guard let url = URL(string: "https://store.steampowered.com/curator/45127428/ajaxgetfilteredrecommendations/render/?query=&start=\(start)&count=100&tagids=&sort=recent&types=0"),
-                  let (data, _) = try? await URLSession.shared.data(from: url),
-                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let html = json["results_html"] as? String else { break }
-            let ids = html.matches(#"data-ds-appid="(\d+)""#).compactMap { UInt32($0) }
-            found.formUnion(ids)
-            let total = (json["total_count"] as? Int) ?? 0
-            start += 100
-            if ids.isEmpty || start >= total { break }
-        }
-        guard !found.isEmpty else { return }
-        UserDefaults.standard.set(found.map { Int($0) }, forKey: key)
-        UserDefaults.standard.set(Date(), forKey: dateKey)
-        lock.withLock { cached = found }
-        AppLog.record("[enigma] \(found.count) game(s) with the Enigma Protector DRM, from Steam's Enigma Protector curator")
-    }
+    static let message = "The game may require anti-cheat or DRM components that are not supported by this iOS Wine runtime."
+    static let shortMessage = "Game protection may be unsupported by this runtime"
 }

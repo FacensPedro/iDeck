@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Wine 11.4 ARM64EC and iPhoneOS Unix archives after a real source build.
+"""Validate Wine 11.22 ARM64EC and iPhoneOS Unix archives after a real source build.
 
 This is a compile-time gate, not a guest-process or JIT execution test.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import verify_madeira_component_outputs as compiled
 
-WINE_VERSION = "Wine version 11.4"
+WINE_VERSION = "Wine version 11.22"
 BUILD_CONFIG = "wine/build-arm64ec/config.status"
 NATIVE_CONFIG = "wine/build-macos/include/config.h"
 SERVER_BUILDER = "build/wineserver/build.sh"
@@ -100,7 +100,7 @@ def main() -> int:
     if args.receipt:
         args.receipt.parent.mkdir(parents=True, exist_ok=True)
         args.receipt.write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-    print("PASS: pinned Wine 11.4 ARM64EC PE, iPhoneOS Unix archives and wineserver source-build inputs.")
+    print("PASS: pinned Wine 11.22 ARM64EC PE, iPhoneOS Unix archives and wineserver source-build inputs.")
     print("NOT VERIFIED: Wine guest execution, on-device JIT or game display.")
     return 0
 

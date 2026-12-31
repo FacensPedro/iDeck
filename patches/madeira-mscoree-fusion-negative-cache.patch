@@ -1,8 +1,8 @@
 diff --git a/wine/dlls/mscoree/metahost.c b/wine/dlls/mscoree/metahost.c
-index 143915d3e9..75e9979001 100644
+index bf991998..ec271086 100644
 --- a/wine/dlls/mscoree/metahost.c
 +++ b/wine/dlls/mscoree/metahost.c
-@@ -1754,10 +1754,18 @@ HRESULT get_file_from_strongname(WCHAR* stringnameW, WCHAR* assemblies_path, int
+@@ -1756,10 +1756,18 @@
      static const WCHAR fusiondll[] = {'f','u','s','i','o','n',0};
      HMODULE hfusion=NULL;
      static HRESULT (WINAPI *pCreateAssemblyCache)(IAssemblyCache**,DWORD);

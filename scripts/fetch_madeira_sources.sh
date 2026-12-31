@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEST="${1:-$ROOT/vendor/Madeira}"
-REV="${IDECK_MADEIRA_REV:-c2c1b03a9e36ef986c980b9eae3c14d05a372db1}"
+REV="${IDECK_MADEIRA_REV:-230497ba900a6f5ca8d2588a76607235aa898e12}"
 
 command -v git >/dev/null || { echo "git is required" >&2; exit 1; }
 if [ ! -d "$DEST/.git" ]; then
@@ -31,27 +31,6 @@ find "$DEST/.git" -name ideck-applied-patches -type f -delete 2>/dev/null || tru
 # DXIL conversion and Wine's idle logging.
 python3 "$ROOT/scripts/apply_madeira_patches.py" "$DEST" early
 
-# The pinned Madeira script says it builds the ARM64EC PE ntdll, but
-# `make -C dlls/ntdll` also links the host ntdll.so. That Unix target
-# references Madeira's iOS-only ios_avail_phys hook and fails on macOS.
-# Apply the narrow upstream overlay so the native build produces only the
-# PE artifact consumed by the iOS app.
-PATCH="$ROOT/patches/madeira-ntdll-pe-only.patch"
-NTDLL_SCRIPT="$DEST/build/wine-pe/build-ntdll.sh"
-if ! grep -Fq 'make dlls/ntdll/arm64ec-windows/ntdll.dll' "$NTDLL_SCRIPT"; then
-  git -C "$DEST" apply --check "$PATCH"
-  git -C "$DEST" apply "$PATCH"
-fi
-
-# Upstream only updates a private prebuilt wineserver archive. Build the
-# complete iOS archive from the pinned server sources on clean runners.
-SERVER_PATCH="$ROOT/patches/madeira-wineserver-from-source.patch"
-if ! grep -Fq 'SERVER_SOURCES=' "$DEST/build/wineserver/build.sh" &&
-   ! grep -Fq 'Building wineserver base from source' "$DEST/build/wineserver/build.sh"; then
-  git -C "$DEST" apply --check "$SERVER_PATCH"
-  git -C "$DEST" apply "$SERVER_PATCH"
-fi
-
 for dir in FEX wine dxmt; do
   test -d "$DEST/$dir/.git" -o -f "$DEST/$dir/.git" || {
     echo "Missing Madeira dependency: $dir (check published submodule commits)." >&2
@@ -59,13 +38,13 @@ for dir in FEX wine dxmt; do
   }
 done
 
-# Madeira's Wine fork already contains the 11.4 iOS/ARM64EC port.
+# Madeira's Wine fork already contains the 11.22 iOS/ARM64EC port.
 # Never substitute vanilla Wine, since the Mach, PE/Unix and winemetal
 # integration depends on the exact pinned Madeira submodule commit.
 WINE_VERSION_FILE="$DEST/wine/VERSION"
 if [[ ! -s "$WINE_VERSION_FILE" ]] ||
-   [[ "$(tr -d '\r\n' < "$WINE_VERSION_FILE")" != "Wine version 11.4" ]]; then
-  echo "ERROR: pinned Madeira Wine must be version 11.4 (ARM64EC/iOS fork)." >&2
+   [[ "$(tr -d '\r\n' < "$WINE_VERSION_FILE")" != "Wine version 11.22" ]]; then
+  echo "ERROR: pinned Madeira Wine must be version 11.22 (ARM64EC/iOS fork)." >&2
   exit 2
 fi
 for source in madeira-d3d12/src/pe/madeira_d3d12.c \
@@ -77,33 +56,14 @@ for source in madeira-d3d12/src/pe/madeira_d3d12.c \
   }
 done
 
-# The Wine submodule (group "wine"): a null ARM64EC thread context query fails cleanly,
-# wow64win passes atoms (values below 64 KB) through its guest pointer conversions, and
+# The Wine submodule (group "wine"): wow64win passes atoms (values below 64 KB) through its guest pointer conversions, and
 # 64-bit programs get C:'s volume serial too (an EA licence is bound to it).
 python3 "$ROOT/scripts/apply_madeira_patches.py" "$DEST" wine
-
-# Pinned willfaust/dxmt invokes a private four-argument Metal atomic intrinsic.
-# Metal Toolchain 27B47 requires five arguments, and the old call fails to compile.
-# Apply the equivalent public Metal atomic operation used by upstream DXMT.
-DXMT_SHADER="$DEST/dxmt/src/airconv/shaders/air_tessellation.metal"
-DXMT_PATCH="$ROOT/patches/dxmt-metal27-tessellation-atomic.patch"
-if [[ ! -f "$DXMT_SHADER" ]]; then
-  echo "ERROR: pinned DXMT tessellation shader is missing: $DXMT_SHADER" >&2
-  exit 2
-fi
-if ! grep -Fq 'reinterpret_cast<threadgroup atomic_int *>(out_count), 1, memory_order_relaxed)' "$DXMT_SHADER"; then
-  git -C "$DEST/dxmt" apply --check "$DXMT_PATCH"
-  git -C "$DEST/dxmt" apply "$DXMT_PATCH"
-fi
 
 # Group "backports":
 # - DXMT's iOS shader cache, CPU/GPU sync and resource reuse: reader reopened after
 #   the first write, kernel wait instead of yield loops, memory-pressure trims,
 #   2 frames in flight by default, bounded shader DB, opt-in pipeline archive.
-# - Upstream fixes verified against the pinned Madeira base: ARM64 shared-object
-#   alignment in wineserver (#377), iPad Documents/vcruntime directory precedence
-#   for VC++ DLLs, RemoteIO slice / shared-mode Wine engine period for game audio
-#   (#349). The Wine/FEX/DXMT ABI revision stays pinned.
 python3 "$ROOT/scripts/apply_madeira_patches.py" "$DEST" backports
 
 # iDeck's Visual C++ 2005-2022 runtimes for 32-bit code (syswow64) and the
@@ -145,11 +105,7 @@ grep -Fq 'brk #0x5a5a' "$DEST/build/ntdll-unix/signal_arm64_ios.c" || {
   exit 2
 }
 
-# opengl32's wow64 thunks go through the iOS window with Madeira's own patch
-# (patches/wine-opengl-winios.patch, group "wine"). It replaced a script that
-# converted only ULongToPtr: the client context in wglCreateContext came through
-# UlongToHandle and stayed a guest address, and Bully's DirectDraw (wined3d over
-# OpenGL) faulted writing it, 2026-11-29.
+# Madeira's own opengl32 wow64 thunks go through the iOS window.
 grep -Fq 'ios_wow_host_ptr( params->ret )' "$DEST/wine/dlls/opengl32/unix_thunks.c" || {
   echo "ERROR: opengl32's wow64 thunks are not window-aware." >&2
   exit 2

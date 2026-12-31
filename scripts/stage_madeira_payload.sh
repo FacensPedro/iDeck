@@ -200,7 +200,7 @@ done
 # OpenGL / Vulkan host libraries (scripts/build_madeira_gl_vulkan.sh):
 # MoltenVK for winevulkan and Zink, Mesa OSMesa + Zink for desktop OpenGL.
 # The bridge reads them from <bundle>/gl via NSBundle.mainBundle.
-for name in libMoltenVK.dylib libOSMesa.dylib; do
+for name in libMoltenVK.dylib libOSMesa.dylib libwinemetalgl.dylib; do
   [[ -s "$SOURCE/gl/$name" ]] || {
     echo "ERROR: missing OpenGL/Vulkan runtime: gl/$name (run scripts/build_madeira_gl_vulkan.sh)" >&2; exit 2;
   }
@@ -210,15 +210,15 @@ for name in libMoltenVK.dylib libOSMesa.dylib; do
   }
 done
 mkdir -p "$APP/gl"
-cp "$SOURCE/gl/libMoltenVK.dylib" "$SOURCE/gl/libOSMesa.dylib" "$APP/gl/"
+cp "$SOURCE/gl/libMoltenVK.dylib" "$SOURCE/gl/libOSMesa.dylib" "$SOURCE/gl/libwinemetalgl.dylib" "$APP/gl/"
 for license in MoltenVK-Apache-2.0.txt SPIRV-Cross-Apache-2.0.txt SPIRV-Tools-Apache-2.0.txt \
-               cereal-BSD-3-Clause.txt Mesa-license.rst; do
+               cereal-BSD-3-Clause.txt Mesa-license.rst WineMetalGL-LGPL-3.0.txt; do
   [[ -s "$APP/licenses/$license" ]] || {
     echo "ERROR: missing OpenGL/Vulkan license notice: licenses/$license" >&2; exit 2;
   }
 done
 if [[ -n "${IDECK_CODESIGN_IDENTITY:-}" ]]; then
-  for library in "$APP/gl/libMoltenVK.dylib" "$APP/gl/libOSMesa.dylib"; do
+  for library in "$APP/gl/libMoltenVK.dylib" "$APP/gl/libOSMesa.dylib" "$APP/gl/libwinemetalgl.dylib"; do
     codesign --force --sign "$IDECK_CODESIGN_IDENTITY" --timestamp=none "$library"
   done
 fi

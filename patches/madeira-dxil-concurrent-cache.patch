@@ -1,6 +1,8 @@
+diff --git a/madeira-d3d12/src/unix/madeira_ir_unix.mm b/madeira-d3d12/src/unix/madeira_ir_unix.mm
+index aa9e3c90..4e4672d4 100644
 --- a/madeira-d3d12/src/unix/madeira_ir_unix.mm
 +++ b/madeira-d3d12/src/unix/madeira_ir_unix.mm
-@@ -1543,6 +1543,50 @@
+@@ -1653,6 +1653,50 @@
  /* Pipelines are created from several threads at once, so a single slot would
   * be stolen between one caller's too-small call and its retry. Eight is far
   * more than the number of threads that are ever between those two calls. */
@@ -51,7 +53,7 @@
  #define MAD_DXC_SLOTS 8
  static struct { uint64_t key, check, seq; void *blob; size_t len; } g_dxc_slots[MAD_DXC_SLOTS];
  static uint64_t g_dxc_slot_seq;
-@@ -1740,6 +1784,7 @@
+@@ -1933,6 +1977,7 @@
      char dxc_note[128] = "";
      void *dxc_blob = NULL;
      uint64_t dxc_key = 0, dxc_check = 0;
@@ -59,9 +61,9 @@
      int dxc_disk = 0, dxc_slot = 0;
  
      /* ml1990: a conversion already done -- by this caller's too-small first
-@@ -1756,6 +1801,7 @@
-         env.ags_rewrite = (uint32_t)mad_ags_enabled();
-         env.compat_flags = mad_ir_compat_flags();
+@@ -1961,6 +2006,7 @@
+         env.dual_source = (uint32_t)dxil_ds;
+         env.packed_layout = v10_wanted ? (const struct madeira_ir_input_layout *)(uintptr_t)a->layout : NULL;
          mad_dxc_key(a, &env, &dxc_key, &dxc_check);
 +        if (dxc_disk) conversion.acquire(dxc_key, dxc_check);
          if (dxc_slot) hit = mad_dxc_slot_take(dxc_key, dxc_check, &hit_len);

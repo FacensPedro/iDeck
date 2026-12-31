@@ -32,7 +32,6 @@ extension WindowsWorkspaceView {
                 }
             }
             .libraryCoverFrame()
-            .blur(radius: game.executable == nil && AntiCheatPolicy.isBlocked(title: game.title) ? Self.uninstalledCoverBlur : 0)
             .overlay(alignment: .bottom) {
                 if let download = StoreProviders.of(.ubisoft).downloadStatus(game.id) { ubisoftDownloadBadge(download) }
             }

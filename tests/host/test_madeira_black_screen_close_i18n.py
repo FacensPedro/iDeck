@@ -70,15 +70,19 @@ class MadeiraBlackScreenCloseAndLocalizationTests(unittest.TestCase):
                 self.assertIn('"pt":', source[pos:pos + 700])
                 self.assertIn('"es":', source[pos:pos + 700])
 
-    def test_jit_copy_is_removed_and_signed_update_handoff_is_available(self):
+    def test_jit_copy_and_updates_navigation_are_removed(self):
         source = repo_text("iDeck/SettingsView.swift")
         self.assertNotIn("copyJITDiagnostics", source)
         self.assertNotIn('tr("Copy JIT diagnostics")', source)
         self.assertIn("!coordinator.isJITEnabled", source)
         self.assertNotIn('actionButton(title: tr("Update iDeck %@', source)
-        self.assertIn("updater.installIDeckUpdate()", source)
-        # 2.13.3: the Version section (with View iDeck releases) is removed.
+        self.assertNotIn("updater.installIDeckUpdate()", source)
         self.assertNotIn("updater.openIDeckReleases()", source)
+        main = repo_text("iDeck/MainView.swift")
+        sidebar = repo_text("iDeck/Presentation/Library/WindowsWorkspaceView+Sidebar.swift")
+        general = repo_text("iDeck/Presentation/Settings/SettingsView+General.swift")
+        self.assertNotIn("isUpdatesPresented", main)
+        self.assertNotIn("UpdatesPage", sidebar + general)
 
     def test_closing_and_child_process_controls_use_translation(self):
         session = repo_text("iDeck/GameSessionView.swift")

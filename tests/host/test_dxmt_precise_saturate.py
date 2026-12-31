@@ -11,7 +11,8 @@ class DxmtPreciseSaturateTest(unittest.TestCase):
         patch = (ROOT / "patches/dxmt-ios-precise-saturate.patch").read_text()
         self.assertEqual(patch.count("Value_ = Saturated("), 2)
         # shaders compiled the old way must not come back from the cache
-        self.assertIn('"DXMT_PRECISE_SATURATE") == "0" ? "" : "_sat", ".db");', patch)
+        self.assertIn('env::getEnvVar("DXMT_PRECISE_SATURATE") == "0" ? "" : "_sat",', patch)
+        self.assertIn('env::getEnvVar("MADEIRA_DXMT_TEMP_REGS") == "1" ? "_tregs" : "", ".db");', patch)
 
 
 if __name__ == "__main__":

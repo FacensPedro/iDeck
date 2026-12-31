@@ -1,8 +1,8 @@
 diff --git a/app/Madeira/WineProcessBridge.m b/app/Madeira/WineProcessBridge.m
-index 1002df1..71cc3bb 100644
+index 6f631b2a..370b10f8 100644
 --- a/app/Madeira/WineProcessBridge.m
 +++ b/app/Madeira/WineProcessBridge.m
-@@ -1057,6 +1057,93 @@ static void madeira_link_wine_mono(NSFileManager *fm, NSString *prefix, NSString
+@@ -2875,6 +2875,93 @@
   * 64-bit processes in the same prefix see no difference. An assembly whose
   * first file is missing from the i386 farm is skipped: a manifest without its
   * DLL would redirect that DLL's loads into an empty directory. */
@@ -96,11 +96,11 @@ index 1002df1..71cc3bb 100644
  static void madeira_seed_winsxs_x86(NSFileManager *fm, NSString *prefix, NSString *bundle)
  {
      struct sxs_file { const char *in_assembly; const char *in_farm; };
-@@ -2054,6 +2141,7 @@ static void *wine_process_thread(void *arg) {
-                 madeira_link_syswow64(fm, prefix, bundlePath);
-                 madeira_link_syswow64_wbem(fm, prefix, bundlePath);
-                 madeira_seed_winsxs_x86(fm, prefix, bundlePath);
+@@ -4151,6 +4238,7 @@
+                 madeira_overlay_dxnatives(fm, prefix, YES);   /* (dx-natives) only with env.MADEIRA_DX_NATIVES = 1 */
+                 madeira_overlay_d3dcompiler47(fm, prefix, YES);   /* (d3dcompiler-47) only with env.MADEIRA_D3DCOMPILER_47 = 1 */
+                 madeira_link_wow_routes(prefix, bundlePath);   /* BCD: env.MADEIRA_D3D8 = d3d9, env.MADEIRA_DDRAW = cnc */
 +                ideck_link_vcruntime_wow64(fm, prefix);
              }
-             madeira_link_wine_mono(fm, prefix, bundlePath);
-             if (madeira_d3d9_wined3d_wanted())
+             madeira_seed_winsxs_arm64_comctl(fm, prefix, bundlePath, use_arm64ec);   /* hoi4-comctl-v6-x64 */
+             madeira_overlay_openal(fm, prefix, bundlePath, has_i386_set, use_arm64ec);   /* OpenAL Soft, only where the prefix has none */

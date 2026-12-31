@@ -42,7 +42,7 @@ struct IDeckFirstRunSetupView: View {
     @State var jitGuide: JITGuide?
     @ObservedObject var pairing = OnDevicePairing.shared
     @ObservedObject var wineMono = WineMonoModel.shared
-    @AppStorage("firstRunSetup.step.v4") var step = 0
+    @AppStorage("firstRunSetup.step.v5") var step = 0
     /// The JIT step counts as done only after a method was picked here: the stored
     /// default ("stikdebug") used to show the step finished before any choice.
     @AppStorage("firstRunSetup.jitMethodChosen") var jitMethodChosen = false
@@ -57,11 +57,12 @@ struct IDeckFirstRunSetupView: View {
     @State var storeClientsAfterDock = false
 
     private enum Step: Int, CaseIterable {
-        case welcome, localDevVPN, jit, visualCpp, wineMono, launchers
+        case welcome, localDevVPN, jit, wineRuntime, visualCpp, wineMono, launchers
         var title: String {
             switch self {
             case .welcome: return "Welcome"
             case .localDevVPN: return "LocalDevVPN"
+            case .wineRuntime: return "Wine Runtime"
             case .visualCpp: return "Visual C++"
             case .wineMono: return "Wine Mono"
             case .launchers: return "Launchers"
@@ -72,6 +73,7 @@ struct IDeckFirstRunSetupView: View {
             switch self {
             case .welcome: return "gamecontroller.fill"
             case .localDevVPN: return "network"
+            case .wineRuntime: return "arrow.down.circle.fill"
             case .visualCpp: return "shippingbox.fill"
             case .wineMono: return "gearshape.2.fill"
             case .launchers: return "square.grid.2x2.fill"
@@ -82,6 +84,7 @@ struct IDeckFirstRunSetupView: View {
             switch self {
             case .welcome: return .blue
             case .localDevVPN: return .teal
+            case .wineRuntime: return .green
             case .visualCpp: return .blue
             case .wineMono: return .purple
             case .launchers: return .red
@@ -99,6 +102,9 @@ struct IDeckFirstRunSetupView: View {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
     var prefixReady: Bool { PrefixInstaller.isPrefixInstalled(at: MadeiraDock.prefix) }
+    var wineRuntimeReady: Bool {
+        MadeiraRuntime.available && MadeiraRuntime.packages.allSatisfy { MadeiraRuntime.installed($0.id) }
+    }
     /// The Windows runtime itself is part of the IPA; the Wine environment (prefix)
     /// is prepared by the Visual C++ step before the runtimes go into it.
     var vcReady: Bool {
@@ -119,6 +125,7 @@ struct IDeckFirstRunSetupView: View {
         switch item {
         case .welcome: return false
         case .localDevVPN: return LocalDevVPN.isInstalled
+        case .wineRuntime: return wineRuntimeReady
         case .visualCpp: return prefixReady && vcReady
         case .wineMono: return wineMono.installed
         case .launchers: return dockReady && eaAppInstalled && ubisoftConnectInstalled
@@ -146,10 +153,11 @@ struct IDeckFirstRunSetupView: View {
                             switch current {
                             case .welcome: welcomeStep
                             case .localDevVPN: localDevVPNStep
+                            case .jit: jitStep
+                            case .wineRuntime: wineRuntimeStep
                             case .visualCpp: visualCppStep
                             case .wineMono: wineMonoStep
                             case .launchers: launchersStep
-                            case .jit: jitStep
                             }
                         }
                         .id(refresh)
@@ -177,6 +185,12 @@ struct IDeckFirstRunSetupView: View {
             if case .success(let url) = result { coordinator.importPairingFile(at: url) }
         }
         .onAppear {
+            let defaults = UserDefaults.standard
+            if !defaults.bool(forKey: "firstRunSetup.step.v5.migrated") {
+                let oldStep = defaults.integer(forKey: "firstRunSetup.step.v4")
+                step = oldStep >= 3 ? oldStep + 1 : oldStep
+                defaults.set(true, forKey: "firstRunSetup.step.v5.migrated")
+            }
             coordinator.refreshJITStatus()
             coordinator.refreshPairingFileState()
             wineMono.refresh()
@@ -235,6 +249,7 @@ struct IDeckFirstRunSetupView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(installing || wineMono.busy
+                          || (current == .wineRuntime && !wineRuntimeReady)
                           || (current == .visualCpp && !(prefixReady && vcReady))
                           || (current == .wineMono && !wineMono.installed)
                           || (current == .launchers && !dockReady))
@@ -316,6 +331,28 @@ struct IDeckFirstRunSetupView: View {
 
     // MARK: - Visual C++
 
+    var wineRuntimeStep: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            stepHeader(.wineRuntime, "Download iDeck's Madeira Wine x64 and x86 runtime files.")
+            componentList {
+                statusRow("Wine x64 + x86 runtime", wineRuntimeReady)
+            }
+            primaryButton(wineRuntimeReady ? "Installed" : (installing ? "Downloading…" : "Download and install"),
+                          systemImage: wineRuntimeReady ? "checkmark" : "arrow.down.circle",
+                          disabled: installing || wineRuntimeReady || !MadeiraRuntime.available) {
+                installWineRuntime()
+            }
+            if installing { progressNote }
+            else if !installerStatus.isEmpty { note(installerStatus) }
+            if !MadeiraRuntime.available {
+                note("This IPA does not include the Windows runtime. Install an iDeck IPA with the native Madeira runtime.", warning: true)
+            }
+            Text("This installs the Madeira Wine x64 and x86 runtime files used by iDeck. A generic desktop Linux Wine build is not used by the iOS runtime.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
     var visualCppStep: some View {
         VStack(alignment: .leading, spacing: 18) {
             stepHeader(.visualCpp, "Most games need it.")
@@ -324,13 +361,13 @@ struct IDeckFirstRunSetupView: View {
             }
             primaryButton(prefixReady && vcReady ? "Installed" : (installing ? "Installing…" : "Install"),
                           systemImage: prefixReady && vcReady ? "checkmark" : "arrow.down.circle",
-                          disabled: installing || (prefixReady && vcReady) || !MadeiraRuntime.available) {
+                          disabled: installing || (prefixReady && vcReady) || !wineRuntimeReady) {
                 installVisualCpp()
             }
             if installing { progressNote }
             else if !installerStatus.isEmpty { note(installerStatus) }
-            if !MadeiraRuntime.available {
-                note("This IPA does not include the Windows runtime. Install a native iDeck IPA.", warning: true)
+            if !wineRuntimeReady {
+                note("Install the Wine Runtime step first.", warning: true)
             }
         }
     }
@@ -357,13 +394,15 @@ struct IDeckFirstRunSetupView: View {
 
     /// Prepares the Wine environment, then installs every Visual C++ runtime; each
     /// part is skipped when present.
-    private func installVisualCpp() {
+    private func installWineRuntime() {
         guard !installing else { return }
         installing = true
-        let docs = documents
         Task { @MainActor in
             defer { installing = false; refresh += 1 }
-            // An IPA built with a split runtime downloads Wine's Windows files first.
+            guard MadeiraRuntime.available else {
+                installerStatus = "This IPA does not include the Madeira Wine runtime."
+                return
+            }
             for package in MadeiraRuntime.packages where !MadeiraRuntime.installed(package.id) {
                 do {
                     try await MadeiraRuntime.install(package.id) { message, fraction in
@@ -374,6 +413,18 @@ struct IDeckFirstRunSetupView: View {
                     return
                 }
             }
+            installerStatus = wineRuntimeReady
+                ? "Wine runtime installed."
+                : "Some Wine runtime files are missing. Tap Download and install to retry."
+        }
+    }
+
+    private func installVisualCpp() {
+        guard !installing else { return }
+        installing = true
+        let docs = documents
+        Task { @MainActor in
+            defer { installing = false; refresh += 1 }
             if !prefixReady {
                 installerStatus = "Preparing the Windows environment…"
                 coordinator.openMadeiraWorkspace()
@@ -514,9 +565,10 @@ struct IDeckFirstRunSetupView: View {
                 .font(.title3)
             jitPoint(1, tr("Install LocalDevVPN."), done: LocalDevVPN.isInstalled)
             jitPoint(2, tr("Choose the JIT method."), done: done(.jit))
-            jitPoint(3, tr("Install Visual C++."), done: done(.visualCpp))
-            jitPoint(4, tr("Download Wine Mono."), done: done(.wineMono))
-            jitPoint(5, tr("Install the store launchers."), done: done(.launchers))
+            jitPoint(3, tr("Download the Wine Runtime."), done: done(.wineRuntime))
+            jitPoint(4, tr("Install Visual C++."), done: done(.visualCpp))
+            jitPoint(5, tr("Download Wine Mono."), done: done(.wineMono))
+            jitPoint(6, tr("Install the store launchers."), done: done(.launchers))
         }
     }
 

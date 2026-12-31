@@ -1,10 +1,12 @@
 diff --git a/build/ntdll-unix/virtual_ios.c b/build/ntdll-unix/virtual_ios.c
-index def1962..818bb21 100644
+index 462adc9a..b901e30f 100644
 --- a/build/ntdll-unix/virtual_ios.c
 +++ b/build/ntdll-unix/virtual_ios.c
-@@ -1054,6 +1054,31 @@ static unsigned ios_warmer_sweep_cycles( void )
-     return v;
+@@ -1189,8 +1189,33 @@
  }
+ 
+ static void ios_swap_heat_tick( void );   /* swap-heat (opt-in), after the swap tier's core */
+ #include "pool_room_ios.h"   /* pool-room: unused code memory does not count */
  
 +/* iDeck: the app frees the JIT pool when its Windows session ends (MadeiraWinePool
 + * release) while this process keeps running. The warmer kept the old addresses and
@@ -34,7 +36,7 @@ index def1962..818bb21 100644
  static void *ios_pool_warmer_thread( void *arg )
  {
      unsigned cycle = 0;
-@@ -1098,6 +1123,31 @@ static void *ios_pool_warmer_thread( void *arg )
+@@ -1233,6 +1258,31 @@
              }
              last_full = now_ts;
          }
@@ -63,10 +65,10 @@ index def1962..818bb21 100644
 +                continue;
 +            }
 +        }
+         ios_swap_heat_tick();   /* swap-heat (opt-in, MADEIRA_SWAP_HEAT) */
          volatile const char *rw = (volatile const char *)ios_jit_rw_base_global;
          /* ml121: warm the RX ALIAS TOO. The warmer only ever touched the RW
-          * alias, but execution faults on the RX one -- they are two separate
-@@ -1598,6 +1648,7 @@ static void *ios_pool_warmer_thread( void *arg )
+@@ -1821,6 +1871,7 @@
           * to 250ms so the terminal burst is actually captured. The expensive
           * region/band accounting above stays on the slow cycle; only the cheap
           * task_info() footprint line runs at the fast rate. */
@@ -74,7 +76,7 @@ index def1962..818bb21 100644
          {
              extern unsigned long long ios_last_footprint_mb;
              extern int ios_fast_footprint;
-@@ -17360,6 +17411,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
+@@ -23022,6 +23073,7 @@
                  ios_jit_rx_base_global = jit_rx_base;
                  ios_jit_rw_base_global = jit_rw_base;
                  ios_jit_pool_size_global = jit_pool_size;

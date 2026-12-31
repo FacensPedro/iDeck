@@ -154,11 +154,6 @@ extension SettingsView {
                 Text(tr("Games can run faster, but some crash or freeze with it. Turn it off if that happens. Applies from the next game you start."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            settingsSection(title: "Unreal Engine 4 / 5") {
-                toggleRow(title: tr("Performance mode"), isOn: $unrealPerformance)
-                Text(tr("Draws the 3D picture at 70% and turns off motion blur, depth of field, volumetric fog and Unreal Engine 5's Lumen lighting and virtual shadows. Scenes can look darker. Applies from the next game you start."))
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
             // Each part of a session on its own level; a game's page still wins.
             settingsSection(title: "Resource Governor") {
                 ForEach(ResourceDomain.allCases, id: \.self) { domain in
@@ -186,7 +181,27 @@ extension SettingsView {
 
     var storagePage: some View {
         Form {
-            // Free space: this device, then every connected external drive.
+            Section(tr("Download destination")) {
+                let destination = cloudStorage.downloadMode == .cloud
+                    ? (cloudStorage.cloudFolderName(cloudStorage.selectedProvider) ?? cloudStorage.selectedProvider.title)
+                    : tr("This device")
+                LabeledContent(tr("Current destination"), value: destination)
+
+                NavigationLink {
+                    cloudStoragePage
+                } label: {
+                    SettingsRow(
+                        icon: "cloud.fill",
+                        color: .blue,
+                        title: tr("Open cloud storage"),
+                        value: cloudStorage.downloadMode == .cloud ? tr("Active") : nil
+                    )
+                }
+
+                Text(tr("Manage cloud accounts, select a provider and choose the folder where downloads are sent."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Section(tr("Free space")) {
                 let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                 LabeledContent(UIDevice.current.model, value: capacityText(ExternalDrives.capacity(of: documents)))
@@ -196,13 +211,12 @@ extension SettingsView {
             }
             Section {
                 NavigationLink { ExternalDrivesSettingsView() } label: {
-                    SettingsRow(icon: "externaldrive.fill", color: .teal, title: tr("External drives"),
+                    SettingsRow(icon: "externaldrive.fill", color: .teal, title: tr("Manage storage locations"),
                                 value: externalDrives.folders.isEmpty ? tr("None") : "\(externalDrives.folders.count)")
                 }
-                if let missing = externalDrives.installFolderMissing {
+                if cloudStorage.downloadMode == .device, let missing = externalDrives.installFolderMissing {
                     Text(tr("The install drive \"%@\" is not connected; new games go to this device.", missing))
-                        .font(.caption)
-                        .foregroundStyle(.orange)
+                        .font(.caption).foregroundStyle(.orange)
                 }
             }
             Section {
@@ -214,6 +228,176 @@ extension SettingsView {
             }
         }
         .navigationTitle(tr("Storage & Downloads"))
+    }
+
+    var cloudStoragePage: some View {
+        Form {
+            Section(tr("Download destination")) {
+                Picker(tr("Download mode"), selection: $cloudStorage.downloadMode) {
+                    ForEach(CloudDownloadMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                if cloudStorage.downloadMode == .device {
+                    Text(tr("Cloud account sign-in and destination selection are available only when cloud-download mode is active. Device and cloud modes are mutually exclusive."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Picker(tr("Cloud service"), selection: $cloudStorage.selectedProvider) {
+                        ForEach(CloudStorageProvider.allCases) { provider in
+                            Label(provider.title, systemImage: provider.symbol).tag(provider)
+                        }
+                    }
+                    cloudProviderAccountSection(cloudStorage.selectedProvider)
+
+                    Button {
+                        isCloudFolderPickerPresented = true
+                    } label: {
+                        Label(tr("Choose destination folder"), systemImage: "folder.badge.plus")
+                    }
+                    .disabled(!cloudStorage.isConfigured(cloudStorage.selectedProvider) ||
+                              !cloudStorage.isConnected(cloudStorage.selectedProvider))
+
+                    if let folder = cloudStorage.cloudFolderName(cloudStorage.selectedProvider) {
+                        LabeledContent(tr("Upload destination"), value: folder)
+                            .foregroundStyle(.green)
+                    } else {
+                        Text(tr("Choose a folder from the selected cloud provider in the Files picker."))
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+
+                    Text(tr("Cloud mode and device-download mode are mutually exclusive. New Steam, Epic Games and GOG installs are written to the selected provider folder. iOS or the provider may still cache data locally while files are written or used by Wine."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if let error = cloudStorage.lastError {
+                    Text(error).font(.footnote).foregroundStyle(.orange)
+                }
+                if let error = externalDrives.lastError {
+                    Text(error).font(.footnote).foregroundStyle(.orange)
+                }
+            }
+        }
+        .fileImporter(isPresented: $isCloudFolderPickerPresented, allowedContentTypes: [.folder]) { result in
+            switch result {
+            case .success(let url):
+                externalDrives.add(url, cloudProvider: cloudStorage.selectedProvider.rawValue)
+                cloudStorage.lastError = externalDrives.lastError
+            case .failure(let error):
+                cloudStorage.lastError = error.localizedDescription
+            }
+        }
+        .navigationTitle(tr("Cloud storage"))
+    }
+
+    @ViewBuilder
+    private func cloudProviderAccountSection(_ provider: CloudStorageProvider) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(cloudStorage.accountName(provider) ?? provider.title)
+                Text(cloudStorage.isConnected(provider) ? tr("Connected") :
+                     (cloudStorage.isConfigured(provider) ? tr("Not connected") : tr("App registration required")))
+                    .font(.caption).foregroundStyle(cloudStorage.isConnected(provider) ? .green : .secondary)
+            }
+            Spacer()
+            if cloudStorage.isConnected(provider) {
+                Button(tr("Disconnect"), role: .destructive) { cloudStorage.disconnect(provider) }
+                    .font(.caption)
+            } else {
+                Button {
+                    Task { await cloudStorage.connect(provider) }
+                } label: {
+                    if cloudStorage.connectingProvider == provider {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Text(tr("Sign in"))
+                    }
+                }
+                .disabled(!cloudStorage.isConfigured(provider) || cloudStorage.connectingProvider != nil)
+            }
+        }
+        if !cloudStorage.isConfigured(provider) {
+            Text(tr("This provider needs its public OAuth client ID and redirect URI configured by the iDeck developer before sign-in can be enabled."))
+                .font(.caption).foregroundStyle(.orange)
+        }
+    }
+
+
+    var compatibilityPage: some View {
+        let entries = GameCompatibility.entries()
+        return Form {
+            if entries.isEmpty {
+                Section {
+                    Text(tr("No game sessions recorded yet."))
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Section(tr("Tracked games")) {
+                    ForEach(entries) { entry in
+                        let title = compatibilityLibrary.profiles[entry.id]?.title ?? entry.id
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(title).font(.headline)
+                            HStack(spacing: 12) {
+                                Label("\(entry.profile.sessions)", systemImage: "play.circle")
+                                Label("\(entry.profile.crashes)", systemImage: "exclamationmark.triangle")
+                                if entry.profile.consecutiveCrashes > 0 {
+                                    Label("\(entry.profile.consecutiveCrashes)", systemImage: "arrow.trianglehead.2.clockwise")
+                                }
+                            }
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            LabeledContent(tr("Peak memory"), value: entry.profile.peakMiB > 0
+                                           ? "\(entry.profile.peakMiB) MiB" : tr("Unknown"))
+                            LabeledContent(tr("Lowest available memory"), value: entry.profile.lowestAvailableMiB > 0
+                                           ? "\(entry.profile.lowestAvailableMiB) MiB" : tr("Unknown"))
+                            LabeledContent(tr("Last JIT pool"), value: entry.profile.lastPoolMiB > 0
+                                           ? "\(entry.profile.lastPoolMiB) MiB" : tr("Unknown"))
+                            LabeledContent(tr("Last good pool"), value: entry.profile.lastGoodPoolMiB > 0
+                                           ? "\(entry.profile.lastGoodPoolMiB) MiB" : tr("Unknown"))
+                            if !entry.profile.lastReason.isEmpty {
+                                Text(entry.profile.lastReason).font(.caption).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Text(entry.profile.updated.formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption2).foregroundStyle(.tertiary)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+            }
+        }
+        .navigationTitle(tr("Compatibility"))
+    }
+
+    private var physxSection: some View {
+        settingsSection(title: "NVIDIA PhysX") {
+            LabeledContent("PhysX", value: tr(physx.installed ? "Installed" : "Not installed"))
+                .onAppear { physx.refresh() }
+            Text(tr("Optional. Some older games need NVIDIA PhysX to start. iDeck downloads NVIDIA's installers from NVIDIA and runs them in Windows. NVIDIA's licence terms apply."))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if let error = physx.error { Text(error).font(.caption).foregroundStyle(.red) }
+            if physx.busy {
+                ProgressView(tr("Downloading PhysX..."))
+            } else if !physx.downloaded {
+                Button { physx.download() } label: {
+                    Label(tr("Download PhysX"), systemImage: "arrow.down.circle")
+                }
+            } else {
+                Button {
+                    coordinator.pendingPhysXInstall = true
+                    dismissSettings()
+                } label: {
+                    Label(tr(physx.installed ? "Reinstall PhysX" : "Install PhysX"), systemImage: "square.and.arrow.down")
+                }
+                .disabled(!PrefixInstaller.isPrefixInstalled(at: MadeiraDock.prefix)
+                          || wine_process_is_running() != 0 || wineserver_is_running() != 0)
+            }
+        }
     }
 
     var runtimePage: some View {
@@ -237,6 +421,7 @@ extension SettingsView {
                                value: tr(MadeiraBundleIdentity.d3d12Available ? "Bundled" : "Not bundled"))
                 LabeledContent("WoW64", value: tr((runtime["wow64Enabled"] as? Bool ?? false) ? "Bundled" : "Not bundled"))
                 LabeledContent("Wine Mono", value: tr((runtime["wineMonoBundled"] as? Bool ?? false) ? "Bundled" : "Not bundled"))
+                WineGeckoRow()
                 LabeledContent("Metal Shader Converter",
                                value: tr((runtime["metalShaderConverterBundled"] as? Bool ?? false) ? "Bundled" : "Not bundled"))
                 LabeledContent(tr("Madeira Dock"), value: tr(MadeiraDock.bundled ? "Bundled" : "Not bundled"))
@@ -246,6 +431,7 @@ extension SettingsView {
                         .foregroundStyle(.orange)
                 }
             }
+            physxSection
             settingsSection(title: tr("PowerShell 7")) {
                 LabeledContent(tr("Version"), value: powershell.installed ? PowerShellRuntimePin.version
                                : (powershell.outdated ? tr("Older version installed") : tr("Not installed")))
@@ -311,5 +497,37 @@ extension SettingsView {
             Button(tr("Copy App ID")) { UIPasteboard.general.string = MemoryPlus.appID }
             Link(tr("Open GetMoreRam"), destination: MemoryPlus.getMoreRamURL)
         }
+    }
+}
+
+/// Wine Gecko (the engine behind Windows' embedded web pages) is otherwise only
+/// downloaded on its own over an unmetered network.
+private struct WineGeckoRow: View {
+    @State private var ready = false
+    @State private var busy = false
+
+    var body: some View {
+        LabeledContent("Wine Gecko", value: tr(ready ? "Downloaded" : "Not downloaded"))
+            .task { await refresh() }
+        if !ready {
+            Button {
+                busy = true
+                Task {
+                    await WineGeckoDownloadManager.shared.prepare(prefix: MadeiraDock.prefix, userRequested: true)
+                    await refresh()
+                    busy = false
+                }
+            } label: {
+                Label(tr("Download Wine Gecko"), systemImage: "arrow.down.circle")
+            }
+            .disabled(busy || !PrefixInstaller.isPrefixInstalled(at: MadeiraDock.prefix)
+                      || wine_process_is_running() != 0 || wineserver_is_running() != 0)
+        }
+    }
+
+    // The installers are large; their checksums are read off the main thread.
+    private func refresh() async {
+        let prefix = MadeiraDock.prefix
+        ready = await Task.detached { WineGeckoRuntime.cached(prefix: prefix) }.value
     }
 }

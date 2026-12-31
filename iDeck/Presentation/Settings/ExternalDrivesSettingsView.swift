@@ -1,5 +1,4 @@
-// ExternalDrivesSettingsView.swift
-// Split from ExternalDrives.swift (iDeck 3.0 architecture).
+// External and cloud-provider folders selected through the iOS Files app.
 
 import Foundation
 import SwiftUI
@@ -12,7 +11,7 @@ struct ExternalDrivesSettingsView: View {
         Form {
             Section {
                 if drives.folders.isEmpty {
-                    Text(tr("No external folders"))
+                    Text(tr("No storage locations"))
                         .foregroundStyle(.secondary)
                 }
                 ForEach(drives.folders) { folder in
@@ -36,10 +35,10 @@ struct ExternalDrivesSettingsView: View {
                 Button {
                     isPickerPresented = true
                 } label: {
-                    Label(tr("Add folder"), systemImage: "plus")
+                    Label(tr("Add folder from Files"), systemImage: "folder.badge.plus")
                 }
             } footer: {
-                Text(tr("Folders appear in Windows as drives and under C:\\External. Removing a folder here keeps its files."))
+                Text(tr("Choose a folder from Files. iCloud Drive, Google Drive, OneDrive and Dropbox can be used when their Files providers are enabled. iOS and each provider control local caching and upload timing; remote-only storage and partial reads are not guaranteed. Removing a location here keeps its files."))
             }
             if let error = drives.lastError {
                 Section {
@@ -47,7 +46,7 @@ struct ExternalDrivesSettingsView: View {
                 }
             }
         }
-        .navigationTitle(tr("External drives"))
+        .navigationTitle(tr("Cloud storage and external drives"))
         .fileImporter(isPresented: $isPickerPresented, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { drives.add(url) }
         }

@@ -7,7 +7,9 @@ VIEW = (Path(__file__).resolve().parents[2] / "iDeck/MainView.swift").read_text(
 
 class SetupTests(unittest.TestCase):
     def test_steps(self):
-        self.assertIn("case welcome, localDevVPN, jit, visualCpp, wineMono, launchers", VIEW)
+        self.assertIn("case welcome, localDevVPN, jit, wineRuntime, visualCpp, wineMono, launchers", VIEW)
+        self.assertIn("func installWineRuntime()", VIEW)
+        self.assertIn("case .wineRuntime: return wineRuntimeReady", VIEW)
         self.assertNotIn('statusRow("x64 Wine environment"', VIEW)
 
     def test_visual_cpp_installs_everything(self):
@@ -15,6 +17,7 @@ class SetupTests(unittest.TestCase):
         self.assertIn("VisualCRuntimeBootstrap.download(in: MadeiraDock.prefix)", block)
         self.assertIn("VisualCRuntimeLegacy.installAll(documents: docs)", block)
         self.assertIn("coordinator.openMadeiraWorkspace()", block)
+        self.assertNotIn("MadeiraRuntime.install(package.id)", block)
 
     def test_wine_mono_step(self):
         self.assertIn("wineMono.install()", VIEW)

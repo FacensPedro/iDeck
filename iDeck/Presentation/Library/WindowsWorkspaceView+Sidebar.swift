@@ -1,152 +1,134 @@
-// WindowsWorkspaceView+Sidebar.swift
-// 3.3: the library's sidebar (iDeck at the top, three tabs, Settings at the bottom)
-// and the page each tab shows.
-
 import SwiftUI
 
-/// The library's two pages, chosen at its top as the initial setup's JIT choice is:
-/// Home (the stores) and Installed. 3.4: one sidebar tab holds both.
-enum LibrarySection: String, CaseIterable {
-    case installed, stores
+enum WorkspaceTab: Hashable {
+    case library
+    case stores
+    case settings
+}
 
-    /// 3.4: the installed games are Home; the stores are the Library.
-    var title: String {
-        switch self {
-        case .installed: return "Home"
-        case .stores: return "Library"
+private struct BottomNavigationGlass: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: Capsule())
+        } else {
+            content.background(.ultraThinMaterial, in: Capsule())
         }
     }
 }
 
 extension WindowsWorkspaceView {
-    /// Minimized: only the button that brings the sidebar back stays on screen.
-    var collapsed: Bool { sidebarCollapsed }
-
-    /// Narrow (symbols only), and narrower still when minimized.
-    var sidebarWidth: CGFloat { collapsed ? 52 : 92 }
-
-    var sidebar: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            // 3.3: iDeck's symbol on top and the minimize button under it, at the same
-            // place whether the sidebar is minimized or not.
-            VStack(spacing: 8) {
-                Image("iDeckLogo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 36, height: 36)
-                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    .accessibilityLabel("iDeck")
-                    .accessibilityAddTraits(.isHeader)
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) { sidebarCollapsed.toggle() }
-                } label: {
-                    Image(systemName: "sidebar.left")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(textColor.opacity(0.8))
-                        .frame(width: 40, height: 40)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tr(collapsed ? "Expand the sidebar" : "Minimize the sidebar"))
-            }
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.bottom, 12)
-
-            if !collapsed {
-            // 3.4: one tab, the library; Home and Installed are chosen at its top.
-            sidebarRow(title: tr("Home"), symbol: "house.fill",
-                       selected: !isUpdatesPresented && librarySection == .installed) {
-                withAnimation(.easeInOut(duration: 0.18)) {
-                    isUpdatesPresented = false
-                    librarySection = .installed
-                }
-            }
-            // The stores' symbols under Home: each opens that store's page.
-            ForEach([GameStore.steam, .gog, .epic, .ea], id: \.self) { store in
-                storeRow(store)
-            }
-            }
-
-            Spacer(minLength: 12)
-
-            if !collapsed {
-            // 3.4: Updates sits here instead of in Settings.
-            sidebarRow(title: tr("Updates"), symbol: "arrow.down.app.fill", selected: isUpdatesPresented) {
-                withAnimation(.easeInOut(duration: 0.18)) { isUpdatesPresented = true }
-            }
-            sidebarRow(title: tr("Settings"), symbol: "gearshape.fill", selected: false) {
-                isSettingsPresented = true
-            }
-            }
+    var bottomNavigationBar: some View {
+        HStack(spacing: 5) {
+            workspaceTabButton(.library, title: tr("Library"), symbol: "books.vertical.fill")
+            workspaceTabButton(.stores, title: tr("Stores"), symbol: "storefront.fill")
+            workspaceTabButton(.settings, title: tr("Settings"), symbol: "gearshape.fill")
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 14)
-        .frame(width: sidebarWidth)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(panelColor.ignoresSafeArea())
-        .overlay(alignment: .trailing) { lineColor.frame(width: 1).ignoresSafeArea() }
+        .padding(7)
+        .modifier(BottomNavigationGlass())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+        .shadow(color: .black.opacity(0.35), radius: 18, y: 7)
+        .frame(maxWidth: 460)
+        .padding(.horizontal, 18)
+        .padding(.bottom, 7)
+        .frame(maxWidth: .infinity)
     }
 
-    var faintText: Color { textColor.opacity(0.55) }
-
-    private func storeRow(_ store: GameStore) -> some View {
-        let selected = !isUpdatesPresented && librarySection == .stores
-            && { if case .store(let current) = currentShelf { return current == store } else { return false } }()
+    private func workspaceTabButton(_ tab: WorkspaceTab, title: String, symbol: String) -> some View {
+        let selected = selectedTab == tab
         return Button {
-            withAnimation(.easeInOut(duration: 0.18)) {
-                isUpdatesPresented = false
-                librarySection = .stores
-                shelf = .store(store)
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                selectedTab = tab
+                if tab == .stores {
+                    if case .store = shelf {
+                        // Keep the store already selected by the user.
+                    } else {
+                        shelf = .store(ShelfItem.savedStore)
+                    }
+                }
             }
         } label: {
-            Image(storeAsset(store))
-                .renderingMode(store == .steam || store == .ea || store == .ubisoft ? .original : .template)
-                .resizable()
-                .scaledToFit()
-                .foregroundColor(selected ? textColor : faintText)
-                .opacity(selected ? 1 : 0.8)
-                .padding(10)
-                .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(selected ? lineColor : Color.clear))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(shelfTitle(.store(store)))
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private func sidebarRow(title: String, symbol: String, selected: Bool,
-                            action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            // 3.3: symbols only; the name is the accessibility label.
-            Image(systemName: symbol)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundColor(selected ? textColor : faintText)
-                .frame(maxWidth: .infinity, minHeight: 48)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(selected ? lineColor : Color.clear))
-            .contentShape(Rectangle())
+            VStack(spacing: 4) {
+                Image(systemName: symbol)
+                    .font(.system(size: 17, weight: .semibold))
+                Text(title)
+                    .font(.caption2.weight(.medium))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(selected ? Color.primary : Color.secondary)
+            .frame(maxWidth: .infinity, minHeight: 53)
+            .background {
+                if selected {
+                    Capsule().fill(Color.white.opacity(0.13))
+                }
+            }
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    // MARK: Pages
-
     @ViewBuilder
     var sectionPage: some View {
-        switch librarySection {
+        switch selectedTab {
+        case .library:
+            installedPage
         case .stores:
-            // The stores are chosen in the sidebar, under Home.
+            storesPage
+        case .settings:
+            installedPage
+        }
+    }
+
+    private var storesPage: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach([GameStore.steam, .gog, .epic, .ea, .ubisoft, .xbox], id: \.self) { store in
+                        storeButton(store)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
             shelfContent
                 .onChange(of: shelf) { _, item in
                     if case .store(let store) = item { lastStore = ShelfItem.storeKey(store) }
                 }
-        case .installed:
-            installedPage
         }
+    }
+
+    private func storeButton(_ store: GameStore) -> some View {
+        let selected = selectedStore == store
+        return Button {
+            withAnimation(.easeInOut(duration: 0.18)) {
+                shelf = .store(store)
+            }
+        } label: {
+            VStack(spacing: 6) {
+                storeImage(store)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 34, height: 34)
+                Text(tr(shelfTitle(.store(store))))
+                    .font(.caption2.weight(.medium))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(selected ? Color.primary : Color.secondary)
+            .frame(minWidth: 76, minHeight: 74)
+            .padding(.horizontal, 7)
+            .background(
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .fill(selected ? lineColor : panelColor)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .strokeBorder(selected ? Color.white.opacity(0.18) : lineColor, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(shelfTitle(.store(store)))
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     /// Store games installed or installing, from every store.
@@ -170,7 +152,8 @@ extension WindowsWorkspaceView {
     }
 
     private var tileColumns: [GridItem] {
-        [GridItem(.adaptive(minimum: installedTileWidth + 22, maximum: installedTileWidth + 60), spacing: isCompact ? 12 : 18)]
+        [GridItem(.adaptive(minimum: installedTileWidth + 22, maximum: installedTileWidth + 60),
+                  spacing: isCompact ? 12 : 18)]
     }
 
     private func tileCaption(_ text: String) -> some View {

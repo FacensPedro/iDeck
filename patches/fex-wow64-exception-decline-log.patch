@@ -1,8 +1,8 @@
 diff --git a/Source/Windows/WOW64/Module.cpp b/Source/Windows/WOW64/Module.cpp
-index ed55cf668..9ed85c0fb 100644
+index 57c260b..addf9b3 100644
 --- a/Source/Windows/WOW64/Module.cpp
 +++ b/Source/Windows/WOW64/Module.cpp
-@@ -1852,7 +1852,18 @@ bool BTCpuResetToConsistentStateImpl(EXCEPTION_POINTERS* Ptrs) {
+@@ -2286,7 +2286,18 @@
    // TLS.ThreadState() themselves), so the honest answer is "not handled": return false and let
    // wow64.dll/ntdll dispatch the original exception.
    // CurrentTEB() falls back to x18 when the TSD slot is not populated yet, and iOS zeroes x18.
@@ -21,7 +21,7 @@ index ed55cf668..9ed85c0fb 100644
      return false;
    }
  
-@@ -1865,6 +1876,7 @@ bool BTCpuResetToConsistentStateImpl(EXCEPTION_POINTERS* Ptrs) {
+@@ -2299,6 +2310,7 @@
        // Process-wide, not per-thread: a commit-on-demand fault is still ours to satisfy.
        return true;
      }
@@ -29,7 +29,7 @@ index ed55cf668..9ed85c0fb 100644
      return false;
    }
  
-@@ -1928,6 +1940,7 @@ bool BTCpuResetToConsistentStateImpl(EXCEPTION_POINTERS* Ptrs) {
+@@ -2384,6 +2396,7 @@
    }
  
    if (!Thread || !IsAddressInJit(Context->Pc)) {
@@ -37,13 +37,16 @@ index ed55cf668..9ed85c0fb 100644
      return false;
    }
  
-@@ -1943,7 +1956,16 @@ bool BTCpuResetToConsistentStateImpl(EXCEPTION_POINTERS* Ptrs) {
+@@ -2399,10 +2412,19 @@
    LogMan::Msg::DFmt("pc: {:X} eip: {:X}", Context->Pc, WowContext.Eip);
  
    auto& Fault = Thread->CurrentFrame->SynchronousFaultData;
 +  const bool Generated = Fault.FaultToTopAndGeneratedException;
 +  const auto HostCode = static_cast<uint32_t>(Exception->ExceptionCode);
-   *Exception = FEX::Windows::HandleGuestException(Fault, *Exception, WowContext.Eip, WowContext.Eax, WowContext.Ecx);
+   // MADEIRA (local fork): the record still goes back through wow64.dll's dispatch, which has no
+   // second-chance input, so the flag is unused here (the record carries EXCEPTION_NONCONTINUABLE).
+   BOOL FirstChance = TRUE;
+   *Exception = FEX::Windows::HandleGuestException(Fault, *Exception, WowContext.Eip, WowContext.Eax, WowContext.Ecx, FirstChance);
 +  if (HostCode != EXCEPTION_ACCESS_VIOLATION) {
 +    static std::atomic<int> Count {};
 +    if (Count.fetch_add(1) < 24) {

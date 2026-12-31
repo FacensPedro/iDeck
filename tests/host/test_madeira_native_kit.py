@@ -58,6 +58,7 @@ class MadeiraNativeKitTests(unittest.TestCase):
             "resources/vulkan/arm64ec-windows/vulkan-1.dll": b"MZ vulkan-1",
             "resources/gl/libMoltenVK.dylib": bytes.fromhex("cffaedfe") + b"MoltenVK",
             "resources/gl/libOSMesa.dylib": bytes.fromhex("cffaedfe") + b"OSMesa",
+            "resources/gl/libwinemetalgl.dylib": bytes.fromhex("cffaedfe") + b"WineMetalGL",
             "resources/licenses/MoltenVK-Apache-2.0.txt": b"Apache-2.0",
             "resources/licenses/Mesa-license.rst": b"MIT",
             "resources/d3d12/libmetalirconverter.dylib": b"dummy-not-production",
@@ -273,7 +274,7 @@ class MadeiraNativeKitTests(unittest.TestCase):
             archive.writestr("metadata.json", json.dumps(meta))
             for name, data in entries.items():
                 archive.writestr(name, data)
-        with self.assertRaisesRegex(kit.KitError, "Wine 11.4 version mismatch"):
+        with self.assertRaisesRegex(kit.KitError, "Wine 11.22 version mismatch"):
             kit.inspect(path, False, False)
 
     def test_rejects_revision_mismatch(self):

@@ -238,8 +238,10 @@ extension WindowsEnvironment {
         setenv("DOTNET_gcConcurrent", "0", 1)
         setenv("STEAM_COMPAT_CLIENT_INSTALL_PATH", prefix + "/drive_c/Program Files (x86)/Steam", 1)
         
+        clearPreviousProfileDLLOverrides()
         _ = audioManager.configureAudioSession()
         graphicsConfig.applyGraphicsEnvironment()
+        sessionBaseDLLOverrides = getenv("WINEDLLOVERRIDES").map { String(cString: $0) } ?? ""
         // This reads and may rewrite user.reg. Do it only on the first
         // configuration of each existing prefix, not before every game.
         if !steamRegistryInitializedPrefixes.contains(prefix) {

@@ -1,10 +1,10 @@
 diff --git a/build/ntdll-unix/virtual_ios.c b/build/ntdll-unix/virtual_ios.c
-index def1962..4d7cc78 100644
+index 21792cca..210c4abc 100644
 --- a/build/ntdll-unix/virtual_ios.c
 +++ b/build/ntdll-unix/virtual_ios.c
-@@ -34986,17 +34986,36 @@ NTSTATUS WINAPI NtReadVirtualMemory( HANDLE process, const void *addr, void *buf
+@@ -47013,17 +47013,36 @@
      }
-     else if (process == GetCurrentProcess())
+     else if (ios_vm_handle_is_self( process ))   /* self-vm-write: off = the pseudo handle only, as before */
      {
 -        __TRY
 +        /* iDeck: read through the kernel instead of memmove under __TRY. On iOS a fault

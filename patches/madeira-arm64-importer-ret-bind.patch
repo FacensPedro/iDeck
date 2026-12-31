@@ -1,8 +1,8 @@
 diff --git a/wine/dlls/ntdll/signal_arm64ec.c b/wine/dlls/ntdll/signal_arm64ec.c
-index c4c8c52421..4fa2784f7a 100644
+index 678bfa8c..f9c408d5 100644
 --- a/wine/dlls/ntdll/signal_arm64ec.c
 +++ b/wine/dlls/ntdll/signal_arm64ec.c
-@@ -551,6 +551,17 @@ void *arm64ec_redirect_ptr( HMODULE module, void *ptr, const IMAGE_ARM64EC_METAD
+@@ -606,6 +606,17 @@
                      return xlate_ios_jit( arm64ec_syscalls[id] );
              }
          }

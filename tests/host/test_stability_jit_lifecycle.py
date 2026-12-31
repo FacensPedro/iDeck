@@ -27,18 +27,12 @@ class StabilityJITLifecycleTests(unittest.TestCase):
             self.assertEqual(patch_group(name), "native")
             self.assertIn(f'"patches/{name}"', kit)
 
-    def test_opengl32_wow64_thunks_use_madeiras_patch(self):
-        # 3.3: Madeira's patch, not the ULongToPtr-only script (Bully, wglCreateContext).
+    def test_opengl32_wow64_thunks_stay_window_aware(self):
+        # Madeira 0.3.6 carries the thunks itself; the fetch still checks them.
         fetch = repo_text("scripts/fetch_madeira_sources.sh")
         kit = repo_text("scripts/madeira_native_kit.py")
-        patch = (ROOT / "patches/wine-opengl-winios.patch").read_text()
-        self.assertEqual(patch_group("wine-opengl-winios.patch"), "wine")
-        self.assertIn('"patches/wine-opengl-winios.patch"', kit)
         self.assertNotIn("apply_madeira_opengl32_wow_ptrs", fetch + kit)
         self.assertIn("grep -Fq 'ios_wow_host_ptr( params->ret )'", fetch)
-        self.assertIn("+    params->ret = (UINT_PTR)wrap_wglCreateContext( teb, ULongToPtr(params->hDc), "
-                      "ios_wow_host_ptr( params->ret ) );", patch)
-        self.assertIn("+    TEB32 *teb32_ptr = ios_wow_host_ptr( teb32 );", patch)
 
     def test_session_cleanup_is_awaited_and_pool_defaults_to_560(self):
         coordinator = repo_text("iDeck/SystemCoordinator.swift")

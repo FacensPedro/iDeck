@@ -277,7 +277,7 @@ def inspect(app: Path, require_wow64: bool = False, graphics: str = "d3d12") -> 
     if wow64:
         for directory in (app,):
             for name in ("ntdll.dll", "kernel32.dll", "user32.dll",
-                         "d3d11.dll", "dxgi.dll"):
+                         "d3d9.dll", "d3d11.dll", "dxgi.dll"):
                 dll = directory / "i386-windows" / name
                 if not dll.is_file() or dll.stat().st_size < 1024:
                     errors.append(f"missing WoW64 i386 library: {dll}")
@@ -306,7 +306,7 @@ def inspect(app: Path, require_wow64: bool = False, graphics: str = "d3d12") -> 
                 problem = _pe_arch_error(dll, True)
                 if problem:
                     errors.append(problem)
-    for name in ("libMoltenVK.dylib", "libOSMesa.dylib"):
+    for name in ("libMoltenVK.dylib", "libOSMesa.dylib", "libwinemetalgl.dylib"):
         library = app / "gl" / name
         if not library.is_file() or library.read_bytes()[:4] != bytes.fromhex("cffaedfe"):
             errors.append(f"missing arm64 OpenGL/Vulkan runtime: {library}")

@@ -11,7 +11,8 @@ class GOGLikeMadeiraTests(unittest.TestCase):
         self.assertFalse((ROOT / "iDeck/GOGGalaxyApp.swift").exists())
         view = repo_text("iDeck/MainView.swift")
         self.assertNotIn("GOGGalaxyApp", view)
-        self.assertIn("case welcome, localDevVPN, jit, visualCpp, wineMono, launchers", view)
+        self.assertIn("case welcome, localDevVPN, jit, wineRuntime, visualCpp, wineMono, launchers",
+                      repo_text("iDeck/Presentation/Setup/IDeckFirstRunSetupView.swift"))
         self.assertNotIn("GOGGalaxyApp.swift", repo_text("iDeck.xcodeproj/project.pbxproj"))
 
     def test_install_script_is_kept_and_applied(self):

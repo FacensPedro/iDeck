@@ -48,25 +48,91 @@ extension WindowsEnvironment {
         return nil
     }
 
+    /// Whether `binary` is a Godot 4 program: its pack (inside the program, in its
+    /// "pck" section or at its end, or beside it) says engine version 4.
+    static func isGodot4(binary: URL) -> Bool {
+        func u32(_ data: Data, _ at: Int) -> UInt32 {
+            (0..<4).reduce(0) { $0 | UInt32(data[data.startIndex + at + $1]) << (8 * UInt32($1)) }
+        }
+        func read(_ handle: FileHandle, _ at: UInt64, _ count: Int) -> Data? {
+            guard (try? handle.seek(toOffset: at)) != nil, let data = try? handle.read(upToCount: count),
+                  data.count == count else { return nil }
+            return data
+        }
+        /// "GDPC", pack format, engine major version.
+        func isPack4(_ handle: FileHandle, _ at: UInt64) -> Bool {
+            guard let head = read(handle, at, 12) else { return false }
+            return u32(head, 0) == 0x4350_4447 && u32(head, 8) == 4
+        }
+        let beside = binary.deletingPathExtension().appendingPathExtension("pck")
+        if let pack = try? FileHandle(forReadingFrom: beside) {
+            defer { try? pack.close() }
+            return isPack4(pack, 0)
+        }
+        guard let program = try? FileHandle(forReadingFrom: binary) else { return false }
+        defer { try? program.close() }
+        if let dos = read(program, 0, 64), u32(dos, 0) & 0xFFFF == 0x5A4D {
+            let pe = UInt64(u32(dos, 60))
+            if let head = read(program, pe, 24), u32(head, 0) == 0x4550 {
+                let count = Int(u32(head, 4) >> 16)
+                let table = pe + 24 + UInt64(u32(head, 20) & 0xFFFF)
+                if count > 0, count <= 96, let rows = read(program, table, count * 40) {
+                    for index in 0..<count where u32(rows, index * 40) == 0x006B_6370 {
+                        return isPack4(program, UInt64(u32(rows, index * 40 + 20)))
+                    }
+                }
+            }
+        }
+        guard let end = try? program.seekToEnd(), end > 12, let tail = read(program, end - 12, 12),
+              u32(tail, 8) == 0x4350_4447 else { return false }
+        let size = UInt64(u32(tail, 0)) | UInt64(u32(tail, 4)) << 32
+        return size < end - 12 && isPack4(program, end - 12 - size)
+    }
+
     /// Logs the APIs the game uses, reports one this IPA cannot run, and
     /// returns the engine switch for the game's API preference, if any.
     func prepareGraphicsAPI(binary: URL) -> [String] {
+        // Godot 4 draws with Vulkan unless told otherwise, so without Vulkan it needs OpenGL.
+        if (sessionVulkanMode == "Off" || !Self.hasGLVulkanRuntime), Self.isGodot4(binary: binary) {
+            SteamLog.event("[graphics] \(binary.lastPathComponent) is a Godot 4 game and Vulkan is off: using OpenGL")
+            return ["--rendering-driver", "opengl3"]
+        }
         let bits = Self.graphicsAPIs(of: binary)
+        let d3d10 = bits & UInt32(IDECK_API_D3D10) != 0
         let d3d11 = bits & UInt32(IDECK_API_D3D11) != 0
+        let d3d10or11 = d3d10 || d3d11
         let d3d12 = bits & UInt32(IDECK_API_D3D12) != 0
         let d3d12Available = MadeiraBundleIdentity.d3d12Available
         SteamLog.event("[graphics] \(binary.lastPathComponent) uses: \(Self.describeGraphicsAPIs(bits)); "
-                       + "this IPA: D3D11 (DXMT) yes, D3D12 (Madeira) \(d3d12Available ? "yes" : "no")")
-        if d3d12 && !d3d11 && !d3d12Available {
+                       + "this IPA: D3D10/11 (DXMT) yes, D3D12 (Madeira) \(d3d12Available ? "yes" : "no")")
+        if d3d12 && !d3d10or11 && !d3d12Available {
             AppLog.record("[graphics] \(binary.lastPathComponent) needs Direct3D 12, which this IPA cannot run: "
                           + "it was built with the d3d11 profile. Use an IPA built with the unified profile.")
+        }
+        if d3d10or11 && d3d12 {
+            switch sessionGraphicsBackendPreference {
+            case "DXMT", "WineD3D":
+                if let argument = Self.engineAPIArgument(binary: binary, preferD3D12: false) {
+                    SteamLog.event("[graphics] per-game preference: \(sessionGraphicsBackendPreference), passing \(argument)")
+                    return [argument]
+                }
+                routeDirect3DWithoutEngineSwitch(binary: binary)
+            case "Madeira D3D12", "VKD3D-Proton":
+                if let argument = Self.engineAPIArgument(binary: binary, preferD3D12: true) {
+                    SteamLog.event("[graphics] per-game preference: \(sessionGraphicsBackendPreference), passing \(argument)")
+                    return [argument]
+                }
+                AppLog.record("[graphics] \(binary.lastPathComponent) has no recognised engine switch; its own Direct3D selection is retained despite the per-game D3D12 preference.")
+            default:
+                break
+            }
         }
         // Automatic choice, per game. Wine loads whichever Direct3D the game
         // calls, so only a game able to use both has a choice to make:
         // it keeps its own choice when this IPA runs both, and is switched to
         // Direct3D 11 (DXMT) through its engine when this IPA has no D3D12.
-        guard d3d11 && d3d12 else {
-            SteamLog.event("[graphics] automatic: \(d3d12 ? "Direct3D 12 (Madeira)" : d3d11 ? "Direct3D 11 (DXMT)" : "no D3D11 or D3D12 import detected; runtime selection remains automatic")")
+        guard d3d10or11 && d3d12 else {
+            SteamLog.event("[graphics] automatic: \(d3d12 ? "Direct3D 12 (Madeira)" : d3d10or11 ? "Direct3D 10/11 (DXMT)" : "no D3D11 or D3D12 import detected; runtime selection remains automatic")")
             return []
         }
         guard !d3d12Available else {
@@ -76,16 +142,40 @@ extension WindowsEnvironment {
                 SteamLog.event("[graphics] automatic: Direct3D 11 (DXMT), passing \(argument): its Direct3D 12 session failed before")
                 return [argument]
             }
+            routeDirect3DWithoutEngineSwitch(binary: binary)
             SteamLog.event("[graphics] automatic: the game chooses between Direct3D 11 and 12; both are available")
             return []
         }
         guard let argument = Self.engineAPIArgument(binary: binary, preferD3D12: false) else {
+            routeDirect3DWithoutEngineSwitch(binary: binary)
             AppLog.record("[graphics] \(binary.lastPathComponent) can use Direct3D 12, which this IPA cannot run, "
                           + "and has no known engine switch (Unity or Unreal) to select Direct3D 11.")
             return []
         }
         SteamLog.event("[graphics] automatic: Direct3D 11 (DXMT), passing \(argument): this IPA has no Direct3D 12")
         return [argument]
+    }
+
+    /// For a game with no engine switch that loads Direct3D 12 only when it finds it:
+    /// d3d12.dll is turned off for the session, so it takes its Direct3D 11 path. A
+    /// program or library that imports d3d12.dll directly would stop loading, so then
+    /// nothing is changed.
+    func routeDirect3DWithoutEngineSwitch(binary: URL) {
+        let bits = Self.graphicsAPIs(of: binary)
+        guard bits & UInt32(IDECK_API_D3D12) != 0,
+              bits & (UInt32(IDECK_API_D3D10) | UInt32(IDECK_API_D3D11)) != 0 else { return }
+        let wantsD3D11 = ["DXMT", "WineD3D"].contains(sessionGraphicsBackendPreference)
+            || (sessionGraphicsBackendPreference == "Automatic" && !MadeiraBundleIdentity.d3d12Available)
+        guard wantsD3D11, Self.engineAPIArgument(binary: binary, preferD3D12: false) == nil,
+              !sessionProfileDLLOverrideNames.contains("d3d12") else { return }
+        guard !DependencyCheck.folderImports("d3d12.dll", nextTo: binary) else {
+            AppLog.record("[graphics] \(binary.lastPathComponent) imports d3d12.dll directly; Direct3D 12 stays on")
+            return
+        }
+        let current = getenv("WINEDLLOVERRIDES").map { String(cString: $0) } ?? ""
+        guard !current.split(separator: ";").contains("d3d12=") else { return }
+        setenv("WINEDLLOVERRIDES", current.isEmpty ? "d3d12=" : current + ";d3d12=", 1)
+        SteamLog.event("[graphics] \(binary.lastPathComponent): d3d12.dll off for this session, so the game uses Direct3D 11")
     }
 
     /// C:\ path of a file inside the prefix's drive_c, or nil.
@@ -138,6 +228,13 @@ extension WindowsEnvironment {
             return match
         }
         return GameRecommendations.standard
+    }
+
+    /// The profile's arguments, or the recommended ones when it has none.
+    func gameArguments(_ own: String, binary: URL, steamAppID: UInt32?, steamInstallDirectory: URL?) -> String {
+        guard own.isEmpty, sessionUseRecommended else { return own }
+        return Self.recommendation(binary: binary, steamAppID: steamAppID,
+                                   steamInstallDirectory: steamInstallDirectory).programArguments ?? ""
     }
 
     /// Writes this launch's lines of Madeira's per-game config (MADEIRA_CFG_GAME,
@@ -237,6 +334,7 @@ extension WindowsEnvironment {
         }
         switch sessionOpenGLBackend {
         case "Desktop OpenGL": lines.append("gl-backend = zink")
+        case "WineMetalGL": lines.append("gl-backend = wmgl")
         case "OpenGL ES": lines.append("gl-backend = gles")
         default: break
         }
@@ -296,6 +394,42 @@ extension WindowsEnvironment {
                 SteamLog.event("[firefox] could not write user.js: \(error.localizedDescription)")
             }
         }
+    }
+
+    /// Saves what the game's program imports (architecture, graphics APIs, the backend
+    /// that serves them) for the game's settings page.
+    func recordDetection(of program: URL) {
+        let machine = program.path.withCString { ideck_native_pe_machine($0) }
+        guard !sessionProfileID.isEmpty, machine != 0 else { return }
+        let architecture = machine == 0x014c ? "x86"
+            : machine == 0x8664 ? "x64" : machine == 0xA641 ? "ARM64EC" : "unknown"
+        let bits = WindowsEnvironment.graphicsAPIs(of: program)
+        let apis = WindowsEnvironment.describeGraphicsAPIs(bits).split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        let hasD3D10Or11 = bits & UInt32(IDECK_API_D3D10) != 0 || bits & UInt32(IDECK_API_D3D11) != 0
+        let hasD3D12 = bits & UInt32(IDECK_API_D3D12) != 0
+        let directX = hasD3D12 && hasD3D10Or11 ? "Direct3D 10/11 + 12"
+            : hasD3D12 ? "Direct3D 12"
+            : bits & UInt32(IDECK_API_D3D11) != 0 ? "Direct3D 11"
+            : bits & UInt32(IDECK_API_D3D10) != 0 ? "Direct3D 10"
+            : bits & UInt32(IDECK_API_D3D9) != 0 ? "Direct3D 9"
+            : bits & UInt32(IDECK_API_OPENGL) != 0 ? "OpenGL" : "automatic"
+        var backend = hasD3D12 && hasD3D10Or11 ? "Game-selected (DXMT / D3D12)"
+            : hasD3D12 ? sessionD3D12Renderer
+            : hasD3D10Or11 ? "DXMT"
+            : bits & UInt32(IDECK_API_D3D9) != 0 ? "WineD3D"
+            : bits & UInt32(IDECK_API_OPENGL) != 0 ? "Wine OpenGL" : "automatic"
+        switch sessionGraphicsBackendPreference {
+        case "DXMT" where hasD3D10Or11: backend = "DXMT (requested)"
+        case "WineD3D" where hasD3D10Or11 || bits & UInt32(IDECK_API_D3D9) != 0: backend = "WineD3D (requested)"
+        case "Madeira D3D12" where hasD3D12: backend = "Madeira D3D12 (requested)"
+        case "VKD3D-Proton" where hasD3D12: backend = "VKD3D-Proton (requested)"
+        default: break
+        }
+        UserDefaults.standard.set(architecture, forKey: WindowsGameRuntimeSettings.detectionKey("architecture", profileID: sessionProfileID))
+        UserDefaults.standard.set(apis, forKey: WindowsGameRuntimeSettings.detectionKey("apis", profileID: sessionProfileID))
+        UserDefaults.standard.set(directX, forKey: WindowsGameRuntimeSettings.detectionKey("directx", profileID: sessionProfileID))
+        UserDefaults.standard.set(backend, forKey: WindowsGameRuntimeSettings.detectionKey("backend", profileID: sessionProfileID))
     }
 }
 

@@ -40,7 +40,8 @@ struct GameRecommendation: Equatable {
     static let screen720 = "screen@720"
     /// Aspect & scaling (DisplayMode raw value); "fit" is the default.
     var display: String? = nil
-
+    /// The game's launch arguments, used when its profile has none.
+    var programArguments: String? = nil
 }
 
 enum GameRecommendations {
@@ -751,6 +752,44 @@ enum GameRecommendations {
     /// - steamAppID: set for a library Steam game.
     /// - fileExists: whether a C:\ path exists (GTA5_Enhanced.exe beside a program).
     static func match(windowsPath: String, steamAppID: Int?, fileExists: (String) -> Bool) -> GameRecommendation? {
+        // iDeck's own list for a game always wins; Madeira's catalog covers the others.
+        if let own = ownMatch(windowsPath: windowsPath, steamAppID: steamAppID, fileExists: fileExists) {
+            return own
+        }
+        return MadeiraGameCatalog.match(windowsPath: windowsPath, steamAppID: steamAppID,
+                                        fileExists: fileExists).map(adopting)
+    }
+
+    /// A list of Madeira's catalog, with the lines of `sharedRuntime` it does not set.
+    /// Programs iDeck never starts stay blocked when the list has a block list of its own.
+    static func adopting(_ list: MadeiraGameRecommendation) -> GameRecommendation {
+        func key(_ line: String) -> String {
+            String(line.prefix { $0 != "=" }).trimmingCharacters(in: .whitespaces)
+        }
+        var lines = list.fileText.split(separator: "\n").map(String.init)
+        for shared in sharedRuntime.split(separator: "\n").map(String.init) {
+            guard let index = lines.lastIndex(where: { key($0) == key(shared) }) else {
+                lines.append(shared)
+                continue
+            }
+            guard key(shared) == "env.MADEIRA_SPAWN_BLOCK" else { continue }
+            func programs(_ line: String) -> [String] {
+                line.drop { $0 != "=" }.dropFirst().trimmingCharacters(in: .whitespaces)
+                    .split(separator: ";").map(String.init)
+            }
+            var blocked = programs(lines[index])
+            blocked += programs(shared).filter { !blocked.contains($0) }
+            lines[index] = key(shared) + " = " + blocked.joined(separator: ";")
+        }
+        return GameRecommendation(
+            id: list.id, title: list.title, version: list.version,
+            config: lines.joined(separator: "\n"),
+            avx: list.avx, nvidia: list.nvidia, olderNvidia: list.olderNvidia, wineVCRT: list.wineVCRT,
+            fastSync: list.fastSync, semaphoreFastPath: list.semaphoreFastPath, fpsMode: list.fpsMode,
+            resolution: list.resolution, display: list.display, programArguments: list.programArgumentsHere)
+    }
+
+    private static func ownMatch(windowsPath: String, steamAppID: Int?, fileExists: (String) -> Bool) -> GameRecommendation? {
         let path = windowsPath.replacingOccurrences(of: "/", with: "\\").trimmingSuffix("\\")
         let parts = path.lowercased().split(separator: "\\").map(String.init)
         guard let last = parts.last else { return nil }

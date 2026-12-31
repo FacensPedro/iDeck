@@ -1,10 +1,10 @@
 diff --git a/wine/dlls/ntdll/loader.c b/wine/dlls/ntdll/loader.c
-index fcc026ae5e..77531ae4e4 100644
+index 06c54a03..2e5b202f 100644
 --- a/wine/dlls/ntdll/loader.c
 +++ b/wine/dlls/ntdll/loader.c
-@@ -2680,6 +2680,19 @@ static void fa_attach( HMODULE base )
+@@ -3021,6 +3021,19 @@
+     }
  }
- #endif  /* __arm64ec__ */
  
 +#ifdef __arm64ec__
 +/* iDeck: a PURE ARM64 module (wow64.dll, xtajit.dll in a WoW64 child of an
@@ -22,29 +22,38 @@ index fcc026ae5e..77531ae4e4 100644
  NTSTATUS WINAPI LdrGetProcedureAddress(HMODULE module, const ANSI_STRING *name,
                                         ULONG ord, PVOID *address)
  {
-@@ -2734,6 +2747,21 @@ NTSTATUS WINAPI LdrGetProcedureAddress(HMODULE module, const ANSI_STRING *name,
-                     break;
-                 }
-             }
-+            /* iDeck: GetProcAddress-style lookups from a pure ARM64 caller get
-+             * the native target too, as import_dll and the delay-load path give
-+             * such importers. The caller runs from its JIT-pool copy: translate
-+             * the return address back to the PE image before looking it up. */
-+            if (*address == proc)
-+            {
-+                void *caller = xlate_ios_jit_rev( __builtin_return_address( 0 ) );
-+                LDR_DATA_TABLE_ENTRY *caller_mod;
-+                const IMAGE_ARM64EC_METADATA *md;
+@@ -3042,6 +3055,8 @@
+         if (ret) WARN( "%s (ordinal %lu) not found in %s\n", debugstr_a(name ? name->Buffer : NULL),
+                        ord, debugstr_us(&context.importer->ldr.FullDllName) );
+ #ifdef __arm64ec__
++        void *resolved = ret ? NULL : *address;
 +
-+                if (!LdrFindEntryForAddress( caller, &caller_mod ) &&
-+                    is_native_arm64_module( caller_mod->DllBase ) &&
-+                    (md = arm64ec_get_module_metadata( module )))
-+                    *address = arm64ec_redirect_ptr( module, proc, md );
-+            }
- #endif
+         /* Substitute only for the exact module and exact export name;
+          * ordinal lookups and every other module are untouched. The real
+          * pointer is captured first, so a failed resolve can never leave a
+@@ -3076,6 +3091,21 @@
+                 break;
+             }
          }
-         else
-@@ -4844,7 +4872,7 @@ void* WINAPI LdrResolveDelayLoadedAPI( void* base, const IMAGE_DELAYLOAD_DESCRIP
++        /* iDeck: GetProcAddress-style lookups from a pure ARM64 caller get
++         * the native target too, as import_dll and the delay-load path give
++         * such importers. The caller runs from its JIT-pool copy: translate
++         * the return address back to the PE image before looking it up. */
++        if (!ret && *address == resolved)
++        {
++            void *caller = xlate_ios_jit_rev( __builtin_return_address( 0 ) );
++            LDR_DATA_TABLE_ENTRY *caller_mod;
++            const IMAGE_ARM64EC_METADATA *md;
++
++            if (!LdrFindEntryForAddress( caller, &caller_mod ) &&
++                is_native_arm64_module( caller_mod->DllBase ) &&
++                (md = arm64ec_get_module_metadata( module )))
++                *address = arm64ec_redirect_import( module, resolved, md );
++        }
+ #endif
+         /* madeira [hide-wine]: MADEIRA_HIDE_WINE_EXPORTS (off by default), see above */
+         madeira_hide_wine_check( context.importer, name, &ret, address );
+@@ -5735,7 +5765,7 @@
           * Only variadic callees are affected: non-variadic entry thunks never read x4, so
           * everything except RPC worked. Gate on the importer being EC, exactly as
           * import_dll does. */

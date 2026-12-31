@@ -1,7 +1,8 @@
 diff --git a/app/Madeira/WineProcessBridge.m b/app/Madeira/WineProcessBridge.m
+index 370b10f8..f424911d 100644
 --- a/app/Madeira/WineProcessBridge.m
 +++ b/app/Madeira/WineProcessBridge.m
-@@ -342,4 +342,8 @@
+@@ -355,6 +355,10 @@
  volatile int g_madeira_srv_fgetpath = 0;
  static pthread_t g_wine_thread;
  static volatile int g_wine_running = 0;
@@ -10,15 +11,25 @@ diff --git a/app/Madeira/WineProcessBridge.m b/app/Madeira/WineProcessBridge.m
 +static int g_wine_thread_finished = 1;
 +int wine_process_thread_finished(void) { return __atomic_load_n(&g_wine_thread_finished, __ATOMIC_ACQUIRE); }
  /* madeira-bcd: the server's per-launch switches (fd_ios.c, request_ios.c; ntdll's
-@@ -2077,5 +2081,6 @@
+  * server_ios.c reads g_madeira_srv_direct too), for the in-app wineserver, which is
+  * running before a game's env lines are set. Set after they are applied, cleared when
+@@ -4523,6 +4527,7 @@
+             wine_launched_process_did_exit((int)0xc000000d); /* STATUS_INVALID_PARAMETER */
+             g_wine_running = 0;
+             wineserver_stop();
++            __atomic_store_n(&g_wine_thread_finished, 1, __ATOMIC_RELEASE);
+             return NULL;
+         }
+ 
+@@ -4750,6 +4755,7 @@
              *(void **)(tsd_base + 275 * 8) = NULL;
          }
      }
 +    __atomic_store_n(&g_wine_thread_finished, 1, __ATOMIC_RELEASE);
      return NULL;
  }
-@@ -2084,6 +2089,10 @@
-     if (g_wine_running) {
+ 
+@@ -4758,7 +4764,11 @@
          LOG("Wine process already running");
          return 0;
      }
@@ -26,41 +37,39 @@ diff --git a/app/Madeira/WineProcessBridge.m b/app/Madeira/WineProcessBridge.m
 +        LOG("Previous Wine worker is still cleaning up");
 +        return -1;
 +    }
+     __atomic_store_n(&g_madeira_quit_asked, 0, __ATOMIC_RELEASE);   /* quit-ends-children */
+     __atomic_store_n(&g_madeira_end_asked, 0, __ATOMIC_RELEASE);    /* launcher-wait-auto */
  
      if (g_prefix_path) free(g_prefix_path);
-@@ -2091,5 +2100,6 @@
+@@ -4766,6 +4776,7 @@
      LOG("Starting Wine process with prefix: %{public}s", prefix_path);
  
      g_wine_running = 1;
 +    __atomic_store_n(&g_wine_thread_finished, 0, __ATOMIC_RELEASE);
  
      // Create socketpair to bypass broken iOS UDS accept()
-@@ -2100,5 +2110,6 @@
+     // pair[0] = wineserver side (injected as client fd)
+@@ -4774,6 +4785,7 @@
      if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair) == -1) {
          LOG("socketpair failed: %{public}s", strerror(errno));
          g_wine_running = 0;
 +        __atomic_store_n(&g_wine_thread_finished, 1, __ATOMIC_RELEASE);
          return -1;
      }
-@@ -2130,5 +2141,6 @@
+     LOG("socketpair created: server_fd=%d, client_fd=%d", pair[0], pair[1]);
+@@ -4804,6 +4816,7 @@
          close(pair[0]);
          close(pair[1]);
          g_wine_running = 0;
 +        __atomic_store_n(&g_wine_thread_finished, 1, __ATOMIC_RELEASE);
          return -1;
      }
-@@ -2331,5 +2340,6 @@
-             wine_launched_process_did_exit((int)0xc000000d); /* STATUS_INVALID_PARAMETER */
-             g_wine_running = 0;
-             wineserver_stop();
-+            __atomic_store_n(&g_wine_thread_finished, 1, __ATOMIC_RELEASE);
-             return NULL;
-         }
+ 
 diff --git a/app/Madeira/WineServerBridge.m b/app/Madeira/WineServerBridge.m
+index 0a3fe24e..88eb256a 100644
 --- a/app/Madeira/WineServerBridge.m
 +++ b/app/Madeira/WineServerBridge.m
-@@ -154,5 +154,8 @@
-     {
+@@ -159,6 +159,9 @@
          extern int wineserver_ready;
          __atomic_store_n(&wineserver_ready, 0, __ATOMIC_RELEASE);
      }
@@ -68,3 +77,5 @@ diff --git a/app/Madeira/WineServerBridge.m b/app/Madeira/WineServerBridge.m
 +     * immediately exit the server event loop on the same app run. */
 +    __atomic_store_n(&g_wineserver_should_stop, 0, __ATOMIC_RELEASE);
      g_wineserver_running = 1;
+ 
+     /* 2026-07-04 perf: the wineserver thread used to be created at LOWERED

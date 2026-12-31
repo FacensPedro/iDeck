@@ -93,7 +93,7 @@ class UnifiedProfileTests(unittest.TestCase):
 
     def test_direct3d_choice_is_automatic(self):
         env = (ROOT / "iDeck/WindowsEnvironment.swift").read_text()
-        self.assertIn("guard d3d11 && d3d12 else {", env)
+        self.assertIn("guard d3d10or11 && d3d12 else {", env)
         self.assertIn("guard !d3d12Available else {", env)
         self.assertIn("Self.engineAPIArgument(binary: binary, preferD3D12: false)", env)
         self.assertNotIn("sessionGraphicsAPI", env)

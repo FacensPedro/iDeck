@@ -36,6 +36,9 @@ def main(root: str) -> int:
     if MARKER in text:
         print("process_ios.c: child WINEDEBUG already copied into the environment")
         return 0
+    if 'setenv( "WINEDEBUG", val + 1, 1 );' in text:
+        print("process_ios.c: Madeira 0.3.6 already copies the child WINEDEBUG")
+        return 0
     start = text.find("#ifdef WINE_IOS\n    /* iOS: create a thread instead of fork+exec */")
     end = text.find("#else", start)
     if start < 0 or end < 0 or text.count(OLD, start, end) != 1:

@@ -45,11 +45,20 @@ done
 # Pin the commit behind upstream's documented FreeType 2.13.3 release.
 FREETYPE="$MD/research/freetype"
 FREETYPE_REV=42608f77f20749dd6ddc9e0536788eaad70ea4b5
+FREETYPE_REPOSITORY=https://github.com/freetype/freetype.git
 if [[ ! -d "$FREETYPE/.git" ]]; then
-  git clone --depth 1 --branch VER-2-13-3 https://github.com/freetype/freetype.git "$FREETYPE"
+  mkdir -p "$(dirname "$FREETYPE")"
+  git clone --filter=blob:none --no-checkout "$FREETYPE_REPOSITORY" "$FREETYPE"
 fi
+# A restored Madeira workspace can carry an older FreeType checkout. Always
+# make the exact source revision available and select it, rather than trusting
+# the tag or whatever HEAD happened to be restored from cache.
+if ! git -C "$FREETYPE" cat-file -e "$FREETYPE_REV^{commit}" 2>/dev/null; then
+  git -C "$FREETYPE" fetch --no-tags origin "$FREETYPE_REV"
+fi
+git -C "$FREETYPE" checkout -f --detach "$FREETYPE_REV"
 [[ "$(git -C "$FREETYPE" rev-parse HEAD)" == "$FREETYPE_REV" ]] || {
-  echo "ERROR: FreeType must be at $FREETYPE_REV." >&2; exit 2;
+  echo "ERROR: FreeType must be at $FREETYPE_REV after checkout." >&2; exit 2;
 }
 bash "$MD/build/freetype-ios/build.sh"
 require_files "$FREETYPE/include/ft2build.h" "$MD/build/freetype-ios/build/libfreetype.a" || {
