@@ -57,7 +57,7 @@ class LibraryPresentationTests(unittest.TestCase):
     def test_console_shelf_lists_stores_then_games(self):
         view = read("iDeck/MainView.swift")
         self.assertIn("enum ShelfItem: Hashable", view)
-        self.assertIn("ForEach([GameStore.steam, .gog, .epic, .ea, .ubisoft, .xbox], id: \\.self)",
+        self.assertIn("ForEach([GameStore.steam, .gog, .epic, .ea, .ubisoft], id: \\.self)",
                       read("iDeck/Presentation/Library/WindowsWorkspaceView+Sidebar.swift"))
         self.assertNotIn("consoleShelf", view)  # the combined Stores page picks the store
         self.assertIn("shelfContent", view)

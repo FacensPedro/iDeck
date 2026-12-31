@@ -183,7 +183,6 @@
 		F3B0000000000000FB55759F /* CompatibilityAuto.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000FB55759F /* CompatibilityAuto.swift */; };
 		F3B0A0000000000000000001 /* SteamGameProcess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A0000000000000000001 /* SteamGameProcess.swift */; };
 		F3B0A0000000000000000003 /* PhysXRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A0000000000000000003 /* PhysXRuntime.swift */; };
-		F3B0A0000000000000000004 /* XboxStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A0000000000000000004 /* XboxStore.swift */; };
 		F3B0A0000000000000000002 /* BlockedGames.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A0000000000000000002 /* BlockedGames.swift */; };
 		F3B0000000000000FF52C385 /* MadeiraBundleIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000FF52C385 /* MadeiraBundleIdentity.swift */; };
 		F3B0000000000000C9DCFA78 /* EAHashCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0000000000000C9DCFA78 /* EAHashCheck.swift */; };
@@ -412,7 +411,6 @@
 		F4B0000000000000FB55759F /* CompatibilityAuto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/CompatibilityAuto.swift; sourceTree = "<group>"; };
 		F4B0A0000000000000000001 /* SteamGameProcess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/SteamGameProcess.swift; sourceTree = "<group>"; };
 		F4B0A0000000000000000003 /* PhysXRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhysXRuntime.swift; sourceTree = "<group>"; };
-		F4B0A0000000000000000004 /* Stores/Xbox/XboxStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stores/Xbox/XboxStore.swift; sourceTree = "<group>"; };
 		F4B0A0000000000000000002 /* BlockedGames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/BlockedGames.swift; sourceTree = "<group>"; };
 		F4B0000000000000FF52C385 /* MadeiraBundleIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runtime/MadeiraBundleIdentity.swift; sourceTree = "<group>"; };
 		F4B0000000000000C9DCFA78 /* EAHashCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stores/EA/EAHashCheck.swift; sourceTree = "<group>"; };
@@ -857,7 +855,6 @@
 				F3B0000000000000FB55759F /* CompatibilityAuto.swift in Sources */,
 				F3B0A0000000000000000001 /* SteamGameProcess.swift in Sources */,
 				F3B0A0000000000000000003 /* PhysXRuntime.swift in Sources */,
-				F3B0A0000000000000000004 /* XboxStore.swift in Sources */,
 				F3B0A0000000000000000002 /* BlockedGames.swift in Sources */,
 				F3B0000000000000FF52C385 /* MadeiraBundleIdentity.swift in Sources */,
 				F3B0000000000000C9DCFA78 /* EAHashCheck.swift in Sources */,
@@ -1175,7 +1172,6 @@
 				F4B0000000000000FB55759F /* CompatibilityAuto.swift */,
 				F4B0A0000000000000000001 /* SteamGameProcess.swift */,
 				F4B0A0000000000000000003 /* PhysXRuntime.swift */,
-				F4B0A0000000000000000004 /* XboxStore.swift */,
 				F4B0A0000000000000000002 /* BlockedGames.swift */,
 				F4B0000000000000FF52C385 /* MadeiraBundleIdentity.swift */,
 				F4B0000000000000C9DCFA78 /* EAHashCheck.swift */,

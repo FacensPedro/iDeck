@@ -177,7 +177,7 @@
         "iDeck/NativeRuntime/WineMono.swift",
         "iDeck/PhysXRuntime.swift"
       ],
-      "files": 7,
+      "files": 6,
       "framework": "Combine",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -297,7 +297,7 @@
         "iDeck/Application/SystemCoordinator+Diagnostics.swift",
         "iDeck/Application/SystemCoordinator+Dock.swift"
       ],
-      "files": 155,
+      "files": 154,
       "framework": "Foundation",
       "group": "Core System",
       "linked_by_madeira": false,
@@ -758,7 +758,7 @@
         "iDeck/BugReportView.swift",
         "iDeck/CloudStorage.swift"
       ],
-      "files": 58,
+      "files": 57,
       "framework": "SwiftUI",
       "group": "Interface",
       "linked_by_madeira": false,
@@ -980,7 +980,7 @@
         "iDeck/EpicAPI.swift",
         "iDeck/GOGLibrary.swift"
       ],
-      "files": 10,
+      "files": 9,
       "framework": "Security",
       "group": "Security",
       "linked_by_madeira": false,
@@ -991,7 +991,7 @@
         "kSecAttrService",
         "kSecClass",
         "kSecClassGenericPassword",
-        "SecItemDelete"
+        "kSecValueData"
       ],
       "used": true,
       "used_via": "iDeck"

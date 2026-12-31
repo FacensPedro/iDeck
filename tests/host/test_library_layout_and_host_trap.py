@@ -53,7 +53,7 @@ class BottomNavigationTests(unittest.TestCase):
 
     def test_store_selection_is_grouped_inside_the_stores_tab(self):
         navigation = (ROOT / "iDeck/Presentation/Library/WindowsWorkspaceView+Sidebar.swift").read_text()
-        self.assertIn('[GameStore.steam, .gog, .epic, .ea, .ubisoft, .xbox]', navigation)
+        self.assertIn('[GameStore.steam, .gog, .epic, .ea, .ubisoft]', navigation)
         self.assertIn('var storesPage: some View', navigation)
 
 
