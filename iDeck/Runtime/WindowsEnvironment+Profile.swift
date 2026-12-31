@@ -99,6 +99,7 @@ extension WindowsEnvironment {
         setenv("MADEIRA_JIT_DUMP", "0", 1)
         setenv("MONO_LOG_LEVEL", "warning", 0)
         sessionVulkanMode = profile.vulkanMode
+        sessionUnrealSaving = profile.unrealSaving
         sessionD3D12Renderer = profile.d3d12Renderer
         sessionGraphicsBackendPreference = profile.runtime.graphicsBackendPreference
         if sessionGraphicsBackendPreference == "Madeira D3D12" {

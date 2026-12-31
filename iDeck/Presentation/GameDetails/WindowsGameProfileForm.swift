@@ -59,8 +59,14 @@ struct WindowsGameProfileForm: View {
                                     set: { value in profile.jitPoolMiB = Int(value.split(separator: " ").first ?? "") ?? 0 }),
                                 choices: WindowsGameProfile.jitPoolChoices.map { $0 == 0 ? tr("Automatic") : "\($0) MB" },
                                 icon: "memorychip", iconColor: .orange)
-                DetailToggleRow(title: tr("Fast synchronization"), isOn: $profile.fastSync, showsDivider: false,
+                DetailToggleRow(title: tr("Fast synchronization"), isOn: $profile.fastSync,
                                 icon: "bolt.fill", iconColor: .yellow)
+                DetailToggleRow(title: tr("Save memory in Unreal games"), isOn: $profile.unrealSaving, showsDivider: false,
+                                icon: "eye.slash.fill", iconColor: .teal)
+                Text(tr("Draws less of what is hidden or far away and limits texture memory. Only for Unreal Engine games; distant objects may appear later."))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 14)
             }
             DetailCard(title: tr("Runtime overrides"), footer: tr("Overrides apply only to this game's Wine process. Unsupported Wine builds and unverified libraries are not loaded.")) {
                 DetailValueRow(title: tr("Detected architecture"),

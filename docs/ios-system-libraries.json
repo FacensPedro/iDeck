@@ -466,23 +466,19 @@
       "used_via": "none"
     },
     {
-      "api_symbols": 1,
+      "api_symbols": 0,
       "audit": "direct",
       "audit_note": "Bugs & logs previews the bug report and the logs as they would be shared (3.1).",
-      "examples": [
-        "iDeck/Presentation/BugReport/BugReportScreen.swift"
-      ],
-      "files": 1,
+      "examples": [],
+      "files": 0,
       "framework": "QuickLook",
       "group": "Files & storage",
       "linked_by_madeira": false,
       "minimum_ios": "4.0",
       "status": "public",
-      "top_api": [
-        "quickLookPreview"
-      ],
-      "used": true,
-      "used_via": "iDeck"
+      "top_api": [],
+      "used": false,
+      "used_via": "none"
     },
     {
       "api_symbols": 1,
@@ -754,7 +750,7 @@
       "used_via": "iDeck + Madeira"
     },
     {
-      "api_symbols": 19,
+      "api_symbols": 18,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -769,8 +765,8 @@
       "minimum_ios": "13.0",
       "status": "public",
       "top_api": [
-        "Text",
         "View",
+        "Text",
         "Button",
         "State",
         "VStack"
@@ -1189,10 +1185,10 @@
   "module": "iDeckSystemLibraries",
   "summary": {
     "catalogued": 59,
-    "coverage_percent": 50.0,
-    "coverage_with_madeira_percent": 65.5,
+    "coverage_percent": 48.3,
+    "coverage_with_madeira_percent": 63.8,
     "public": 58,
-    "used": 29,
-    "used_with_madeira": 38
+    "used": 28,
+    "used_with_madeira": 37
   }
 }

@@ -182,3 +182,56 @@ enum UnrealEngine {
 
 
 }
+
+/// "Save memory in Unreal games", a per-game choice: what is outside the view or far
+/// away costs less. Unreal Engine already leaves out what the camera cannot see; these
+/// settings also test for hidden objects, draw less far and keep less texture data in
+/// memory. It does not delete the game's objects (only a game's own code could).
+enum UnrealSaving {
+    static let lines = [
+        "r.AllowOcclusionQueries=1", "r.HZBOcclusion=1", "r.ViewDistanceScale=0.7",
+        "r.Streaming.LimitPoolSizeToVRAM=1", "r.Streaming.PoolSize=600",
+        "foliage.DensityScale=0.7", "foliage.LODDistanceScale=0.7", "grass.DensityScale=0.7",
+        "r.SkeletalMeshLODBias=1",
+    ]
+
+    private static let prefix = "-ini:engine:"
+
+    private static func entry(_ line: String) -> String { UnrealStartupMovies.renderSection + ":" + line }
+
+    /// `ours` with the lines whose setting it does not name already.
+    private static func merged(into ours: String) -> String {
+        let missing = lines.filter { line -> Bool in
+            let name = String(line.prefix { $0 != "=" })
+            return !ours.contains(":" + name + "=")
+        }
+        return ([ours] + missing.map(entry)).joined(separator: ",")
+    }
+
+    /// The launch arguments with the settings. iDeck's own switch is extended (a game's
+    /// line there wins); a player's own "-ini:Engine:" is left alone.
+    static func adding(to arguments: [String]) -> [String] {
+        var result = arguments
+        if let index = result.firstIndex(where: { $0.lowercased().hasPrefix(prefix) }) {
+            if result[index].hasPrefix(UnrealStartupMovies.iniSwitch) { result[index] = merged(into: result[index]) }
+        } else {
+            result.append("-ini:Engine:" + lines.map(entry).joined(separator: ","))
+        }
+        return result
+    }
+
+    /// The same for the one-string arguments of a start through Steam.
+    static func adding(to arguments: String) -> String {
+        let own = UnrealStartupMovies.iniSwitch
+        if arguments.contains(own) { return arguments.replacingOccurrences(of: own, with: merged(into: own)) }
+        if arguments.lowercased().contains(prefix) { return arguments }
+        let added = "-ini:Engine:" + lines.map(entry).joined(separator: ",")
+        return arguments.isEmpty ? added : arguments + " " + added
+    }
+
+    /// An Unreal game's folder: Engine beside the project's Binaries and Content.
+    static func isUnrealFolder(_ folder: URL) -> Bool {
+        FileManager.default.fileExists(atPath: folder.appendingPathComponent("Engine").path)
+            && UnrealStartupMovies.projectName(in: folder) != nil
+    }
+}

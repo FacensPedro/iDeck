@@ -2,127 +2,52 @@
 // Split from BugReportView.swift (iDeck 3.0 architecture).
 
 import SwiftUI
-import QuickLook
 
+/// Bugs & logs: what iDeck found, and two actions on the logs, copy them all or
+/// delete them all. The logs themselves are not shown.
 struct BugReportView: View {
     @StateObject private var model = BugReportModel()
-    @State private var expanded: Set<String> = []
-    // Both groups start collapsed: the report opens as a short summary.
-    @State private var bugsOpen = false
-    @State private var jitOpen = false
     @State private var showClearConfirmation = false
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            List {
+        ScrollView {
+            VStack(spacing: 16) {
+                summaryCard
                 if let finding = model.wineFinding {
-                    Section(tr("Diagnosis")) {
-                        Label(tr(finding), systemImage: "stethoscope")
-                            .foregroundColor(.orange)
-                    }
+                    Label(tr(finding), systemImage: "stethoscope")
+                        .font(.subheadline)
+                        .foregroundStyle(.orange)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .settingsCard()
                 }
-                let jitIssues = model.issues.filter { $0.source == .jit }
-                if !jitIssues.isEmpty {
-                    Section {
-                        if jitOpen { ForEach(jitIssues) { issue in issueRow(issue) } }
-                    } header: {
-                        Button { withAnimation { jitOpen.toggle() } } label: {
-                            HStack {
-                                Text(tr("JIT") + " (\(jitIssues.count))")
-                                Spacer()
-                                Image(systemName: "chevron.down").rotationEffect(.degrees(jitOpen ? 0 : -90))
-                            }
-                        }
-                        .buttonStyle(.plain)
-                    }
+                Button { model.copyAllLogs() } label: {
+                    actionCard(tr("Copy all logs"), icon: "doc.on.doc.fill", colors: [.blue, .indigo])
                 }
-                let gameIssues = model.issues.filter { $0.source != .jit }
-                Section {
-                    if model.isScanning && gameIssues.isEmpty {
-                        HStack { ProgressView(); Text(tr("Reading logs...")).foregroundColor(.gray) }
-                    } else if gameIssues.isEmpty {
-                        Label(tr("No bugs found in the logs."), systemImage: "checkmark.seal")
-                            .foregroundColor(.green)
-                    } else if bugsOpen {
-                        ForEach(gameIssues) { issue in issueRow(issue) }
-                    }
-                } header: {
-                    // Show detected problems immediately. Users may collapse
-                    // the section, but should never need to discover a hidden list.
-                    Button {
-                        withAnimation { bugsOpen.toggle() }
-                    } label: {
-                        HStack {
-                            Text(tr("Bugs found") + (gameIssues.isEmpty ? "" : " (\(gameIssues.count))"))
-                            Spacer()
-                            if !gameIssues.isEmpty {
-                                Image(systemName: "chevron.down").rotationEffect(.degrees(bugsOpen ? 0 : -90))
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
+                .disabled(model.isCopying || !model.hasLogs)
+                Button { showClearConfirmation = true } label: {
+                    actionCard(tr("Delete all logs"), icon: "trash.fill", colors: [.red, .pink])
                 }
-                // 3.3.1: the report first, then one row per log (what it is, its size and
-                // time, copy and preview side by side), and clearing apart at the end.
-                Section {
-                    // 3.4: one row, the preview at its right as on each log.
-                    HStack(spacing: 12) {
-                        Button { model.copyAll() } label: {
-                            actionLabel(tr("Copy bug report"), icon: "doc.on.doc.fill", tint: .accentColor)
-                        }
-                        .buttonStyle(.borderless)
-                        Spacer(minLength: 8)
-                        previewButton { model.previewReport() }
-                    }
-                    .disabled(model.issues.isEmpty)
-                } header: {
-                    Text(tr("Report"))
-                }
-                Section {
-                    logRow(tr("Last Wine log"), icon: "terminal.fill", url: BugReportModel.wineLogURL,
-                           available: model.hasWineLog, copy: { model.copyWineLog() },
-                           preview: { model.previewLog(BugReportModel.wineLogURL, name: "Wine-log") })
-                    logRow(tr("Wine log of the last failed launch"), icon: "exclamationmark.triangle.fill",
-                           url: SystemCoordinator.failedWineLogURL, available: model.hasFailedWineLog,
-                           copy: { model.copyFailedWineLog() },
-                           preview: { model.previewLog(SystemCoordinator.failedWineLogURL, name: "Wine-log-failed-launch") })
-                    logRow(tr("iDeck log"), icon: "list.bullet.rectangle.fill", url: AppLog.fileURL,
-                           available: model.hasAppLog, copy: { model.copyLog(AppLog.fileURL) },
-                           preview: { model.previewLog(AppLog.fileURL, name: "iDeck-log") })
-                } header: {
-                    Text(tr("Logs"))
-                } footer: {
-                    Text(tr("Logs never include passwords, account names, email addresses or IP addresses."))
-                }
-                Section {
-                    // Always available: a log written after the last read, or one the
-                    // download guard held, left this button greyed out as if empty.
-                    Button(role: .destructive) { showClearConfirmation = true } label: {
-                        actionLabel(tr("Clear logs"), icon: "trash.fill", tint: .red)
-                    }
-                }
+                Text(tr("Logs never include passwords, account names, email addresses or IP addresses."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
-            .scrollContentBackground(.hidden)
-            // On the list, not next to the notice alert below: two .alert modifiers on
-            // one view show only one of them, which left Clear logs doing nothing.
-            // A centred alert over the whole Bugs & logs screen, not a popover on the button.
-            .alert(tr("Clear diagnostic logs?"), isPresented: $showClearConfirmation) {
-                Button(tr("Clear logs"), role: .destructive) { model.clearLogs() }
-                Button(tr("Cancel"), role: .cancel) { }
-            } message: {
-                Text(tr("The Wine and iDeck logs, the last failed launch's log, benchmark reports and every game's session log are deleted. This cannot be undone; games and settings are not changed."))
-            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: 620)
+            .padding(20)
+            .frame(maxWidth: .infinity)
         }
-        .quickLookPreview($model.previewURL)
+        .background(SettingsBackground())
+        // On the scroll view, not next to the notice alert below: two .alert
+        // modifiers on one view show only one of them.
+        .alert(tr("Delete all logs?"), isPresented: $showClearConfirmation) {
+            Button(tr("Delete all logs"), role: .destructive) { model.clearLogs() }
+            Button(tr("Cancel"), role: .cancel) { }
+        } message: {
+            Text(tr("The Wine and iDeck logs, the last failed launch's log, benchmark reports and every game's session log are deleted. This cannot be undone; games and settings are not changed."))
+        }
         .navigationTitle(tr("Bugs & logs"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button { Task { await model.scan(force: true) } } label: { Image(systemName: "arrow.clockwise") }
-                    .disabled(model.isScanning)
-            }
-        }
         .task {
             // New errors may be written by Wine after the screen opens.
             // Rescan only while Bugs & logs is visible; cancellation stops
@@ -141,73 +66,37 @@ struct BugReportView: View {
         }
     }
 
-    /// A row's title beside a tinted symbol, centred on it, as Settings shows them.
-    private func actionLabel(_ title: String, icon: String, tint: Color) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(.white)
-                .frame(width: 30, height: 30)
-                .background(tint, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            Text(title).foregroundColor(tint == .red ? .red : .white)
-        }
-        .padding(.vertical, 2)
-    }
-
-    /// One log: name, size and time, then Copy and Preview.
-    private func logRow(_ title: String, icon: String, url: URL?, available: Bool,
-                        copy: @escaping () -> Void, preview: @escaping () -> Void) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(.white)
-                .frame(width: 30, height: 30)
-                .background(Color.gray.opacity(available ? 0.55 : 0.25), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            Text(title).foregroundColor(available ? .white : .gray)
-            Spacer(minLength: 8)
-            previewButton(preview)
-            Button(action: copy) { Image(systemName: "doc.on.doc") }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(tr("Copy"))
-        }
-        .disabled(!available)
-        .padding(.vertical, 2)
-    }
-
-    /// The eye, without a background.
-    private func previewButton(_ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: "eye") }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(tr("Preview"))
-    }
-
-    private func issueRow(_ issue: LogIssue) -> some View {
-        let isOpen = expanded.contains(issue.id)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: issue.severity > 1 ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
-                    .foregroundColor(issue.severity > 1 ? .red : .orange)
-                Text(issue.source.rawValue)
-                    .font(.caption2.weight(.semibold))
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Color.white.opacity(0.12), in: Capsule())
-                if issue.count > 1 {
-                    Text("×\(issue.count)").font(.caption2).foregroundColor(.gray)
-                }
-                Spacer()
-                Button { model.copy(issue) } label: { Image(systemName: "doc.on.doc") }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(tr("Copy bug"))
+    private var summaryCard: some View {
+        let count = model.issues.count
+        let tint: Color = model.isScanning && count == 0 ? .blue : (count == 0 ? .green : .orange)
+        return VStack(spacing: 10) {
+            Image(systemName: count == 0 ? "checkmark.seal.fill" : "ladybug.fill")
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 68, height: 68)
+                .background(tint.gradient, in: Circle())
+                .shadow(color: tint.opacity(0.45), radius: 14, y: 6)
+            if model.isScanning && count == 0 {
+                Text(tr("Reading logs...")).font(.headline)
+            } else {
+                Text(count == 0 ? tr("No bugs found in the logs.") : tr("%d problem(s) found", count))
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
             }
-            Text(issue.line)
-                .font(.system(.caption, design: .monospaced))
-                .foregroundColor(.white)
-                .lineLimit(isOpen ? nil : 2)
-                .textSelection(.enabled)
         }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            if isOpen { expanded.remove(issue.id) } else { expanded.insert(issue.id) }
+        .frame(maxWidth: .infinity)
+        .settingsCard()
+    }
+
+    private func actionCard(_ title: String, icon: String, colors: [Color]) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+            Text(title)
         }
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .background(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing),
+                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }

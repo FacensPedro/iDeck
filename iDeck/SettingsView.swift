@@ -3,13 +3,14 @@ import Security
 import UserNotifications
 import UniformTypeIdentifiers
 
-/// Settings: a grouped list of categories, each opening its own page.
+/// Settings: a page of the app with a card for each category, each opening its own page.
 struct SettingsView: View {
     @ObservedObject var coordinator: SystemCoordinator
     var openStore: (SystemCoordinator.StoreClient) -> Void
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dismiss) private var dismiss
-    func dismissSettings() { dismiss() }
+    /// Leaves the Settings page for the library.
+    var onClose: () -> Void
+    func dismissSettings() { onClose() }
     @StateObject var inputManager = InputManager.shared
     @AppStorage("controllerLeftSensitivity") var controllerLeftSensitivity = 1.0
     @AppStorage("controllerRightSensitivity") var controllerRightSensitivity = 1.0
@@ -55,70 +56,76 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                overviewSection
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    overviewSection
 
-                Section(tr("Services")) {
-                    NavigationLink { accountsPage } label: {
-                        SettingsRow(icon: "square.grid.2x2.fill", color: .blue,
-                                    title: tr("Stores"))
-                    }
-                }
-
-                Section(tr("Windows")) {
-                    NavigationLink { jitPage } label: {
-                        SettingsRow(icon: "bolt.fill", color: .orange, title: tr("JIT & Debugging"),
-                                    value: coordinator.isJITEnabled ? tr("Active") : tr("Off"))
-                    }
-                    NavigationLink { graphicsPage } label: {
-                        SettingsRow(icon: "sparkles.tv.fill", color: .pink, title: tr("Graphics & Performance"))
-                    }
-                    NavigationLink { controlsPage } label: {
-                        SettingsRow(icon: "gamecontroller", color: .indigo, title: tr("Controls"),
-                                    value: inputManager.isControllerConnected ? inputManager.controllerName : nil)
-                    }
-                    NavigationLink { storagePage } label: {
-                        SettingsRow(icon: "externaldrive.fill", color: .teal, title: tr("Storage & Downloads"),
-                                    value: externalDrives.folders.isEmpty ? nil : "\(externalDrives.folders.count)")
-                    }
-                    NavigationLink { compatibilityPage } label: {
-                        SettingsRow(icon: "checkmark.seal.fill", color: .green, title: tr("Compatibility"),
-                                    value: GameCompatibility.entries().isEmpty ? nil : "\(GameCompatibility.entries().count)")
-                    }
-                    NavigationLink { runtimePage } label: {
-                        // The runtime kind is shown only on the page, as "IPA runtime".
-                        SettingsRow(icon: "cpu.fill", color: .green, title: tr("Windows runtime"))
-                    }
-                }
-
-                Section(tr("General")) {
-                    Button {
-                        UserDefaults.standard.set(false, forKey: "firstRunSetup.complete.v1")
-                        dismiss()
-                    } label: {
-                        HStack(spacing: 0) {
-                            SettingsRow(icon: "wand.and.stars", color: .indigo, title: tr("Initial setup"))
-                            Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.tertiary)
+                    cardSection(title: tr("Services")) {
+                        NavigationLink { accountsPage.settingsSubpage() } label: {
+                            card { SettingsRow(icon: "square.grid.2x2.fill", color: .blue, title: tr("Stores")) }
                         }
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(tr("Opens the initial setup again"))
 
-                    languagePicker
-                }
+                    cardSection(title: tr("Windows")) {
+                        NavigationLink { jitPage.settingsSubpage() } label: {
+                            card {
+                                SettingsRow(icon: "bolt.fill", color: .orange, title: tr("JIT & Debugging"),
+                                            value: coordinator.isJITEnabled ? tr("Active") : tr("Off"))
+                            }
+                        }
+                        NavigationLink { graphicsPage.settingsSubpage() } label: {
+                            card { SettingsRow(icon: "sparkles.tv.fill", color: .pink, title: tr("Graphics & Performance")) }
+                        }
+                        NavigationLink { controlsPage.settingsSubpage() } label: {
+                            card {
+                                SettingsRow(icon: "gamecontroller", color: .indigo, title: tr("Controls"),
+                                            value: inputManager.isControllerConnected ? inputManager.controllerName : nil)
+                            }
+                        }
+                        NavigationLink { storagePage.settingsSubpage() } label: {
+                            card {
+                                SettingsRow(icon: "externaldrive.fill", color: .teal, title: tr("Storage & Downloads"),
+                                            value: externalDrives.folders.isEmpty ? nil : "\(externalDrives.folders.count)")
+                            }
+                        }
+                        NavigationLink { compatibilityPage.settingsSubpage() } label: {
+                            card {
+                                SettingsRow(icon: "checkmark.seal.fill", color: .green, title: tr("Compatibility"),
+                                            value: GameCompatibility.entries().isEmpty ? nil : "\(GameCompatibility.entries().count)")
+                            }
+                        }
+                        NavigationLink { runtimePage.settingsSubpage() } label: {
+                            // The runtime kind is shown only on the page, as "IPA runtime".
+                            card { SettingsRow(icon: "cpu.fill", color: .green, title: tr("Windows runtime")) }
+                        }
+                    }
 
-                settingsSection(title: tr("Support")) {
-                    NavigationLink(destination: BugReportView()) {
-                        SettingsRow(icon: "ladybug.fill", color: .red, title: tr("Bugs & logs"))
+                    cardSection(title: tr("General")) {
+                        Button {
+                            UserDefaults.standard.set(false, forKey: "firstRunSetup.complete.v1")
+                            onClose()
+                        } label: {
+                            card { SettingsRow(icon: "wand.and.stars", color: .indigo, title: tr("Initial setup")) }
+                        }
+                        .accessibilityHint(tr("Opens the initial setup again"))
+
+                        languagePicker.settingsCard()
+                    }
+
+                    cardSection(title: tr("Support")) {
+                        NavigationLink(destination: BugReportView()) {
+                            card { SettingsRow(icon: "ladybug.fill", color: .red, title: tr("Bugs & logs")) }
+                        }
                     }
                 }
+                .buttonStyle(.plain)
+                .frame(maxWidth: 900)
+                .padding(20)
+                .frame(maxWidth: .infinity)
             }
+            .background(SettingsBackground())
             .task { await restoreUbisoftSession() }
             .navigationTitle(tr("Settings"))
-            .navigationBarTitleDisplayMode(.inline)
         }
         .sheet(isPresented: $isSteamSignInPresented) { SteamSignInView() }
         .sheet(isPresented: $isGOGSignInPresented) { GOGSignInView() }
@@ -161,37 +168,61 @@ struct SettingsView: View {
     // MARK: Overview
 
     private var overviewSection: some View {
-        Section {
-            HStack(spacing: 14) {
-                Image("iDeckLogo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 52, height: 52)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("iDeck").font(.headline)
-                    Text("v\(updater.currentVersion)").font(.subheadline).foregroundStyle(.secondary)
+        HStack(spacing: 14) {
+            Image("iDeckLogo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 52, height: 52)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("iDeck").font(.headline)
+                Text("v\(updater.currentVersion)").font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 4) {
+                HStack(spacing: 6) {
+                    SettingsStatusPill(text: coordinator.isJITEnabled ? tr("JIT active") : tr("JIT off"),
+                               color: coordinator.isJITEnabled ? .green : .orange)
+                    // 3.3: Memory+ beside JIT: both iOS memory capabilities granted, or not.
+                    let memoryPlus = MemoryPlus.increasedLimit == .granted && MemoryPlus.extendedAddressing == .granted
+                    SettingsStatusPill(text: memoryPlus ? tr("Memory+ active") : tr("Memory+ off"),
+                               color: memoryPlus ? .green : .orange)
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 4) {
-                    HStack(spacing: 6) {
-                        SettingsStatusPill(text: coordinator.isJITEnabled ? tr("JIT active") : tr("JIT off"),
-                                   color: coordinator.isJITEnabled ? .green : .orange)
-                        // 3.3: Memory+ beside JIT: both iOS memory capabilities granted, or not.
-                        let memoryPlus = MemoryPlus.increasedLimit == .granted && MemoryPlus.extendedAddressing == .granted
-                        SettingsStatusPill(text: memoryPlus ? tr("Memory+ active") : tr("Memory+ off"),
-                                   color: memoryPlus ? .green : .orange)
-                    }
-                    // 3.3: on a jailbreak, JIT and Memory+ come without StikDebug or GetMoreRam.
-                    if JailbreakEnvironment.isJailbroken || JailbreakEnvironment.isTrollStore {
-                        SettingsStatusPill(text: JailbreakEnvironment.isJailbroken ? tr("Jailbreak detected") : "TrollStore",
-                                           color: .blue)
-                    }
+                // 3.3: on a jailbreak, JIT and Memory+ come without StikDebug or GetMoreRam.
+                if JailbreakEnvironment.isJailbroken || JailbreakEnvironment.isTrollStore {
+                    SettingsStatusPill(text: JailbreakEnvironment.isJailbroken ? tr("Jailbreak detected") : "TrollStore",
+                                       color: .blue)
                 }
             }
-            .padding(.vertical, 4)
         }
+        .padding(18)
+        .background(LinearGradient(colors: [Color.indigo.opacity(0.45), Color.blue.opacity(0.14)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.12)))
+    }
+
+    private func cardSection<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.title3.weight(.bold))
+                .accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 12)], spacing: 12) {
+                content()
+            }
+        }
+    }
+
+    private func card<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 8) {
+            content()
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
+        .settingsCard()
+        .contentShape(Rectangle())
     }
 
     // MARK: Accounts

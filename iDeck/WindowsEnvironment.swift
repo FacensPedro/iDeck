@@ -14,6 +14,7 @@ class WindowsEnvironment {
     var sessionGraphicsBackendPreference = "Automatic"
     var sessionProfileID = ""
     var sessionAdditionalLibraries: [String] = []
+    var sessionUnrealSaving = false
     var sessionProfileDLLOverrideNames = Set<String>()
     var sessionBaseDLLOverrides = ""
     var sessionUseRecommended = true
@@ -225,6 +226,10 @@ class WindowsEnvironment {
         if let steamAppID, UnrealStartupMovies.steamAppIDs.contains(steamAppID),
            !launchArguments.contains(where: { $0.lowercased().hasPrefix("-ini:engine:") }) {
             launchArguments.append(UnrealStartupMovies.iniSwitch)
+        }
+        if sessionUnrealSaving, binary.path.contains("/Binaries/Win64/") {
+            launchArguments = UnrealSaving.adding(to: launchArguments)
+            SteamLog.event("[unreal] memory saving settings passed to the game")
         }
         // As the Dock start: an Unreal game with the SteamVR plugin looks for no headset.
         if let gameFolder = steamInstallDirectory ?? (unrealProgram != nil ? vulkanOrRequested.deletingLastPathComponent() : nil),

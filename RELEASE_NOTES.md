@@ -11,6 +11,9 @@
 - A game's page can use WineMetalGL for OpenGL (experimental) and add Microsoft DirectX libraries.
 - Madeira 0.3.31 fixes: sound crashes in Resident Evil 4 and Saints Row 2, LEGO City Undercover's start, Forza Horizon 4, an old 32-bit built-in browser, frozen movie skips and Spelunky.
 - iDeck now finds the program Steam starts for a game, and uses it for DLL checks and Direct3D choices.
+- Settings is now a page with a new design.
+- Bugs & logs now copies or deletes all logs without showing them.
+- New per-game option to save memory in Unreal Engine games.
 
 ### Version
 - Updated the application version to 0.2.0 (build 200).

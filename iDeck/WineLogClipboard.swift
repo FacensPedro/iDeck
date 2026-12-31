@@ -20,7 +20,7 @@ enum WineLogClipboard {
 
     #if canImport(UIKit)
     /// The log as it is shared: compacted and with personal data removed, in a
-    /// temporary .txt file (also what Bugs & logs previews with QuickLook).
+    /// temporary .txt file.
     static func redactedSnapshot(from source: URL, name: String) async throws -> URL {
         try await Task.detached(priority: .utility) {
             let values = try source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
