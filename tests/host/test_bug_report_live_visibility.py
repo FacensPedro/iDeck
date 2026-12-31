@@ -5,18 +5,12 @@ from support import ROOT, repo_text
 BUGS = repo_text("iDeck/BugReportView.swift")
 
 class BugReportLiveVisibilityTests(unittest.TestCase):
-    def test_bug_groups_start_collapsed(self):
-        self.assertIn("@State private var bugsOpen = false", BUGS)
-        self.assertIn("@State private var jitOpen = false", BUGS)
-        self.assertIn("ForEach(gameIssues) { issue in issueRow(issue) }", BUGS)
-        self.assertIn("if jitOpen { ForEach(jitIssues) { issue in issueRow(issue) } }", BUGS)
-
-    def test_jit_only_errors_do_not_show_an_empty_general_errors_section(self):
-        self.assertIn("let gameIssues = model.issues.filter { $0.source != .jit }", BUGS)
-        self.assertIn("model.isScanning && gameIssues.isEmpty", BUGS)
-        self.assertIn("} else if gameIssues.isEmpty {", BUGS)
-        self.assertIn('Text(tr("Bugs found") + (gameIssues.isEmpty ?', BUGS)
-        self.assertNotIn("model.issues.isEmpty ? \"\" : \" (\\(model.issues.count))\"", BUGS)
+    def test_logs_are_only_copied_or_deleted_never_shown(self):
+        screen = (ROOT / "iDeck/Presentation/BugReport/BugReportScreen.swift").read_text(encoding="utf-8")
+        self.assertIn("model.copyAllLogs()", screen)
+        self.assertIn("model.clearLogs()", screen)
+        for shown in ("issue.line", "quickLookPreview", "ForEach(", "ShareLink"):
+            self.assertNotIn(shown, screen)
 
     def test_bugs_refresh_while_visible_and_cancel_when_hidden(self):
         self.assertIn("while !Task.isCancelled {", BUGS)

@@ -222,7 +222,7 @@ struct MadeiraGraphicsSettings: View {
             if let text = d3d9Note { note(text) }
             if d3d9 == "wined3d" {
                 let backend = (MadeiraConfig.get(Self.glBackendKey) ?? "").lowercased()
-                if !Self.hasZink || (!backend.isEmpty && backend != "zink") {
+                if !Self.hasZink || (!backend.isEmpty && backend != "zink" && backend != "wmgl") {
                     note(Self.hasZink ? "Set gl-backend = zink for wined3d."
                                       : "No Zink OpenGL in this build.", warning: true)
                 }

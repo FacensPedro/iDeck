@@ -113,8 +113,6 @@ struct WindowsWorkspaceView: View {
     @ObservedObject var coordinator: SystemCoordinator
     @ObservedObject var steamLibrary: SteamOwnedGamesModel
 
-    @State private var pendingStore: SystemCoordinator.StoreClient?
-    @State var isSettingsPresented = false
     @State var searchText = ""
     /// The selected tile of the console-style shelf (a store or a game).
     /// The selected store or game. Starts on the store chosen last (2.13.3): the
@@ -254,7 +252,8 @@ struct WindowsWorkspaceView: View {
         .accessibilityLabel(collapsed.wrappedValue ? tr("Show list") : tr("Hide list"))
     }
 
-    var body: some View {
+    /// The library and stores pages, with the navigation bar over them.
+    private var shelfPage: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             shelfBackdrop
@@ -272,21 +271,39 @@ struct WindowsWorkspaceView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             bottomNavigationBar
         }
-        .sheet(isPresented: $isSettingsPresented, onDismiss: {
-            if selectedTab == .settings { selectedTab = .library }
-            if let client = pendingStore {
-                pendingStore = nil
-                coordinator.openStoreClient(client)
-            }
-            if let installer = coordinator.pendingRockstarInstaller {
-                coordinator.pendingRockstarInstaller = nil
-                coordinator.runRockstarInstaller(installer)
-            }
-        }) {
+    }
+
+    private var settingsPage: some View {
+        VStack(spacing: 0) {
             SettingsView(coordinator: coordinator, openStore: { client in
-                pendingStore = client
-                isSettingsPresented = false
-            })
+                selectedTab = .library
+                coordinator.openStoreClient(client)
+            }, onClose: closeSettings)
+            bottomNavigationBar
+                .padding(.top, 6)
+        }
+        .background(Color.black.ignoresSafeArea())
+    }
+
+    private func closeSettings() {
+        selectedTab = .library
+        if coordinator.pendingPhysXInstall {
+            coordinator.pendingPhysXInstall = false
+            coordinator.runPhysXInstaller()
+        }
+        if let installer = coordinator.pendingRockstarInstaller {
+            coordinator.pendingRockstarInstaller = nil
+            coordinator.runRockstarInstaller(installer)
+        }
+    }
+
+    var body: some View {
+        Group {
+            if selectedTab == .settings {
+                settingsPage
+            } else {
+                shelfPage
+            }
         }
         .sheet(isPresented: $isGOGSignInPresented) {
             GOGSignInView()

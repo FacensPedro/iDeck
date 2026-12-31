@@ -1,4 +1,4 @@
-// Vendored from Madeira 0.3.30 (app/Madeira/GameRecommendations.swift, commit 5f713734a4cd1e74cd77f674a4e78de1a736ed2b).
+// Vendored from Madeira 0.3.31 (app/Madeira/GameRecommendations.swift, commit 230497ba900a6f5ca8d2588a76607235aa898e12).
 // Type names are prefixed for iDeck; iDeck's GameRecommendations.swift adapts this catalog.
 // GPL-3.0-or-later with the Madeira Converter Exception; see LICENSES/ and THIRD-PARTY-NOTICES.md.
 
@@ -2468,6 +2468,8 @@ extension MadeiraGameCatalog {
                    programs: [], steamPrograms: [], list: minecraftDungeons2),
         SteamTitle(appIDs: [1672970], folders: ["minecraft dungeons"],
                    programs: ["dungeons-win64-shipping.exe"], steamPrograms: [], list: minecraftDungeons),
+        SteamTitle(appIDs: [1293830], folders: ["forzahorizon4"],
+                   programs: ["forzahorizon4.exe"], steamPrograms: [], list: forzaHorizon4),
         SteamTitle(appIDs: [1551360], folders: ["forzahorizon5"],
                    programs: ["forzahorizon5.exe"], steamPrograms: [], list: forzaHorizon5),
         SteamTitle(appIDs: [590830], folders: ["sbox"],
@@ -3454,6 +3456,17 @@ extension MadeiraGameCatalog {
         env.MADEIRA_JIT_DUMP = 0
         """,
         avx: false, nvidia: false, wineVCRT: false, display: "fit")
+
+    /// Forza Horizon 4 (Steam 1293830, ForzaHorizon4.exe): without gamingtcui it stops on the starting screen with
+    /// Windows error 0xC0000135; gamingtcui is linked only for a game whose list names it. Not device-tested.
+    static let forzaHorizon4 = MadeiraGameRecommendation(
+        id: "forza-horizon-4", title: "Forza Horizon 4", version: 1,
+        config: """
+        # Madeira's recommended settings for Forza Horizon 4.
+        # Reset to Recommended, at the bottom of the game's settings, brings them back.
+        env.MADEIRA_EC_HOOK_TRACE = 0
+        env.MADEIRA_OPTIN_DLLS = gamingtcui
+        """)
 
     /// Forza Horizon 5 (Steam 1551360, ForzaHorizon5.exe). forza5-list (Dec 21 2026), from 4 player Get Help reports
     /// (build 212, iPad16,8, Dec 18): the run without a CPU core setting reached the game and stopped at
@@ -4810,11 +4823,12 @@ extension MadeiraGameCatalog {
     /// box a second after its start and ends (209, iPhone, no AVX switch); with the AVX switch it ran for two minutes.
     /// The standard line with the game's AVX switch on (Game details). Not device-tested.
     static let yakuza5Remastered = MadeiraGameRecommendation(
-        id: "yakuza-5-remastered", title: "Yakuza 5 Remastered", version: 1,
+        id: "yakuza-5-remastered", title: "Yakuza 5 Remastered", version: 2,
         config: """
         # Madeira's recommended settings for Yakuza 5 Remastered.
         # Reset to Recommended, at the bottom of the game's settings, brings them back.
         env.MADEIRA_EC_HOOK_TRACE = 0
+        env.MADEIRA_PAD_MODE = xinput-hid
         # The defaults this list was tested with (upstream's differ).
         env.MADEIRA_FREE_DELAY_MS = 2000
         env.MADEIRA_CTX_CPU_AREA = 2

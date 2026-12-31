@@ -121,6 +121,10 @@ extension SystemCoordinator {
             || WindowsRendererView.looksLikeInstaller(url.lastPathComponent)
         WindowsRendererView.installerTouchMapping = installerSession
         nextLaunchIsInstaller = false
+        if !installerSession && BlockedGames.blocks(program: url) {
+            setWindowsStatus(BlockedGames.message)
+            return
+        }
         sessionStartedAt = Date()
         guard !isClosingWindowsSession else { return }
         guard !previousWineSessionStillFinishing() else { return }
@@ -321,6 +325,12 @@ extension SystemCoordinator {
         let needsClient = SteamClientNeed.needs(game.appID)
         let skipSteamClient = !needsClient && (skipSteamClient || Self.directSteamLaunchAppIDs.contains(game.appID))
         guard !isClosingWindowsSession else { return }
+        if BlockedGames.blocks(program: nil, folder: URL(fileURLWithPath: game.installDir.isEmpty ? game.name : game.installDir),
+                               steamAppID: game.appID)
+            || BlockedGames.blocks(program: nil, folder: URL(fileURLWithPath: game.name.replacingOccurrences(of: "/", with: " "))) {
+            setWindowsStatus(BlockedGames.message)
+            return
+        }
         if let held = MemoryGuard.holdMessage("steam:\(game.appID)") {
             setWindowsStatus(held)
             return

@@ -409,6 +409,15 @@ enum DependencyCheck {
         return PEInfo(machine: machine, imports: imports)
     }
 
+    /// Whether the program, or a library next to it, imports `library`.
+    static func folderImports(_ library: String, nextTo program: URL) -> Bool {
+        let folder = program.deletingLastPathComponent()
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        let others = names.filter { $0.lowercased().hasSuffix(".dll") }.prefix(200)
+            .map { folder.appendingPathComponent($0) }
+        return ([program] + others).contains { read($0)?.imports.contains(library) == true }
+    }
+
     // MARK: The check
 
     /// Whether a library built for `library` loads into a program built for `program`.

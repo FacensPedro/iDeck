@@ -12,7 +12,7 @@ def read(path):
 
 class MadeiraOpenGLVulkanRuntimeTests(unittest.TestCase):
     def test_madeira_pin_carries_gl_and_vulkan_sources(self):
-        rev = "5f713734a4cd1e74cd77f674a4e78de1a736ed2b"
+        rev = "230497ba900a6f5ca8d2588a76607235aa898e12"
         for path in ("scripts/fetch_madeira_sources.sh", "scripts/verify_madeira_sources.py",
                      "scripts/madeira_native_kit.py"):
             self.assertIn(rev, read(path), path)
@@ -54,13 +54,13 @@ class MadeiraOpenGLVulkanRuntimeTests(unittest.TestCase):
     def test_vulkan_dlls_stay_outside_the_prefix_farm(self):
         stage = read("scripts/stage_madeira_payload.sh")
         self.assertIn('"$APP/vulkan/arm64ec-windows"', stage)
-        self.assertIn('cp "$SOURCE/gl/libMoltenVK.dylib" "$SOURCE/gl/libOSMesa.dylib" "$APP/gl/"', stage)
+        self.assertIn('cp "$SOURCE/gl/libMoltenVK.dylib" "$SOURCE/gl/libOSMesa.dylib" "$SOURCE/gl/libwinemetalgl.dylib" "$APP/gl/"', stage)
         self.assertIn("d3d12*.dll) [[ \"$GRAPHICS\" == \"d3d12\" ]] || continue", stage)
 
     def test_game_profile_turns_vulkan_and_opengl_on_per_launch(self):
         model = read("iDeck/WindowsLibraryModels.swift")
         self.assertIn('static let vulkanModes = ["Automatic", "On", "Off"]', model)
-        self.assertIn('static let openGLBackends = ["Automatic", "Desktop OpenGL", "OpenGL ES"]', model)
+        self.assertIn('static let openGLBackends = ["Automatic", "Desktop OpenGL", "WineMetalGL", "OpenGL ES"]', model)
         self.assertIn("forKey: .vulkanMode", model)
         environment = read("iDeck/WindowsEnvironment.swift")
         self.assertIn("writeSessionGraphicsConfig(binary: binary, is32Bit: needsWoW64,", environment)

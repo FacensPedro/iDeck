@@ -6,14 +6,16 @@ import UserNotifications
 
 extension SettingsView {
     var languagePicker: some View {
-        Picker(selection: $appLanguage) {
-            ForEach(AppLanguage.allCases) { language in
-                Text(language.displayName).tag(language.rawValue)
-            }
-        } label: {
+        HStack(spacing: 8) {
             SettingsRow(icon: "globe", color: .blue, title: tr("Language"))
+            Picker(tr("Language"), selection: $appLanguage) {
+                ForEach(AppLanguage.allCases) { language in
+                    Text(language.displayName).tag(language.rawValue)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
         }
-        .pickerStyle(.menu)
     }
 
     func settingsSection<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {

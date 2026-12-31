@@ -141,6 +141,8 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
     var reportNVIDIA: Bool = false
     /// Fastsync for this game (with the Fastsync engine); off exports 0.
     var fastSync: Bool = true
+    /// Unreal games: less drawn and kept in memory out of view and far away (UnrealSaving).
+    var unrealSaving: Bool = false
     static let d3d12Renderers = ["Madeira D3D12", "VKD3D-Proton"]
     var metalFXEnabled: Bool = false
     /// MetalFX at its performance scale (the game renders at half the screen) instead
@@ -190,11 +192,11 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
     var runtime: WindowsGameRuntimeSettings = WindowsGameRuntimeSettings()
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, arguments, resolution, surfaceScaling, graphicsAPI, controllerAPI, metalFXEnabled, fpsLimit, avxEnabled, keepChildProcessesRunning, artworkFilename, updatedAt, vulkanMode, openGLBackend, useRecommended, launchThroughSteam, codeChecks, d3d12Renderer, reducedX87, cpuCount, jitPoolMiB, anisotropyLimit, frameGeneration, metalFXPerformance, reportNVIDIA, fastSync, resolutionDefaults, automaticFixes, runtime
+        case id, title, arguments, resolution, surfaceScaling, graphicsAPI, controllerAPI, metalFXEnabled, fpsLimit, avxEnabled, keepChildProcessesRunning, artworkFilename, updatedAt, vulkanMode, openGLBackend, useRecommended, launchThroughSteam, codeChecks, d3d12Renderer, reducedX87, cpuCount, jitPoolMiB, anisotropyLimit, frameGeneration, metalFXPerformance, reportNVIDIA, fastSync, unrealSaving, resolutionDefaults, automaticFixes, runtime
     }
 
     static let vulkanModes = ["Automatic", "On", "Off"]
-    static let openGLBackends = ["Automatic", "Desktop OpenGL", "OpenGL ES"]
+    static let openGLBackends = ["Automatic", "Desktop OpenGL", "WineMetalGL", "OpenGL ES"]
 
     init(id: String, title: String, arguments: String = "", resolution: String = "1280x720", surfaceScaling: String = "fit", graphicsAPI: String = "Automatic", controllerAPI: String = "Automatic", metalFXEnabled: Bool = false, fpsLimit: String = "30", avxEnabled: Bool = false, keepChildProcessesRunning: Bool = false, artworkFilename: String? = nil, updatedAt: Date = Date(), vulkanMode: String = "Automatic", openGLBackend: String = "Automatic") {
         self.id = id
@@ -256,6 +258,7 @@ struct WindowsGameProfile: Codable, Equatable, Identifiable {
         metalFXPerformance = (try? values.decodeIfPresent(Bool.self, forKey: .metalFXPerformance)) ?? false
         reportNVIDIA = (try? values.decodeIfPresent(Bool.self, forKey: .reportNVIDIA)) ?? false
         fastSync = (try? values.decodeIfPresent(Bool.self, forKey: .fastSync)) ?? true
+        unrealSaving = (try? values.decodeIfPresent(Bool.self, forKey: .unrealSaving)) ?? false
         automaticFixes = (try? values.decodeIfPresent(Bool.self, forKey: .automaticFixes)) ?? true
         runtime = (try? values.decodeIfPresent(WindowsGameRuntimeSettings.self, forKey: .runtime)) ?? WindowsGameRuntimeSettings()
     }
@@ -677,6 +680,7 @@ final class WindowsLibraryStore: ObservableObject {
             UserDefaults.standard.removeObject(forKey: WindowsGameRuntimeSettings.detectionKey(field, profileID: id))
         }
         UserDefaults.standard.removeObject(forKey: DependencyCheck.profileKey(id))
+        UserDefaults.standard.removeObject(forKey: SteamGameProcess.key(id))
         persistProfiles()
     }
 

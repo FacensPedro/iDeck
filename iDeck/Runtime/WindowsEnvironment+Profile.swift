@@ -88,9 +88,7 @@ extension WindowsEnvironment {
         if profile.runtime.wineBuildID != "bundled" {
             SteamLog.event("[wine-launch] requested Wine build \(profile.runtime.wineBuildID) is not installed; using the bundled Wine build")
         }
-        if !profile.runtime.additionalLibraries.isEmpty {
-            SteamLog.event("[wine-launch] profile lists additional libraries; installation is not automatic until each package's ABI and licence are verified")
-        }
+        sessionAdditionalLibraries = profile.runtime.additionalLibraries
         // Detailed logs without the tools that slow a game. MADEIRA_QUIET keeps the
         // PC sampler (it suspends the game thread ~500 times a second) and the
         // per-present lines off; Wine's ERR lines and boot logging are not affected by
@@ -101,6 +99,7 @@ extension WindowsEnvironment {
         setenv("MADEIRA_JIT_DUMP", "0", 1)
         setenv("MONO_LOG_LEVEL", "warning", 0)
         sessionVulkanMode = profile.vulkanMode
+        sessionUnrealSaving = profile.unrealSaving
         sessionD3D12Renderer = profile.d3d12Renderer
         sessionGraphicsBackendPreference = profile.runtime.graphicsBackendPreference
         if sessionGraphicsBackendPreference == "Madeira D3D12" {

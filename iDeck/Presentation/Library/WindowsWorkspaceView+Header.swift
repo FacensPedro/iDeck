@@ -24,7 +24,7 @@ extension WindowsWorkspaceView {
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
-            Button { isSettingsPresented = true } label: {
+            Button { selectedTab = .settings } label: {
                 Image(systemName: "gearshape.fill")
                     .font(.title3)
                     .foregroundColor(.white)

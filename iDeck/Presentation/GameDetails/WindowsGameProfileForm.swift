@@ -8,8 +8,13 @@ import SwiftUI
 struct WindowsGameProfileForm: View {
     @Binding var profile: WindowsGameProfile
 
-    private static func libraryIDs(_ text: String) -> [String] {
-        text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    private func library(_ id: String) -> Binding<Bool> {
+        Binding(
+            get: { profile.runtime.additionalLibraries.contains(id) },
+            set: { on in
+                profile.runtime.additionalLibraries.removeAll { $0 == id }
+                if on { profile.runtime.additionalLibraries.append(id) }
+            })
     }
     @ObservedObject private var input = InputManager.shared
     @AppStorage("controllerLeftSensitivity") private var leftSensitivity = 1.0
@@ -61,8 +66,14 @@ struct WindowsGameProfileForm: View {
                                     set: { value in profile.jitPoolMiB = Int(value.split(separator: " ").first ?? "") ?? 0 }),
                                 choices: WindowsGameProfile.jitPoolChoices.map { $0 == 0 ? tr("Automatic") : "\($0) MB" },
                                 icon: "memorychip", iconColor: .orange)
-                DetailToggleRow(title: tr("Fast synchronization"), isOn: $profile.fastSync, showsDivider: false,
+                DetailToggleRow(title: tr("Fast synchronization"), isOn: $profile.fastSync,
                                 icon: "bolt.fill", iconColor: .yellow)
+                DetailToggleRow(title: tr("Save memory in Unreal games"), isOn: $profile.unrealSaving, showsDivider: false,
+                                icon: "eye.slash.fill", iconColor: .teal)
+                Text(tr("Draws less of what is hidden or far away and limits texture memory. Only for Unreal Engine games; distant objects may appear later."))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 14)
             }
             DetailCard(title: tr("Runtime overrides"), footer: tr("Overrides apply only to this game's Wine process. Unsupported Wine builds and unverified libraries are not loaded.")) {
                 DetailValueRow(title: tr("Detected architecture"),
@@ -113,12 +124,14 @@ struct WindowsGameProfileForm: View {
                     }
                 }
                 .padding(.horizontal, 12)
-                DraftTextInput(title: tr("Additional library package IDs, comma-separated"),
-                               value: Binding(
-                    get: { profile.runtime.additionalLibraries.joined(separator: ", ") },
-                    set: { profile.runtime.additionalLibraries = Self.libraryIDs($0) }
-                )) { Self.libraryIDs($0).joined(separator: ", ") }
+                Text(tr("Extra libraries, downloaded from Microsoft and put next to the game at its next start."))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
                     .padding(.horizontal, 16)
+                ForEach(AutoDLLManager.packages, id: \.id) { item in
+                    DetailToggleRow(title: item.title, isOn: library(item.id),
+                                    icon: "shippingbox.fill", iconColor: .brown)
+                }
             }
             DetailCard(title: tr("Launch arguments")) {
                 TextField(tr("Example: -windowed"), text: $profile.arguments)

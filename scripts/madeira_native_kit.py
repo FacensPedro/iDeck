@@ -12,7 +12,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
-REVISION = os.environ.get("IDECK_MADEIRA_REV", "5f713734a4cd1e74cd77f674a4e78de1a736ed2b")
+REVISION = os.environ.get("IDECK_MADEIRA_REV", "230497ba900a6f5ca8d2588a76607235aa898e12")
 WINE_VERSION = "11.22"
 D3D12_FRONTEND = "arm64ec-windows/madeira_d3d12.dll"
 D3D12_LOADER = "arm64ec-windows/d3d12.dll"
@@ -112,7 +112,7 @@ BASIC_FOLDERS = ("aarch64-windows", "arm64ec-windows", "nls", "legal", "licenses
 GL_VULKAN_RUNTIME = 1
 GL_VULKAN_FILES = (
     "vulkan/arm64ec-windows/winevulkan.dll", "vulkan/arm64ec-windows/vulkan-1.dll",
-    "gl/libMoltenVK.dylib", "gl/libOSMesa.dylib",
+    "gl/libMoltenVK.dylib", "gl/libOSMesa.dylib", "gl/libwinemetalgl.dylib",
     "licenses/MoltenVK-Apache-2.0.txt", "licenses/Mesa-license.rst",
 )
 D3D12_FOLDERS = ("d3d12",)

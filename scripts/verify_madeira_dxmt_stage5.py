@@ -25,7 +25,7 @@ REQUIRED_BUILDS = (
     "dxmt/build-pe/build.ninja",
     "dxmt/build-arm64ec/build.ninja",
 )
-SOURCE_REVISION = "759cc8db271a9096ae66b326b66ce7fdab9ee01d"
+SOURCE_REVISION = "2f3a076ed1b2fc7b9bc30dbc0cc499fa8c08641a"
 
 
 def source_errors(root: Path) -> list[str]:

@@ -45,7 +45,7 @@ class DependencyCheckTests(unittest.TestCase):
         self.assertIn("var directoryNames: [String: [String: String]] = [:]", CHECK)
 
     def test_runs_at_launch_and_explains_an_early_end(self):
-        self.assertIn("DependencyCheck.run(program: binary, prefix: MadeiraDock.prefix, profileID: isRuntimeHelper ? nil : self.sessionProfileID)", ENV)
+        self.assertIn("DependencyCheck.run(program: checked, prefix: MadeiraDock.prefix, profileID: subject == nil || self.sessionProfileID.isEmpty ? nil : self.sessionProfileID)", ENV)
         self.assertIn('outcome.reason += " DLL check before the start: " + check.summary + "."', COORD)
         self.assertIn("outcome.ntstatus == 0xC0000135 || outcome.ntstatus == 0xC000007B", COORD)
         self.assertIn('lines.append("DLL check: " + deps)', REPORT)

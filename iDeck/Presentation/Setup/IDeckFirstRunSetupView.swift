@@ -400,6 +400,9 @@ struct IDeckFirstRunSetupView: View {
     /// part is skipped when present.
     private func installWineRuntime() {
         guard !installing else { return }
+        // The Wine Linux variant installs its Linux runtime in this step too
+        // (install() does nothing when it is already there or running).
+        if WineLinuxSession.bundled { WineLinuxRuntimeModel.shared.install() }
         installing = true
         Task { @MainActor in
             defer { installing = false; refresh += 1 }

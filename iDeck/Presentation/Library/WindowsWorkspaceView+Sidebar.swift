@@ -47,9 +47,6 @@ extension WindowsWorkspaceView {
                     }
                 }
             }
-            if tab == .settings {
-                isSettingsPresented = true
-            }
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: symbol)
