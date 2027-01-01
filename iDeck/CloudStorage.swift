@@ -72,7 +72,10 @@ private enum CloudOAuthConfiguration {
 
     static var dropboxAppKey: String { value("IDECKCloudDropboxAppKey") }
     static var googleClientID: String { value("IDECKCloudGoogleClientID") }
-    static var googleRedirectURI: String { value("IDECKCloudGoogleRedirectURI") }
+    static var googleRedirectURI: String {
+        let scheme = googleCallbackScheme
+        return scheme.isEmpty ? "" : "\(scheme):/oauth2redirect"
+    }
     static var googleCallbackScheme: String { value("IDECKCloudGoogleCallbackScheme") }
     static var microsoftClientID: String { value("IDECKCloudMicrosoftClientID") }
 
