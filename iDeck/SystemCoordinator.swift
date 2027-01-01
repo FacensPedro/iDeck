@@ -478,6 +478,7 @@ class SystemCoordinator: ObservableObject {
     /// Runs Rockstar's official installer in Windows, as its player would.
     func runRockstarInstaller(_ installer: URL) {
         var profile = WindowsGameProfile(id: "ideck:store-rockstar", title: "Rockstar Games Launcher")
+        profile.arguments = "/s /f"
         profile.keepChildProcessesRunning = true
         launchWindowsExecutable(at: installer, profile: profile, installer: true)
     }
