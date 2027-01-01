@@ -320,8 +320,18 @@ extension SettingsView {
                 .disabled(!cloudStorage.isConfigured(provider) || cloudStorage.connectingProvider != nil)
             }
         }
-        if !cloudStorage.isConfigured(provider) {
-            Text(tr("The iDeck developer must register this provider once and add its public OAuth client ID to the build. iDeck generates the callback URL automatically; users do not need to configure it."))
+        if !cloudStorage.hasBuiltInClientID(provider) && !cloudStorage.isConnected(provider) {
+            TextField(tr("OAuth client ID"), text: Binding(
+                get: { cloudStorage.enteredClientID(provider) },
+                set: { cloudStorage.setClientID($0, for: provider) }))
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            if let redirect = cloudStorage.redirectURIToRegister(provider) {
+                LabeledContent(tr("Redirect URI"), value: redirect)
+                    .font(.caption)
+                    .textSelection(.enabled)
+            }
+            Text(tr("This build has no ID for this provider. Register an app on the provider's developer site and paste its public client ID here, then tap Sign in."))
                 .font(.caption).foregroundStyle(.orange)
         }
     }

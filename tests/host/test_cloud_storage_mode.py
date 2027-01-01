@@ -59,6 +59,13 @@ class CloudStorageModeTests(unittest.TestCase):
         self.assertIn("ideck-dropbox://oauth2redirect", docs)
         self.assertIn("msauth.com.ideck.ideck://auth", docs)
 
+    def test_client_id_can_be_entered_when_the_build_has_none(self):
+        cloud = repo_text("iDeck/CloudStorage.swift")
+        settings = repo_text("iDeck/Presentation/Settings/SettingsView+System.swift")
+        self.assertIn("if !built.isEmpty { return built }", cloud)
+        self.assertIn("cloudStorage.setClientID($0, for: provider)", settings)
+        self.assertIn('return "com.googleusercontent.apps." + client.dropLast(suffix.count)', cloud)
+
 
 if __name__ == "__main__":
     unittest.main()

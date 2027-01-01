@@ -4,6 +4,7 @@
 - Fixed a crash while listing audio devices that closed Bully: Scholarship Edition, Spyro Reignited Trilogy and Borderlands 2 right after launch.
 - Full code checks turned on automatically because of those crashes are turned off again.
 - The Wine log now records far fewer memory allocation lines.
+- Cloud storage: a Dropbox, Google or Microsoft client ID can be pasted in the app to sign in when the build has none.
 - "Delete all logs" now also deletes the crash reports and the records of past launches.
 - Removed the Xbox (Microsoft Store) tab and its Microsoft sign-in.
 - Updated the application version to 0.2.1 (build 201).

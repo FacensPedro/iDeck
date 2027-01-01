@@ -39,7 +39,7 @@ They are public OAuth client identifiers, so they do not need to be stored as se
 
 For a local build, export the same variables before running `scripts/build_ipa.sh`. No client secret should be added to the repository, build variables, or IPA.
 
-When a provider ID is absent, iDeck leaves that provider's sign-in disabled rather than using an invented or shared credential. Once the developer has registered the provider and configured its public ID, no further OAuth setup is required from users.
+When the build has no provider ID, the Cloud storage page has a field to paste one (kept on the device); until then iDeck leaves that provider's sign-in disabled rather than using an invented or shared credential. Once the developer has registered the provider and configured its public ID, no further OAuth setup is required from users.
 
 ## Uninstalling a cloud-installed game
 

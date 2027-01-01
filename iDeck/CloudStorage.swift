@@ -70,14 +70,41 @@ private enum CloudOAuthConfiguration {
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
-    static var dropboxAppKey: String { value("IDECKCloudDropboxAppKey") }
-    static var googleClientID: String { value("IDECKCloudGoogleClientID") }
+    static func infoKey(_ provider: CloudStorageProvider) -> String {
+        switch provider {
+        case .dropbox: return "IDECKCloudDropboxAppKey"
+        case .googleDrive: return "IDECKCloudGoogleClientID"
+        case .oneDrive: return "IDECKCloudMicrosoftClientID"
+        }
+    }
+
+    /// The ID the build carries wins; without one, the ID pasted in Settings.
+    static func storedKey(_ provider: CloudStorageProvider) -> String { "cloud.clientID." + provider.rawValue }
+
+    static func isInBuild(_ provider: CloudStorageProvider) -> Bool { !value(infoKey(provider)).isEmpty }
+
+    private static func identifier(_ provider: CloudStorageProvider) -> String {
+        let built = value(infoKey(provider))
+        if !built.isEmpty { return built }
+        return (UserDefaults.standard.string(forKey: storedKey(provider)) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    static var dropboxAppKey: String { identifier(.dropbox) }
+    static var googleClientID: String { identifier(.googleDrive) }
     static var googleRedirectURI: String {
         let scheme = googleCallbackScheme
         return scheme.isEmpty ? "" : "\(scheme):/oauth2redirect"
     }
-    static var googleCallbackScheme: String { value("IDECKCloudGoogleCallbackScheme") }
-    static var microsoftClientID: String { value("IDECKCloudMicrosoftClientID") }
+    static var googleCallbackScheme: String {
+        // The reversed client ID, as scripts/build_ipa.sh derives it. The sign-in
+        // sheet catches this scheme itself, so a pasted ID needs no Info.plist entry.
+        let suffix = ".apps.googleusercontent.com"
+        let client = googleClientID
+        guard client.hasSuffix(suffix), client.count > suffix.count else { return "" }
+        return "com.googleusercontent.apps." + client.dropLast(suffix.count)
+    }
+    static var microsoftClientID: String { identifier(.oneDrive) }
 
     static func isConfigured(_ provider: CloudStorageProvider) -> Bool {
         switch provider {
@@ -252,6 +279,25 @@ final class CloudStorageManager: ObservableObject {
 
     func isConfigured(_ provider: CloudStorageProvider) -> Bool {
         CloudOAuthConfiguration.isConfigured(provider)
+    }
+
+    func hasBuiltInClientID(_ provider: CloudStorageProvider) -> Bool {
+        CloudOAuthConfiguration.isInBuild(provider)
+    }
+
+    func enteredClientID(_ provider: CloudStorageProvider) -> String {
+        UserDefaults.standard.string(forKey: CloudOAuthConfiguration.storedKey(provider)) ?? ""
+    }
+
+    func setClientID(_ value: String, for provider: CloudStorageProvider) {
+        objectWillChange.send()
+        UserDefaults.standard.set(value.trimmingCharacters(in: .whitespacesAndNewlines),
+                                  forKey: CloudOAuthConfiguration.storedKey(provider))
+    }
+
+    /// The address to register with the provider (Google derives it from the ID).
+    func redirectURIToRegister(_ provider: CloudStorageProvider) -> String? {
+        provider == .googleDrive ? nil : provider.redirectURI
     }
 
     func isConnected(_ provider: CloudStorageProvider) -> Bool {
