@@ -83,3 +83,4 @@ native    .      madeira-pool-warmer-forget.patch
 
 # iDeck: GetClassInfoEx without a menu name pointer must not fault with the USER lock held (DockHost abort)
 native    .      madeira-class-info-null-menu-name.patch
+native    .      madeira-vm-log-limit.patch

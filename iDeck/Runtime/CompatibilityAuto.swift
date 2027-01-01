@@ -151,6 +151,27 @@ enum AutomaticCompatibilityFixes {
         }
     }
 
+    /// Once, for 0.2.1: the audio driver crash ended games with the same log line
+    /// as a real code-writing loop, so full code checks (slower) could be turned on
+    /// for a game that does not need them. Revert what was tried or rejected then.
+    static func forgetCodeCheckTrialsFromAudioCrash() {
+        let done = "compatibility.audioCrashCodeChecksReverted"
+        guard !UserDefaults.standard.bool(forKey: done) else { return }
+        UserDefaults.standard.set(true, forKey: done)
+        var all = states()
+        for (game, var state) in all {
+            if state.pendingTrial == fexCodeWrite || state.failures[fexCodeWrite] != nil
+                || state.rejected.contains(fexCodeWrite) {
+                FullCodeChecksAuto.disable(game)
+                if state.pendingTrial == fexCodeWrite { state.pendingTrial = nil }
+                state.failures.removeValue(forKey: fexCodeWrite)
+                state.rejected.removeAll { $0 == fexCodeWrite }
+                all[game] = state
+            }
+        }
+        save(all)
+    }
+
     /// Judge the previous trial before counting the current run's failure.
     /// Only the same failure can reject a trial; unrelated crashes do not.
     static func completeSession(game: String, crashed: Bool, fingerprint: String?) {

@@ -1,0 +1,24 @@
+diff --git a/build/ntdll-unix/virtual_ios.c b/build/ntdll-unix/virtual_ios.c
+index be538ff..7d4e5c8 100644
+--- a/build/ntdll-unix/virtual_ios.c
++++ b/build/ntdll-unix/virtual_ios.c
+@@ -38834,7 +38834,7 @@ static void ios_vm_note_alloc( void *base, SIZE_T size, ULONG type, ULONG protec
+     if (log_all < 0) { const char *e = getenv( "MADEIRA_VALLOC_LOG_ALL" ); log_all = e && e[0] == '1'; }
+     if (!log_all && !covers && is_wow64()) return;
+     if (b < 0x100000000ull && !viol && !zbits) return;
+-    if (covers || (special && (log_all || special_logged < 200)) || (!special && ios_vm_alloc_logged < 3000))
++    if (covers || (special && (log_all || special_logged < 200)) || (!special && ios_vm_alloc_logged < (log_all ? 3000 : 200)))
+     {
+         if (special && !covers && ++special_logged == 200)
+             dprintf( 2, "[valloc] limited/violating allocations: first 200 logged, the rest are not "
+@@ -38857,7 +38857,9 @@ static void ios_vm_note_free( void *base, SIZE_T size, ULONG type )
+     UINT64 b = (UINT64)(ULONG_PTR)base, w = ios_vm_watch();
+     int hits = (w && b <= w && (size == 0 || w < b + size));
+     if (b < 0x100000000ull) return;
+-    if (hits || ios_vm_free_logged < 3000)
++    static int free_limit;
++    if (!free_limit) { const char *e = getenv( "MADEIRA_VALLOC_LOG_ALL" ); free_limit = e && e[0] == '1' ? 3000 : 200; }
++    if (hits || ios_vm_free_logged < free_limit)
+     {
+         ios_vm_free_logged++;
+         dprintf( 2, "[vfree] ml842 %s base=0x%llx size=0x%llx type=0x%x tid=%04x\n",

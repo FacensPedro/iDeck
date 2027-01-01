@@ -213,6 +213,19 @@ if [[ "$REBUILD" == "1" ]]; then
     }
     install -m 644 "$output" "$MD/app/Madeira/arm64ec-windows/$module.dll"
   done
+  # Madeira commits prebuilt x64 and ARM64 copies of mmdevapi.dll that are older
+  # than its pinned Wine: they number the audio driver calls from the third one on
+  # differently from the iOS driver, so listing the audio devices called
+  # main_loop_stop, read an uninitialised list and crashed the program
+  # (DockHost, exit code 1, before Bully, Spyro or Borderlands 2 started).
+  # Build both from the pinned tree, like the i386 farm.
+  JOBS="$(sysctl -n hw.ncpu)" bash "$MD/build/wine-pe/build-modules.sh" mmdevapi
+  PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:$PATH" \
+    make -C "$MD/wine/build-macos" -j"$(sysctl -n hw.ncpu)" dlls/mmdevapi/aarch64-windows/mmdevapi.dll
+  MMDEVAPI="$MD/wine/build-macos/dlls/mmdevapi/aarch64-windows/mmdevapi.dll"
+  [[ -s "$MMDEVAPI" ]] || { echo "ERROR: ARM64 mmdevapi.dll was not built." >&2; exit 2; }
+  "$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin/aarch64-w64-mingw32-strip" --strip-debug \
+    -o "$MD/app/Madeira/aarch64-windows/mmdevapi.dll" "$MMDEVAPI"
   # Steam installscript.vdf runs through the genuine Wine command interpreter.
   # The upstream aarch64-windows/cmd.exe is ARM64, not an x64/ARM64EC
   # executable usable by iDeck's Windows launcher. Build it from the pinned

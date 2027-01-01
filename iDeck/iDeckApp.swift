@@ -34,6 +34,7 @@ struct iDeckApp: App {
         // an OS termination, force quit, restart or power interruption.
         // Report the interruption, never assume Jetsam or discard game files.
         let diagnostics = UserDefaults.standard
+        AutomaticCompatibilityFixes.forgetCodeCheckTrialsFromAudioCrash()
         FullCodeChecksAuto.checkAfterAppRestart(sessionWasRunning: SystemCoordinator.SessionOutcome.isRunning)
         MemoryGuard.checkAfterAppRestart(sessionWasRunning: SystemCoordinator.SessionOutcome.isRunning)
         SystemCoordinator.SessionOutcome.noteAppRestart()
