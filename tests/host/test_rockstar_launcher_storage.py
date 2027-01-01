@@ -17,7 +17,7 @@ class RockstarLauncherStorageTests(unittest.TestCase):
 
         self.assertIn('appendingPathComponent("drive_c", isDirectory: true)', prepare)
         self.assertIn("appendingPathComponent(installFolder, isDirectory: true)", prepare)
-        self.assertIn("return writeRegistry(prefix: prefix)", prepare)
+        self.assertNotIn("writeRegistry(", prepare)
         self.assertIn('name: "InstallFolder"', registry)
         self.assertIn(r'"Software\\Rockstar Games\\Launcher"', registry)
         self.assertIn(r'"Software\\Wow6432Node\\Rockstar Games\\Launcher"', registry)
