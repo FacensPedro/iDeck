@@ -1,7 +1,7 @@
 diff --git a/dlls/ntdll/unix/file.c b/dlls/ntdll/unix/file.c
 --- a/dlls/ntdll/unix/file.c
 +++ b/dlls/ntdll/unix/file.c
-@@ -2541,27 +2541,36 @@
+@@ -2541,29 +2541,37 @@
  #ifdef __APPLE__
  static LONGLONG get_free_bytes_for_important_data(int fd)
  {
