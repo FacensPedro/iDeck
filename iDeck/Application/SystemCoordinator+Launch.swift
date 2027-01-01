@@ -209,6 +209,9 @@ extension SystemCoordinator {
                         return
                     }
                     let prefix = URL(fileURLWithPath: mountPath, isDirectory: true)
+                    if profile?.id == "ideck:store-rockstar" {
+                        _ = RockstarLauncher.prepareInstaller(prefix: prefix)
+                    }
                     if self.prepareVisualCRuntimeIfNeeded(prefix: prefix, executable: destination, resume: { [weak self] in
                         self?.launchWindowsExecutable(at: destination, profile: profile, installer: installerSession)
                     }) { return }
