@@ -127,7 +127,7 @@ if [[ -n "${IDECK_CLOUD_GOOGLE_CLIENT_ID:-}" ]]; then
     echo "ERROR: IDECK_CLOUD_GOOGLE_CLIENT_ID is not a valid Google OAuth client ID." >&2
     exit 2
   fi
-  EXTRA_XCODE_SETTINGS+=
+  EXTRA_XCODE_SETTINGS+=(
     "IDECKCloudGoogleClientID=$GOOGLE_CLIENT_ID"
     "IDECKCloudGoogleCallbackScheme=$GOOGLE_CALLBACK_SCHEME"
   )
