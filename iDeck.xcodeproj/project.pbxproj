@@ -1891,8 +1891,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IDECKCloudDropboxAppKey = "";
 				IDECKCloudGoogleClientID = "";
-				IDECKCloudGoogleRedirectURI = "com.googleusercontent.apps.ideck:/oauth2redirect";
-				IDECKCloudGoogleCallbackScheme = "com.googleusercontent.apps.ideck";
+				IDECKCloudGoogleCallbackScheme = "";
 				IDECKCloudMicrosoftClientID = "";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -1935,8 +1934,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IDECKCloudDropboxAppKey = "";
 				IDECKCloudGoogleClientID = "";
-				IDECKCloudGoogleRedirectURI = "com.googleusercontent.apps.ideck:/oauth2redirect";
-				IDECKCloudGoogleCallbackScheme = "com.googleusercontent.apps.ideck";
+				IDECKCloudGoogleCallbackScheme = "";
 				IDECKCloudMicrosoftClientID = "";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
