@@ -321,7 +321,7 @@ extension SettingsView {
             }
         }
         if !cloudStorage.isConfigured(provider) {
-            Text(tr("This provider needs its public OAuth client ID and redirect URI configured by the iDeck developer before sign-in can be enabled."))
+            Text(tr("The iDeck developer must register this provider once and add its public OAuth client ID to the build. iDeck generates the callback URL automatically; users do not need to configure it."))
                 .font(.caption).foregroundStyle(.orange)
         }
     }
