@@ -27,6 +27,9 @@ class RockstarLauncherStorageTests(unittest.TestCase):
         self.assertIn('profile?.id == "ideck:store-rockstar"', preflight)
         self.assertIn("RockstarLauncher.prepareInstaller(prefix: prefix)", preflight)
 
+        installer = system.split("func runRockstarInstaller", 1)[1].split("func launchSteamGame", 1)[0]
+        self.assertIn('profile.arguments = "/s /f"', installer)
+
     def test_wine_uses_normal_ios_volume_capacity_when_important_capacity_is_zero(self):
         patch = read("patches/wine-ios-volume-capacity-fallback.patch")
         series = read("patches/series.txt")
