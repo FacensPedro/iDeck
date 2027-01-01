@@ -717,6 +717,9 @@ enum RockstarLauncher {
     /// Prepares the launcher's normal C: destination before its official installer opens.
     /// The installer reads this registry value; the directory already exists when the
     /// destination picker appears, so it never needs to choose an unavailable volume.
+    /// Prepares the launcher's normal C: destination before its official installer opens.
+    /// The installer reads this registry value; the directory already exists when the
+    /// destination picker appears, so it can use the iDeck device volume.
     @discardableResult
     static func prepareInstaller(prefix: URL = MadeiraDock.prefix) -> Bool {
         guard wine_process_is_running() == 0, wineserver_is_running() == 0 else { return false }
@@ -725,26 +728,27 @@ enum RockstarLauncher {
         do {
             try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
         } catch {
-            AppLog.record("[rockstar-launcher] default install folder could not be prepared: \\(error.localizedDescription)")
+            AppLog.record("[rockstar-launcher] default install folder could not be prepared: \(error.localizedDescription)")
             return false
         }
         return writeRegistry(prefix: prefix)
     }
 
-    /// Where Rockstar's games look for the launcher. Written while no session runs.
+    /// Where Rockstar's games and the installer look for the launcher.
+    /// Also called before the official installer starts to preselect C:.
     @discardableResult
     static func writeRegistry(prefix: URL = MadeiraDock.prefix) -> Bool {
         guard wine_process_is_running() == 0, wineserver_is_running() == 0 else { return false }
-        let folder = "C:\\\\" + installFolder.replacingOccurrences(of: "/", with: "\\\\")
-        let values = ["Software\\\\Rockstar Games\\\\Launcher", "Software\\\\Wow6432Node\\\\Rockstar Games\\\\Launcher"].map {
+        let folder = "C:\\" + installFolder.replacingOccurrences(of: "/", with: "\\")
+        let values = ["Software\\Rockstar Games\\Launcher", "Software\\Wow6432Node\\Rockstar Games\\Launcher"].map {
             SteamInstallValue(hive: .machine, key: $0, name: "InstallFolder", data: .string(folder), followsInstall: true)
         }
         do {
             let changed = try EARegistry.write(values, prefix: prefix)
-            if changed > 0 { AppLog.record("[rockstar-launcher] registry line(s) written: \\(changed)") }
+            if changed > 0 { AppLog.record("[rockstar-launcher] registry line(s) written: \(changed)") }
             return true
         } catch {
-            AppLog.record("[rockstar-launcher] registry not written: \\(error.localizedDescription)")
+            AppLog.record("[rockstar-launcher] registry not written: \(error.localizedDescription)")
             return false
         }
     }
