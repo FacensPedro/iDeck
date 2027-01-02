@@ -47,7 +47,7 @@ With the frameworks Madeira's native runtime links: 37 of 58 (63.8%). The first 
 | Graphics | OpenGLES | 2.0 | public, deprecated | no | 0 | Madeira | - | indirect |
 | Graphics | QuartzCore | 2.0 | public (Core Animation) | yes | 2 | iDeck + Madeira | 3 | direct |
 | Interface | SwiftUI | 13.0 | public | yes | 57 | iDeck | 18 | direct |
-| Interface | UIKit | 2.0 | public | yes | 40 | iDeck | 18 | direct |
+| Interface | UIKit | 2.0 | public | yes | 40 | iDeck | 20 | direct |
 | Network | CFNetwork | 2.0 | public | no | 0 | none | - | not applicable |
 | Network | GameKit | 3.0 | public | no | 0 | none | - | not applicable |
 | Network | MultipeerConnectivity | 7.0 | public | no | 0 | none | - | not applicable |
@@ -130,7 +130,7 @@ With the frameworks Madeira's native runtime links: 37 of 58 (63.8%). The first 
 | Metal | 3 | MTLCreateSystemDefaultDevice, MTLDevice, MTLGPUFamilyApple7 |
 | QuartzCore | 3 | CAMetalLayer, CADisplayLink, CAFrameRateRange |
 | SwiftUI | 18 | View, Text, Button, State, VStack |
-| UIKit | 18 | UIKit, UIApplication, UIImage, UIView, UIDevice |
+| UIKit | 20 | UIKit, UIApplication, UIImage, UIView, UITouch |
 | Network | 6 | NWConnection, NWEndpoint, NWParameters, NWPathMonitor, NWProtocolIP |
 | AuthenticationServices | 4 | ASWebAuthenticationSession, ASPresentationAnchor, ASWebAuthenticationPresentationContextProviding, ASWebAuthenticationSessionError |
 | CommonCrypto | 9 | CC_LONG, CC_SHA1_DIGEST_LENGTH, CCCrypt, CC_SHA1, CC_SHA1_CTX |

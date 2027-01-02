@@ -6,6 +6,7 @@
 - The Wine log now records far fewer memory allocation lines.
 - Fixed Steam not signing in online: Windows cryptography failed, so Steam's certificates could not be verified.
 - Fixed Borderlands 2 stopping because Windows' service manager could not be started.
+- On-screen controller: A, B, X, Y, the D-pad and the triggers now read touches directly, to remove the delay before a press registers.
 - "Delete all logs" now also deletes the crash reports and the records of past launches.
 - Removed the Xbox (Microsoft Store) tab and its Microsoft sign-in.
 - Updated the application version to 0.2.1 (build 201).

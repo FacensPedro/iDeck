@@ -6,6 +6,7 @@
 
 import SwiftUI
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 enum VirtualXboxController {
     /// Settings › Controls and the in-game settings sheet.
@@ -155,12 +156,21 @@ struct VirtualXboxControllerOverlay: UIViewRepresentable {
             NotificationCenter.default.addObserver(self, selector: #selector(resume),
                                                    name: UIApplication.didBecomeActiveNotification, object: nil)
         }
+        /// The window's own recognisers (iOS watching for its swipes near the edges,
+        /// where the pad sits) may hold a touch back before the controls see it.
+        private func releaseHeldTouches(in window: UIWindow) {
+            for recognizer in window.gestureRecognizers ?? [] {
+                recognizer.delaysTouchesBegan = false
+                recognizer.delaysTouchesEnded = false
+            }
+        }
         /// Back from another app or from the lock screen: nothing is held any more, the
         /// native pad is on, and the controls are above the game again.
         @objc private func resume() {
             VirtualPadState.shared.reset()
             ideck_touch_gamepad_set_enabled(1)
             window?.bringSubviewToFront(container)
+            if let window { releaseHeldTouches(in: window) }
             setNeedsLayout()
             SteamLog.event("[pad] on-screen controller resumed: \(VirtualPadState.shared.regions.count) controls")
         }
@@ -174,6 +184,7 @@ struct VirtualXboxControllerOverlay: UIViewRepresentable {
             }
             window.addSubview(container)
             window.bringSubviewToFront(container)
+            releaseHeldTouches(in: window)
             setNeedsLayout()
         }
         override func layoutSubviews() {
@@ -509,6 +520,61 @@ private struct PadActionButton: View {
     }
 }
 
+/// Reports a finger on a control the moment it lands: where it is, then nil when it
+/// lifts or the touch is cancelled. A recogniser gets the touch without waiting
+/// for SwiftUI's or the system's other gestures.
+private struct PadTouch: UIViewRepresentable {
+    let change: @MainActor (CGPoint?) -> Void
+
+    final class Recognizer: UIGestureRecognizer {
+        var change: (@MainActor (CGPoint?) -> Void)?
+        private var finger: UITouch?
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard finger == nil, let touch = touches.first else { return }
+            finger = touch
+            state = .began
+            change?(touch.location(in: view))
+        }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let finger, touches.contains(finger) else { return }
+            state = .changed
+            change?(finger.location(in: view))
+        }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { lift(touches, .ended) }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { lift(touches, .cancelled) }
+        private func lift(_ touches: Set<UITouch>, _ end: UIGestureRecognizer.State) {
+            guard let finger, touches.contains(finger) else { return }
+            self.finger = nil
+            state = end
+            change?(nil)
+        }
+        override func reset() {
+            super.reset()
+            if finger != nil { finger = nil; change?(nil) }
+        }
+        override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+        override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+    }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.backgroundColor = .clear
+        view.isMultipleTouchEnabled = true
+        let recognizer = Recognizer(target: nil, action: nil)
+        recognizer.cancelsTouchesInView = false
+        recognizer.delaysTouchesBegan = false
+        recognizer.delaysTouchesEnded = false
+        recognizer.change = change
+        view.addGestureRecognizer(recognizer)
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        (view.gestureRecognizers?.first as? Recognizer)?.change = change
+    }
+}
+
 /// A held button: down while a finger is on it.
 private struct PadButton: View {
     var title: String? = nil
@@ -519,7 +585,7 @@ private struct PadButton: View {
     let pad: VirtualPadState
     var width: CGFloat
     var height: CGFloat
-    @GestureState private var down = false
+    @State private var down = false
 
     var body: some View {
         let pressed = down
@@ -542,12 +608,10 @@ private struct PadButton: View {
         .frame(width: width, height: height)
         .contentShape(Capsule())
         .padRegion("button-\(bit)")
-        .gesture(DragGesture(minimumDistance: 0)
-            .updating($down) { _, state, _ in state = true }
-            .onChanged { _ in pad.set(bit, true) }
-            .onEnded { _ in pad.set(bit, false) })
-        // A cancelled touch ends without onEnded.
-        .onChange(of: down) { _, isDown in if !isDown { pad.set(bit, false) } }
+        .overlay(PadTouch { point in
+            down = point != nil
+            pad.set(bit, point != nil)
+        })
         .accessibilityLabel(title ?? symbol ?? "")
     }
 }
@@ -557,7 +621,7 @@ private struct TriggerButton: View {
     let pad: VirtualPadState
     let left: Bool
     let unit: CGFloat
-    @GestureState private var down = false
+    @State private var down = false
 
     var body: some View {
         ZStack {
@@ -569,11 +633,10 @@ private struct TriggerButton: View {
         .frame(width: unit * 1.6, height: unit * 0.7)
         .contentShape(Rectangle())
         .padRegion(left ? "lt" : "rt")
-        .gesture(DragGesture(minimumDistance: 0)
-            .updating($down) { _, state, _ in state = true }
-            .onChanged { _ in pad.setTrigger(left: left, true) }
-            .onEnded { _ in pad.setTrigger(left: left, false) })
-        .onChange(of: down) { _, isDown in if !isDown { pad.setTrigger(left: left, false) } }
+        .overlay(PadTouch { point in
+            down = point != nil
+            pad.setTrigger(left: left, point != nil)
+        })
         .accessibilityLabel(title)
     }
 }
@@ -639,9 +702,9 @@ private struct DPad: View {
         .frame(width: size, height: size)
         .contentShape(Rectangle())
         .padRegion("dpad")
-        .gesture(DragGesture(minimumDistance: 0)
-            .onChanged { value in
-                let dx = value.location.x - size / 2, dy = value.location.y - size / 2
+        .overlay(PadTouch { point in
+                guard let point else { apply(0); return }
+                let dx = point.x - size / 2, dy = point.y - size / 2
                 var bits: UInt16 = 0
                 let dead = size * 0.12
                 if dx < -dead { bits |= VirtualXboxController.dpadLeft }
@@ -649,8 +712,7 @@ private struct DPad: View {
                 if dy < -dead { bits |= VirtualXboxController.dpadUp }
                 if dy > dead { bits |= VirtualXboxController.dpadDown }
                 apply(bits)
-            }
-            .onEnded { _ in apply(0) })
+        })
         .accessibilityLabel(tr("D-pad"))
     }
 

@@ -69,8 +69,12 @@ class PadQuickTapTests(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parents[2]
         pad = (root / "iDeck/Presentation/Session/VirtualXboxController.swift").read_text()
         self.assertIn("minimumHold: TimeInterval = 0.2", pad)
-        self.assertIn(".onChanged { _ in pad.set(bit, true) }", pad)
-        self.assertIn(".onChanged { _ in pad.setTrigger(left: left, true) }", pad)
+        # Buttons, triggers and D-pad read the touch itself, not a SwiftUI drag.
+        self.assertIn("pad.set(bit, point != nil)", pad)
+        self.assertIn("pad.setTrigger(left: left, point != nil)", pad)
+        self.assertEqual(pad.count(".overlay(PadTouch {"), 3)
+        self.assertIn("import UIKit.UIGestureRecognizerSubclass", pad)
+        self.assertIn("recognizer.delaysTouchesBegan = false", pad)
         session = (root / "iDeck/GameSessionView.swift").read_text()
         self.assertIn(".defersSystemGestures(on: .all)", session)
 

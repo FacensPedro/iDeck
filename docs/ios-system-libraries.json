@@ -775,7 +775,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 18,
+      "api_symbols": 20,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -794,7 +794,7 @@
         "UIApplication",
         "UIImage",
         "UIView",
-        "UIDevice"
+        "UITouch"
       ],
       "used": true,
       "used_via": "iDeck"
