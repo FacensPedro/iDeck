@@ -775,7 +775,7 @@
       "used_via": "iDeck"
     },
     {
-      "api_symbols": 20,
+      "api_symbols": 22,
       "audit": "direct",
       "audit_note": "",
       "examples": [
@@ -783,7 +783,7 @@
         "iDeck/Application/SystemCoordinator+JIT.swift",
         "iDeck/Application/SystemCoordinator+Launch.swift"
       ],
-      "files": 40,
+      "files": 41,
       "framework": "UIKit",
       "group": "Interface",
       "linked_by_madeira": false,

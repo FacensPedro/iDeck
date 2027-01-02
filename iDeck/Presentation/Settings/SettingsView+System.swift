@@ -2,6 +2,7 @@
 // Split from SettingsView.swift (iDeck 3.0 architecture).
 
 import SwiftUI
+import UIKit
 
 extension SettingsView {
     var jitPage: some View {
@@ -289,6 +290,8 @@ extension SettingsView {
                     Text(error).font(.footnote).foregroundStyle(.orange)
                 }
             }
+
+            CloudGameCopySection()
         }
         .fileImporter(isPresented: $isCloudFolderPickerPresented, allowedContentTypes: [.folder]) { result in
             switch result {
@@ -537,5 +540,115 @@ private struct WineGeckoRow: View {
     private func refresh() async {
         let prefix = MadeiraDock.prefix
         ready = await Task.detached { WineGeckoRuntime.cached(prefix: prefix) }.value
+    }
+}
+
+/// Google Drive, and others like it, do not let an app pick their folder, but they
+/// do receive what Files copies to them. This hands an installed game to the Files
+/// export picker, as its folder or as one .zip for a provider that refuses folders.
+private struct CloudGameCopySection: View {
+    private struct Game: Identifiable {
+        let url: URL
+        let store: String
+        var id: String { url.path }
+        var name: String { url.lastPathComponent }
+    }
+    private struct Export: Identifiable {
+        let url: URL
+        var id: String { url.path }
+    }
+
+    @State private var games: [Game] = []
+    @State private var export: Export?
+    @State private var packing = false
+    @State private var failure: String?
+
+    private static var zipFolder: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("CloudExport", isDirectory: true)
+    }
+
+    var body: some View {
+        Section {
+            if games.isEmpty {
+                Text(tr("No installed games to copy.")).font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(games) { game in
+                Menu {
+                    Button(tr("Send folder")) { export = Export(url: game.url.resolvingSymlinksInPath()) }
+                    Button(tr("Send as .zip")) { pack(game) }
+                } label: {
+                    LabeledContent(game.name, value: game.store)
+                }
+                .disabled(packing)
+            }
+            if packing {
+                ProgressView(tr("Creating the .zip file…"))
+            }
+            if let failure {
+                Text(failure).font(.footnote).foregroundStyle(.orange)
+            }
+        } header: {
+            Text(tr("Copy a game to the cloud"))
+        } footer: {
+            Text(tr("Works without signing in: choose Google Drive or another service in Files to receive a copy. The game stays on the device. A .zip needs free space as large as the game."))
+        }
+        .onAppear(perform: load)
+        .sheet(item: $export, onDismiss: { try? FileManager.default.removeItem(at: Self.zipFolder) }) { item in
+            ExportPicker(url: item.url).ignoresSafeArea()
+        }
+    }
+
+    private func load() {
+        let drive = MadeiraDock.drive
+        let roots = [("Steam", SteamInstallPaths.common(drive: drive)),
+                     ("Epic", drive.appendingPathComponent("Program Files/Epic Games", isDirectory: true)),
+                     ("GOG", drive.appendingPathComponent("GOG Games", isDirectory: true))]
+        games = roots.flatMap { store, root in
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
+            return names.filter { !$0.hasPrefix(".") }.sorted().compactMap { name -> Game? in
+                let url = root.appendingPathComponent(name, isDirectory: true)
+                var isFolder: ObjCBool = false
+                // Follows the link of a game installed on another drive.
+                guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder),
+                      isFolder.boolValue else { return nil }
+                return Game(url: url, store: store)
+            }
+        }
+    }
+
+    private func pack(_ game: Game) {
+        packing = true
+        failure = nil
+        let source = game.url.resolvingSymlinksInPath()
+        let folder = Self.zipFolder
+        let target = folder.appendingPathComponent(game.name + ".zip")
+        Task {
+            let problem = await Task.detached { () -> String? in
+                var coordinationError: NSError?
+                var moveError: Error?
+                // Reading a folder "for uploading" gives a .zip that lives only in this block.
+                NSFileCoordinator().coordinate(readingItemAt: source, options: .forUploading,
+                                               error: &coordinationError) { zip in
+                    do {
+                        try? FileManager.default.removeItem(at: folder)
+                        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                        try FileManager.default.moveItem(at: zip, to: target)
+                    } catch {
+                        moveError = error
+                    }
+                }
+                return (coordinationError ?? moveError)?.localizedDescription
+            }.value
+            packing = false
+            if let problem { failure = problem } else { export = Export(url: target) }
+        }
+    }
+
+    private struct ExportPicker: UIViewControllerRepresentable {
+        let url: URL
+        func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+            UIDocumentPickerViewController(forExporting: [url], asCopy: true)
+        }
+        func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
     }
 }

@@ -11,6 +11,8 @@ The app offers mutually exclusive download modes:
 
 Only one cloud provider is selected at a time. The folder chosen in the iOS Files picker is stored as a security-scoped bookmark and linked into the game's Windows installation path. The managed installers covered by this change are Steam, Epic Games and GOG. A game already installed locally must be moved or reinstalled while cloud mode is active before it can be updated or receive DLC there.
 
+Such a provider can still receive a copy of an installed game: Settings › Cloud storage › Copy a game to the cloud opens the Files export picker with the game folder, or a .zip of it. The game stays on the device.
+
 ## Account sign-in
 
 Dropbox, Google Drive and OneDrive use OAuth authorization-code flow with PKCE. Access and refresh tokens are stored in the iOS Keychain; iDeck never collects provider passwords or embeds a client secret.
