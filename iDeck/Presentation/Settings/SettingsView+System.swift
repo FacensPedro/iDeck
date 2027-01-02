@@ -241,7 +241,7 @@ extension SettingsView {
                 .pickerStyle(.segmented)
 
                 if cloudStorage.downloadMode == .device {
-                    Text(tr("Cloud account sign-in and destination selection are available only when cloud-download mode is active. Device and cloud modes are mutually exclusive."))
+                    Text(tr("Choosing a cloud folder is available only when cloud-download mode is active. Device and cloud modes are mutually exclusive."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
@@ -250,15 +250,24 @@ extension SettingsView {
                             Label(provider.title, systemImage: provider.symbol).tag(provider)
                         }
                     }
-                    cloudProviderAccountSection(cloudStorage.selectedProvider)
+                    Text(cloudStorage.selectedProvider.isAppInstalled
+                         ? tr("The %@ app is installed. Choose its folder once; iDeck remembers it and needs no sign-in here.",
+                              cloudStorage.selectedProvider.title)
+                         : tr("Install the %@ app and sign in to it, then choose its folder.",
+                              cloudStorage.selectedProvider.title))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    // Optional account sign-in, only in builds that carry a client ID.
+                    if cloudStorage.isConfigured(cloudStorage.selectedProvider) ||
+                        cloudStorage.isConnected(cloudStorage.selectedProvider) {
+                        cloudProviderAccountSection(cloudStorage.selectedProvider)
+                    }
 
                     Button {
                         isCloudFolderPickerPresented = true
                     } label: {
                         Label(tr("Choose destination folder"), systemImage: "folder.badge.plus")
                     }
-                    .disabled(!cloudStorage.isConfigured(cloudStorage.selectedProvider) ||
-                              !cloudStorage.isConnected(cloudStorage.selectedProvider))
 
                     if let folder = cloudStorage.cloudFolderName(cloudStorage.selectedProvider) {
                         LabeledContent(tr("Upload destination"), value: folder)
@@ -320,18 +329,8 @@ extension SettingsView {
                 .disabled(!cloudStorage.isConfigured(provider) || cloudStorage.connectingProvider != nil)
             }
         }
-        if !cloudStorage.hasBuiltInClientID(provider) && !cloudStorage.isConnected(provider) {
-            TextField(tr("OAuth client ID"), text: Binding(
-                get: { cloudStorage.enteredClientID(provider) },
-                set: { cloudStorage.setClientID($0, for: provider) }))
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            if let redirect = cloudStorage.redirectURIToRegister(provider) {
-                LabeledContent(tr("Redirect URI"), value: redirect)
-                    .font(.caption)
-                    .textSelection(.enabled)
-            }
-            Text(tr("This build has no ID for this provider. Register an app on the provider's developer site and paste its public client ID here, then tap Sign in."))
+        if !cloudStorage.isConfigured(provider) {
+            Text(tr("The iDeck developer must register this provider once and add its public OAuth client ID to the build. iDeck generates the callback URL automatically; users do not need to configure it."))
                 .font(.caption).foregroundStyle(.orange)
         }
     }

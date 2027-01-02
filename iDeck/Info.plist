@@ -52,6 +52,9 @@
         <string>stikdebug</string>
         <string>stikjit</string>
         <string>localdevvpn</string>
+        <string>dbapi-2</string>
+        <string>googledrive</string>
+        <string>ms-onedrive</string>
     </array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
