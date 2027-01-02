@@ -1,0 +1,48 @@
+diff --git a/dlls/ntdll/unix/file.c b/dlls/ntdll/unix/file.c
+--- a/dlls/ntdll/unix/file.c
++++ b/dlls/ntdll/unix/file.c
+@@ -2540,28 +2540,36 @@
+ #ifdef __APPLE__
+ static LONGLONG get_free_bytes_for_important_data(int fd)
+ {
+     CFURLRef url = NULL;
+     CFNumberRef num = NULL;
+     char *path = NULL;
+-    LONGLONG space = -1;
++    LONGLONG important_space = -1, available_space = -1, space = -1;
+ 
+     if (!(path = malloc( MAXPATHLEN ))) goto done;
+     if (fcntl( fd, F_GETPATH, path ) == -1) goto done;
+     if (!(url = CFURLCreateFromFileSystemRepresentation( NULL, (UInt8 *)path, strlen(path), false ))) goto done;
+-    if (!CFURLCopyResourcePropertyForKey( url, kCFURLVolumeAvailableCapacityForImportantUsageKey, &num, NULL )) goto done;
+-    CFNumberGetValue( num, kCFNumberLongLongType, &space );
+-    if (space == 0)
++    if (CFURLCopyResourcePropertyForKey( url, kCFURLVolumeAvailableCapacityForImportantUsageKey, &num, NULL ) && num)
+     {
+-        /* It's unlikely that a writeable disk has exactly 0 free bytes. This
+-         * probably means the disk is read-only, or is not APFS. Fall back to
+-         * statfs. */
+-        space = -1;
++        if (!CFNumberGetValue( num, kCFNumberLongLongType, &important_space )) important_space = -1;
++        CFRelease( num );
++        num = NULL;
+     }
++    if (CFURLCopyResourcePropertyForKey( url, kCFURLVolumeAvailableCapacityKey, &num, NULL ) && num)
++    {
++        if (!CFNumberGetValue( num, kCFNumberLongLongType, &available_space )) available_space = -1;
++        CFRelease( num );
++        num = NULL;
++    }
++    /* iOS can report zero important-use capacity for an app container while
++     * ordinary volume capacity still reports writable device storage. Match
++     * Foundation's Storage & Downloads view and report the larger value. */
++    space = important_space > available_space ? important_space : available_space;
++    if (space <= 0) space = -1;
+ 
+ done:
+     free( path );
+     if (url) CFRelease( url );
+     if (num) CFRelease( num );
+     return space;
+ }
+ #endif

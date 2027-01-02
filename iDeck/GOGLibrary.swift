@@ -357,4 +357,4 @@ final class GOGByteCounter: @unchecked Sendable {
 
 // MARK: - Store
 
-enum GameStore { case steam, gog, epic, ea, ubisoft, xbox }
+enum GameStore { case steam, gog, epic, ea, ubisoft }

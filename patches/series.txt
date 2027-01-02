@@ -34,6 +34,8 @@ wine      wine   wine-wow64-callback-return-no-unwind.patch
 wine      wine   wine-arm64ec-wow64-direct-exceptions.patch
 # iDeck 3.4: WcsCreateIccProfile (Qt 6's window plugin calls it; a stub killed DuckStation).
 wine      wine   wine-mscms-wcs-create-icc-profile.patch
+# iDeck: use the actual available iOS volume capacity when important-use capacity is zero.
+wine      wine   wine-ios-volume-capacity-fallback.patch
 
 # DXMT's iOS cache/sync work, then the upstream backports (before the VC++ overlay,
 # which edits the same bridge file)
@@ -78,3 +80,7 @@ native    .      madeira-installer-click-delivery.patch
 
 # iDeck: the pool warmer stops before the app frees the JIT pool (SEGV at the RW base after a session)
 native    .      madeira-pool-warmer-forget.patch
+
+# iDeck: GetClassInfoEx without a menu name pointer must not fault with the USER lock held (DockHost abort)
+native    .      madeira-class-info-null-menu-name.patch
+native    .      madeira-vm-log-limit.patch

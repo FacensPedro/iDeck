@@ -109,8 +109,7 @@ extension WindowsWorkspaceView {
     }
 
     func storeImage(_ store: GameStore) -> Image {
-        if store == .xbox { return Image(systemName: storeAsset(store)) }
-        return Image(storeAsset(store))
+        Image(storeAsset(store))
             .renderingMode(store == .steam || store == .ea || store == .ubisoft ? .original : .template)
     }
 
@@ -121,8 +120,6 @@ extension WindowsWorkspaceView {
         case .epic: return "StoreBadgeEpic"
         case .ubisoft: return "StoreBadgeUbisoft"
         case .ea: return "StoreBadgeEA"
-        // Apple's own SF Symbol, not an asset.
-        case .xbox: return "xbox.logo"
         }
     }
 
@@ -133,7 +130,6 @@ extension WindowsWorkspaceView {
         case .store(.epic): return "Epic Games"
         case .store(.ea): return "EA app"
         case .store(.ubisoft): return "Ubisoft Connect"
-        case .store(.xbox): return "Xbox"
         case .steam(let id): return steamLibrary.games.first { $0.appID == id }?.name ?? "Steam"
         case .gog(let id): return gogLibrary.installed[id]?.name ?? "GOG"
         case .gogInstalling(let id): return gogLibrary.games.first { $0.id == id }?.title ?? "GOG"
@@ -181,7 +177,7 @@ extension WindowsWorkspaceView {
     @ViewBuilder
     private func storePage(_ store: GameStore) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            if store != .xbox && (store != .ubisoft || ubisoftClientInstalled || ubisoftSignedIn) && (store != .ea || eaLibrary.signedIn) {
+            if (store != .ubisoft || ubisoftClientInstalled || ubisoftSignedIn) && (store != .ea || eaLibrary.signedIn) {
             HStack(spacing: 10) {
                 searchField
                 Button { refreshAllLibraries() } label: {
@@ -249,8 +245,6 @@ extension WindowsWorkspaceView {
                     ubisoftClientInstalled = installed
                     if installed || UbisoftSavedSession.load() != nil { ubisoftLibrary.refresh() }
                 }
-            case .xbox:
-                XboxStoreView()
             case .ea:
                 if eaLibrary.signedIn {
                     storeGrid(loading: eaLibrary.refreshing, error: eaLibrary.error,

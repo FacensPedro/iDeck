@@ -85,7 +85,7 @@ extension WindowsWorkspaceView {
         VStack(alignment: .leading, spacing: 18) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach([GameStore.steam, .gog, .epic, .ea, .ubisoft, .xbox], id: \.self) { store in
+                    ForEach([GameStore.steam, .gog, .epic, .ea, .ubisoft], id: \.self) { store in
                         storeButton(store)
                     }
                 }

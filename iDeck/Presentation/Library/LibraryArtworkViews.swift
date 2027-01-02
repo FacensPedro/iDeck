@@ -235,7 +235,7 @@ struct SteamDLCArtworkView: View {
 /// One tile of the top shelf: a store, or a game that is installed or installing.
 enum ShelfItem: Hashable {
     static func storeKey(_ store: GameStore) -> String {
-        switch store { case .steam: "steam"; case .gog: "gog"; case .epic: "epic"; case .ea: "ea"; case .ubisoft: "ubisoft"; case .xbox: "xbox" }
+        switch store { case .steam: "steam"; case .gog: "gog"; case .epic: "epic"; case .ea: "ea"; case .ubisoft: "ubisoft" }
     }
     /// The store tab saved in "library.lastStore" (Steam when none).
     static var savedStore: GameStore {
@@ -243,7 +243,6 @@ enum ShelfItem: Hashable {
         case "gog": .gog
         case "epic": .epic
         case "ea": .ea
-        case "xbox": .xbox
         default: .steam
         }
     }

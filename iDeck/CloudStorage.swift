@@ -72,7 +72,10 @@ private enum CloudOAuthConfiguration {
 
     static var dropboxAppKey: String { value("IDECKCloudDropboxAppKey") }
     static var googleClientID: String { value("IDECKCloudGoogleClientID") }
-    static var googleRedirectURI: String { value("IDECKCloudGoogleRedirectURI") }
+    static var googleRedirectURI: String {
+        let scheme = googleCallbackScheme
+        return scheme.isEmpty ? "" : "\(scheme):/oauth2redirect"
+    }
     static var googleCallbackScheme: String { value("IDECKCloudGoogleCallbackScheme") }
     static var microsoftClientID: String { value("IDECKCloudMicrosoftClientID") }
 
@@ -268,7 +271,9 @@ final class CloudStorageManager: ObservableObject {
     }
 
     func isReadyForCloudDownloads(_ provider: CloudStorageProvider) -> Bool {
-        isConnected(provider) && hasCloudFolder(provider)
+        // The files are written through the provider's Files folder, so its own
+        // app's sign-in is what counts.
+        hasCloudFolder(provider)
     }
 
     func connect(_ provider: CloudStorageProvider) async {
@@ -329,7 +334,6 @@ final class CloudStorageManager: ObservableObject {
     func prepareCloudInstallDestination(prefix: URL) throws -> CloudStorageProvider? {
         guard downloadMode == .cloud else { return nil }
         let provider = selectedProvider
-        guard isConnected(provider) else { throw CloudOAuthError.accountUnavailable }
         ExternalDrives.shared.mountAll(prefix: prefix)
         guard ExternalDrives.shared.installRoot(provider: provider.rawValue) != nil else {
             throw ExternalStorageError.unavailable

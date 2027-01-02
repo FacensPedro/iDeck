@@ -129,7 +129,8 @@ extension SystemCoordinator {
                 self.setWindowsStatus("Cannot launch: " + error.localizedDescription)
                 return
             }
-            if DockInstallers.serverSync { setenv("MADEIRA_MADSYNC_SESSION", "0", 1) } else { unsetenv("MADEIRA_MADSYNC_SESSION") }
+            // iDeck: the service manager never answers under madsync, as for installers.
+            if DockInstallers.serverSync || getenv("MADEIRA_STEAM_HOST_CEG") != nil { setenv("MADEIRA_MADSYNC_SESSION", "0", 1) } else { unsetenv("MADEIRA_MADSYNC_SESSION") }
             // As Madeira: a Dock session's later programs are often 32-bit and need the
             // GDI handle table as a shared section. madeira.cfg can still turn it off.
             setenv("MADEIRA_GDI_SHARED_SECTION", "1", 1)

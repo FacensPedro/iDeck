@@ -114,6 +114,28 @@ if [[ "${IDECK_REQUIRE_MADEIRA:-0}" == "1" ]]; then
   )
 fi
 
+# Cloud OAuth client IDs are public app identifiers. The developer registers
+# each provider once; the build injects the IDs and derives the callback URLs.
+if [[ -n "${IDECK_CLOUD_DROPBOX_APP_KEY:-}" ]]; then
+  EXTRA_XCODE_SETTINGS+=("IDECKCloudDropboxAppKey=${IDECK_CLOUD_DROPBOX_APP_KEY}")
+fi
+if [[ -n "${IDECK_CLOUD_GOOGLE_CLIENT_ID:-}" ]]; then
+  GOOGLE_CLIENT_ID="${IDECK_CLOUD_GOOGLE_CLIENT_ID}"
+  if [[ "$GOOGLE_CLIENT_ID" =~ ^([A-Za-z0-9_-]+)\.apps\.googleusercontent\.com$ ]]; then
+    GOOGLE_CALLBACK_SCHEME="com.googleusercontent.apps.${BASH_REMATCH[1]}"
+  else
+    echo "ERROR: IDECK_CLOUD_GOOGLE_CLIENT_ID is not a valid Google OAuth client ID." >&2
+    exit 2
+  fi
+  EXTRA_XCODE_SETTINGS+=(
+    "IDECKCloudGoogleClientID=$GOOGLE_CLIENT_ID"
+    "IDECKCloudGoogleCallbackScheme=$GOOGLE_CALLBACK_SCHEME"
+  )
+fi
+if [[ -n "${IDECK_CLOUD_MICROSOFT_CLIENT_ID:-}" ]]; then
+  EXTRA_XCODE_SETTINGS+=("IDECKCloudMicrosoftClientID=${IDECK_CLOUD_MICROSOFT_CLIENT_ID}")
+fi
+
 # Faster CI builds: no code index or dSYM (nobody reads them from an
 # unsigned IPA), all cores, targets in parallel, and Swift packages checked
 # out into a folder the workflow caches between runs.

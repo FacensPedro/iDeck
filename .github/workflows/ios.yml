@@ -472,6 +472,9 @@ jobs:
       IDECK_GRAPHICS_PROFILE: unified
       IDECK_MADEIRA_GRAPHICS: d3d12
       IDECK_ACCEPT_METAL_CONVERTER_LICENSE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.accept_converter_license) || (github.event_name != 'workflow_dispatch' && vars.IDECK_NATIVE_DISTRIBUTION_APPROVED == 'true')) && '1' || '0' }}
+      IDECK_CLOUD_DROPBOX_APP_KEY: ${{ vars.IDECK_CLOUD_DROPBOX_APP_KEY }}
+      IDECK_CLOUD_GOOGLE_CLIENT_ID: ${{ vars.IDECK_CLOUD_GOOGLE_CLIENT_ID }}
+      IDECK_CLOUD_MICROSOFT_CLIENT_ID: ${{ vars.IDECK_CLOUD_MICROSOFT_CLIENT_ID }}
 
     steps:
       - name: Checkout

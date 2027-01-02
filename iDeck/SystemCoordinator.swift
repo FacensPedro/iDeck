@@ -478,6 +478,7 @@ class SystemCoordinator: ObservableObject {
     /// Runs Rockstar's official installer in Windows, as its player would.
     func runRockstarInstaller(_ installer: URL) {
         var profile = WindowsGameProfile(id: "ideck:store-rockstar", title: "Rockstar Games Launcher")
+        profile.arguments = "/s /f"
         profile.keepChildProcessesRunning = true
         launchWindowsExecutable(at: installer, profile: profile, installer: true)
     }
@@ -714,7 +715,30 @@ enum RockstarLauncher {
         if installed(drive: drive) { writeRegistry() }
     }
 
-    /// Where Rockstar's games look for the launcher. Written while no session runs.
+    /// Prepares the launcher's normal C: destination before its official installer opens.
+    /// The installer reads this registry value; the directory already exists when the
+    /// destination picker appears, so it never needs to choose an unavailable volume.
+    /// Prepares the launcher's normal C: destination before its official installer opens.
+    /// The installer reads this registry value; the directory already exists when the
+    /// destination picker appears, so it can use the iDeck device volume.
+    /// Creates the normal C: destination before the official silent installer starts.
+    /// The launcher installer uses its standard Program Files location on this prefix.
+    @discardableResult
+    static func prepareInstaller(prefix: URL = MadeiraDock.prefix) -> Bool {
+        guard wine_process_is_running() == 0, wineserver_is_running() == 0 else { return false }
+        let target = prefix.appendingPathComponent("drive_c", isDirectory: true)
+            .appendingPathComponent(installFolder, isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+            AppLog.record("[rockstar-launcher] silent install destination prepared on C:")
+            return true
+        } catch {
+            AppLog.record("[rockstar-launcher] default install folder could not be prepared: \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    /// Where Rockstar's games look for the launcher. Repaired before a game starts.
     static func writeRegistry(prefix: URL = MadeiraDock.prefix) {
         guard wine_process_is_running() == 0, wineserver_is_running() == 0 else { return }
         let folder = "C:\\" + installFolder.replacingOccurrences(of: "/", with: "\\")

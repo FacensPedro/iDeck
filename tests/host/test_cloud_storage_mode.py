@@ -37,12 +37,32 @@ class CloudStorageModeTests(unittest.TestCase):
         info = repo_text("iDeck/Info.plist")
         project = repo_text("iDeck.xcodeproj/project.pbxproj")
         for key in ("IDECKCloudDropboxAppKey", "IDECKCloudGoogleClientID",
-                    "IDECKCloudGoogleRedirectURI", "IDECKCloudGoogleCallbackScheme",
-                    "IDECKCloudMicrosoftClientID"):
+                    "IDECKCloudGoogleCallbackScheme", "IDECKCloudMicrosoftClientID"):
             self.assertIn(key, info)
             self.assertIn(key, project)
         self.assertIn("ideck-dropbox", info)
         self.assertIn("msauth.com.ideck.ideck", info)
+        self.assertNotIn("IDECKCloudGoogleRedirectURI", info)
+        self.assertNotIn("IDECKCloudGoogleRedirectURI", project)
+
+    def test_cloud_oauth_callbacks_are_derived_during_the_build(self):
+        cloud = repo_text("iDeck/CloudStorage.swift")
+        build = repo_text("scripts/build_ipa.sh")
+        workflow = repo_text(".github/workflows/ios.yml")
+        docs = repo_text("docs/CLOUD_PROVIDER_ACCOUNTS.md")
+        self.assertIn('return scheme.isEmpty ? "" : "\\(scheme):/oauth2redirect"', cloud)
+        self.assertIn('GOOGLE_CALLBACK_SCHEME="com.googleusercontent.apps.${BASH_REMATCH[1]}"', build)
+        self.assertIn("IDECK_CLOUD_DROPBOX_APP_KEY", build)
+        self.assertIn("IDECK_CLOUD_GOOGLE_CLIENT_ID", build)
+        self.assertIn("IDECK_CLOUD_MICROSOFT_CLIENT_ID", build)
+        self.assertIn("vars.IDECK_CLOUD_GOOGLE_CLIENT_ID", workflow)
+        self.assertIn("ideck-dropbox://oauth2redirect", docs)
+        self.assertIn("msauth.com.ideck.ideck://auth", docs)
+
+    def test_cloud_folder_needs_no_ideck_sign_in(self):
+        cloud = repo_text("iDeck/CloudStorage.swift")
+        prepare = cloud.split("func prepareCloudInstallDestination", 1)[1].split("private static func", 1)[0]
+        self.assertNotIn("isConnected", prepare)
 
 
 if __name__ == "__main__":

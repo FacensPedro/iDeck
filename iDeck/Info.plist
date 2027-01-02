@@ -94,7 +94,6 @@
 	</array>
     <key>IDECKCloudDropboxAppKey</key><string>$(IDECKCloudDropboxAppKey)</string>
     <key>IDECKCloudGoogleClientID</key><string>$(IDECKCloudGoogleClientID)</string>
-    <key>IDECKCloudGoogleRedirectURI</key><string>$(IDECKCloudGoogleRedirectURI)</string>
     <key>IDECKCloudGoogleCallbackScheme</key><string>$(IDECKCloudGoogleCallbackScheme)</string>
     <key>IDECKCloudMicrosoftClientID</key><string>$(IDECKCloudMicrosoftClientID)</string>
 </dict>

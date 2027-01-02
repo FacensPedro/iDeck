@@ -20,6 +20,16 @@ final class IOSCrashDiagnostics: NSObject, MXMetricManagerSubscriber {
             .appendingPathComponent("Diagnostics", isDirectory: true)
     }
 
+    /// When the crash reports were last deleted. MetricKit hands its past payloads
+    /// back at every launch, so the older ones must not be written again.
+    private static let clearedKey = "diagnostics.crashesClearedAt"
+
+    /// Deletes the crash reports kept in Documents/Diagnostics.
+    static func clear() {
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: clearedKey)
+        try? FileManager.default.removeItem(at: folder)
+    }
+
     func start() {
         MXMetricManager.shared.add(self)
         // Payloads iOS already delivered before this run subscribed.
@@ -27,7 +37,8 @@ final class IOSCrashDiagnostics: NSObject, MXMetricManagerSubscriber {
     }
 
     func didReceive(_ payloads: [MXDiagnosticPayload]) {
-        for payload in payloads {
+        let cleared = UserDefaults.standard.double(forKey: Self.clearedKey)
+        for payload in payloads where payload.timeStampEnd.timeIntervalSince1970 > cleared {
             for crash in payload.crashDiagnostics ?? [] { record(crash, kind: "crash", payload: payload) }
             for hang in payload.hangDiagnostics ?? [] {
                 AppLog.record("[ios-crash] hang of \(hang.hangDuration) in \(hang.metaData.applicationBuildVersion)")

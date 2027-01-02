@@ -210,14 +210,15 @@ final class BugReportModel: ObservableObject {
         StoreProviders.anyDownloadRunning
     }
 
-    /// Clears every log the bug list reads: iDeck's own log, the last Wine log
-    /// and the benchmark reports. Live JIT state is checked again, not cleared.
     /// 3.3.1: the folder of each game's session log, kept beside madeira-log.txt.
     static var gameLogsFolder: URL? {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
             .appendingPathComponent("logs", isDirectory: true)
     }
 
+    /// Clears every log the bug list and the copied report read: iDeck's own log,
+    /// the Wine logs, the crash reports, the launch records and the benchmark
+    /// reports. Live JIT state is checked again, not cleared.
     func clearLogs() {
         scanGeneration += 1
         lastScanStamp = nil
@@ -228,6 +229,18 @@ final class BugReportModel: ObservableObject {
         if let failed = SystemCoordinator.failedWineLogURL {
             try? FileManager.default.removeItem(at: failed)
         }
+        IOSCrashDiagnostics.clear()
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: LaunchReport.key)
+        defaults.removeObject(forKey: SessionMemory.key)
+        // A session still running keeps its marker: it is how a crash of it is noticed.
+        if !SystemCoordinator.SessionOutcome.isRunning {
+            defaults.removeObject(forKey: SystemCoordinator.SessionOutcome.endKey)
+            defaults.removeObject(forKey: SystemCoordinator.SessionOutcome.stageKey)
+        }
+        crashLocation = nil
+        eaTrace = []
+        programsTrace = []
         // 3.3: the benchmark reports (one per game session) go with the logs.
         try? FileManager.default.removeItem(at: BenchmarkSession.folder)
         // 3.3.1: and every game's own session log (Documents/logs/<program>-<date>.txt).
