@@ -226,6 +226,18 @@ if [[ "$REBUILD" == "1" ]]; then
   [[ -s "$MMDEVAPI" ]] || { echo "ERROR: ARM64 mmdevapi.dll was not built." >&2; exit 2; }
   "$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin/aarch64-w64-mingw32-strip" --strip-debug \
     -o "$MD/app/Madeira/aarch64-windows/mmdevapi.dll" "$MMDEVAPI"
+  # The prebuilt x64 and ARM64 bcrypt.dll are older too: they call a native half
+  # that Wine 11.22 no longer has, so the iOS side answers with an empty table and
+  # every cryptography call fails. Certificates could not be verified and Steam
+  # never signed in online (session-connection-result=3). 11.22's bcrypt is
+  # Windows code only.
+  JOBS="$(sysctl -n hw.ncpu)" bash "$MD/build/wine-pe/build-modules.sh" bcrypt
+  PATH="$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin:$PATH" \
+    make -C "$MD/wine/build-macos" -j"$(sysctl -n hw.ncpu)" dlls/bcrypt/aarch64-windows/bcrypt.dll
+  BCRYPT="$MD/wine/build-macos/dlls/bcrypt/aarch64-windows/bcrypt.dll"
+  [[ -s "$BCRYPT" ]] || { echo "ERROR: ARM64 bcrypt.dll was not built." >&2; exit 2; }
+  "$MD/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin/aarch64-w64-mingw32-strip" --strip-debug \
+    -o "$MD/app/Madeira/aarch64-windows/bcrypt.dll" "$BCRYPT"
   # Steam installscript.vdf runs through the genuine Wine command interpreter.
   # The upstream aarch64-windows/cmd.exe is ARM64, not an x64/ARM64EC
   # executable usable by iDeck's Windows launcher. Build it from the pinned

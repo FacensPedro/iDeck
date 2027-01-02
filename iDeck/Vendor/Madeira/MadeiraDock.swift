@@ -472,8 +472,13 @@ enum MadeiraDock {
         // them before it launches. env.MADEIRA_DOCK_CEG = 0 never asks.
         if game.customExecutables && SteamSignIn.flag("MADEIRA_DOCK_CEG", default: true) {
             setenv("MADEIRA_STEAM_HOST_CEG", "1", 1)
+            // iDeck: preparing the program needs Wine's services.exe, which is ARM64.
+            // Madeira refuses it in an x64 session (Borderlands 2: ceg-scm-error=5);
+            // iDeck's threads do get the CPU area it lacked (madeira-arm64-cpu-area).
+            setenv("MADEIRA_EC_NATIVE_CHILD", "1", 1)
         } else {
             unsetenv("MADEIRA_STEAM_HOST_CEG")
+            unsetenv("MADEIRA_EC_NATIVE_CHILD")
         }
         // Never let a stale environment choose the PC cached-account test path.
         unsetenv("MADEIRA_STEAM_HOST_ACCOUNT"); unsetenv("MADEIRA_STEAM_HOST_STEAMID")
