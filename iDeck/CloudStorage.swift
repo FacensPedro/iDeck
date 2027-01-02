@@ -40,20 +40,6 @@ enum CloudStorageProvider: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The provider app's URL scheme, listed in LSApplicationQueriesSchemes.
-    var appScheme: String {
-        switch self {
-        case .dropbox: return "dbapi-2"
-        case .googleDrive: return "googledrive"
-        case .oneDrive: return "ms-onedrive"
-        }
-    }
-
-    /// iOS tells whether the app is installed, never whose account it holds.
-    @MainActor var isAppInstalled: Bool {
-        URL(string: appScheme + "://").map(UIApplication.shared.canOpenURL) ?? false
-    }
-
     var callbackScheme: String {
         switch self {
         case .dropbox: return "ideck-dropbox"

@@ -250,13 +250,12 @@ extension SettingsView {
                             Label(provider.title, systemImage: provider.symbol).tag(provider)
                         }
                     }
-                    Text(cloudStorage.selectedProvider.isAppInstalled
-                         ? tr("The %@ app is installed. Choose its folder once; iDeck remembers it and needs no sign-in here.",
-                              cloudStorage.selectedProvider.title)
-                         : tr("Install the %@ app and sign in to it, then choose its folder.",
-                              cloudStorage.selectedProvider.title))
+                    // The folder picker greys these providers out (Google Drive on
+                    // iPad, 2027-01-02): their apps do not offer folder selection.
+                    Text(tr("%@ may not let iDeck choose its folder: if it is greyed out in Files, it cannot be used as a download destination.",
+                            cloudStorage.selectedProvider.title))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.orange)
                     // Optional account sign-in, only in builds that carry a client ID.
                     if cloudStorage.isConfigured(cloudStorage.selectedProvider) ||
                         cloudStorage.isConnected(cloudStorage.selectedProvider) {

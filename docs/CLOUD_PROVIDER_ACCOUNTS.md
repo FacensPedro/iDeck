@@ -1,6 +1,6 @@
 # Cloud provider accounts and download destinations
 
-Cloud downloads need no account setup: they are written to the folder chosen in Files, through the provider's own signed-in app. The OAuth sign-in described below is optional and only appears in builds that carry a client ID.
+Cloud downloads are written to a folder chosen in Files, and a provider whose app does not offer folder selection (greyed out in the picker) cannot be used. The OAuth sign-in described below is optional and only appears in builds that carry a client ID.
 
 ## Storage & Downloads
 

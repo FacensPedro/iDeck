@@ -63,10 +63,6 @@ class CloudStorageModeTests(unittest.TestCase):
         cloud = repo_text("iDeck/CloudStorage.swift")
         prepare = cloud.split("func prepareCloudInstallDestination", 1)[1].split("private static func", 1)[0]
         self.assertNotIn("isConnected", prepare)
-        info = repo_text("iDeck/Info.plist")
-        for scheme in ("dbapi-2", "googledrive", "ms-onedrive"):
-            self.assertIn(scheme, cloud)
-            self.assertIn(scheme, info)
 
 
 if __name__ == "__main__":

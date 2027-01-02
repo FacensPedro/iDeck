@@ -6,7 +6,6 @@
 - The Wine log now records far fewer memory allocation lines.
 - Fixed Steam not signing in online: Windows cryptography failed, so Steam's certificates could not be verified.
 - Fixed Borderlands 2 stopping because Windows' service manager could not be started.
-- Cloud storage needs no iDeck sign-in: with the Dropbox, Google Drive or OneDrive app installed and signed in, choose its folder in Files once.
 - "Delete all logs" now also deletes the crash reports and the records of past launches.
 - Removed the Xbox (Microsoft Store) tab and its Microsoft sign-in.
 - Updated the application version to 0.2.1 (build 201).
